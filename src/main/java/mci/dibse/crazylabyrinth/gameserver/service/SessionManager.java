@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.session;
+package mci.dibse.crazylabyrinth.gameserver.service;
 
 import java.io.IOException;
 import java.util.Map;
@@ -85,11 +85,12 @@ public class SessionManager {
 
     /**
      * Send a message to a specific session.
+     * Package-private - only MessageService should send messages.
      *
      * @param sessionId the session ID
      * @param message the message to send
      */
-    public void sendToSession(String sessionId, String message) {
+    void sendToSession(String sessionId, String message) {
         WebSocketSession session = sessions.get(sessionId);
         if (session != null && session.isOpen()) {
             try {
@@ -103,11 +104,12 @@ public class SessionManager {
 
     /**
      * Send a message to a specific player.
+     * Package-private - only MessageService should send messages.
      *
      * @param playerId the player ID
      * @param message the message to send
      */
-    public void sendToPlayer(String playerId, String message) {
+    void sendToPlayer(String playerId, String message) {
         String sessionId = playerToSession.get(playerId);
         if (sessionId != null) {
             sendToSession(sessionId, message);
@@ -118,10 +120,11 @@ public class SessionManager {
 
     /**
      * Broadcast a message to all connected sessions.
+     * Package-private - only MessageService should send messages.
      *
      * @param message the message to broadcast
      */
-    public void broadcast(String message) {
+    void broadcast(String message) {
         log.debug("Broadcasting message to {} sessions", sessions.size());
         sessions.values().forEach(session -> {
             if (session.isOpen()) {

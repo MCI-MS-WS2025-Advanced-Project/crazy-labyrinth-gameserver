@@ -12,7 +12,6 @@ import mci.dibse.crazylabyrinth.gameserver.message.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.PlayerColor;
-import mci.dibse.crazylabyrinth.gameserver.session.SessionManager;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
