@@ -47,10 +47,8 @@ public class CommandHandlerService {
                 case TOGGLE_AI -> handleToggleAI(sessionId, (ToggleAICommand) command);
                 case USE_BEAM -> handleUseBeam(sessionId, (UseBeamCommand) command);
                 case USE_SWAP -> handleUseSwap(sessionId, (UseSwapCommand) command);
-                case USE_PUSH_FIXED ->
-                        handleUsePushFixed(sessionId, (UsePushFixedCommand) command);
-                case USE_PUSH_TWICE ->
-                        handleUsePushTwice(sessionId, (UsePushTwiceCommand) command);
+                case USE_PUSH_FIXED -> handleUsePushFixed(sessionId, (UsePushFixedCommand) command);
+                case USE_PUSH_TWICE -> handleUsePushTwice(sessionId, (UsePushTwiceCommand) command);
                 default -> {
                     log.warn("Unknown command type: {}", command.getType());
                     sendError(sessionId, ErrorCode.GENERAL, "Unknown command type");
