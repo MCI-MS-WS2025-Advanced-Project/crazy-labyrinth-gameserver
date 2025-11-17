@@ -19,22 +19,22 @@ public class ConnectionLifecycleService {
     private final SessionManager sessionManager;
     private final MessageService messageService;
     private final LobbyService lobbyService;
-
-    @Value("${game.server.version}")
-    private String serverVersion;
-
-    @Value("${game.server.protocol-version}")
-    private String protocolVersion;
-
-    @Value("${game.server.motd}")
-    private String motd;
+    private final String serverVersion;
+    private final String protocolVersion;
+    private final String motd;
 
     public ConnectionLifecycleService(SessionManager sessionManager,
                                      MessageService messageService,
-                                     LobbyService lobbyService) {
+                                     LobbyService lobbyService,
+                                     @Value("${game.server.version}") String serverVersion,
+                                     @Value("${game.server.protocol-version}") String protocolVersion,
+                                     @Value("${game.server.motd}") String motd) {
         this.sessionManager = sessionManager;
         this.messageService = messageService;
         this.lobbyService = lobbyService;
+        this.serverVersion = serverVersion;
+        this.protocolVersion = protocolVersion;
+        this.motd = motd;
     }
 
     /**
