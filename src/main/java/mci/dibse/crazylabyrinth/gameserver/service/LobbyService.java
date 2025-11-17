@@ -57,7 +57,6 @@ public class LobbyService {
             player.setReady(true);
             log.info("Player {} reconnected as {}", username, playerId);
         } else {
-            // Create new player
             if (players.size() >= maxPlayers) {
                 log.warn("Lobby is full, cannot add player {}", username);
                 return null;
@@ -75,13 +74,11 @@ public class LobbyService {
             log.info("Player {} added to lobby with ID {}", username, playerId);
         }
 
-        // Associate player with session
         sessionManager.associatePlayerWithSession(playerId, sessionId);
 
         // Send acknowledgment to the connecting player
         messageService.sendToSession(sessionId, new ConnectAckEvent(playerId));
 
-        // Broadcast lobby state
         broadcastLobbyState();
 
         return playerId;
@@ -97,7 +94,6 @@ public class LobbyService {
         if (removed != null) {
             log.info("Player {} removed from lobby", removed.getName());
 
-            // Broadcast player disconnected event
             messageService.broadcast(new PlayerDisconnectedEvent(playerId));
 
             // If removed player was admin, assign new admin
@@ -106,7 +102,6 @@ public class LobbyService {
                 newAdmin.setAdmin(true);
             }
 
-            // Broadcast updated lobby state
             broadcastLobbyState();
         }
     }
@@ -163,7 +158,7 @@ public class LobbyService {
                 return color;
             }
         }
-        return availableColors[0]; // Fallback
+        return availableColors[0];
     }
 
     /**

@@ -17,10 +17,14 @@ public class SessionManager {
 
     private static final Logger log = LoggerFactory.getLogger(SessionManager.class);
 
-    // Map of session ID to WebSocket session
+    /**
+     * Map of session ID to WebSocket session.
+     */
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
 
-    // Map of player ID to session ID
+    /**
+     * Map of player ID to session ID.
+     */
     private final Map<String, String> playerToSession = new ConcurrentHashMap<>();
 
     /**
@@ -40,7 +44,6 @@ public class SessionManager {
      */
     public void removeSession(String sessionId) {
         sessions.remove(sessionId);
-        // Remove player association if exists
         playerToSession.entrySet().removeIf(entry -> entry.getValue().equals(sessionId));
         log.debug("Session removed: {}", sessionId);
     }
