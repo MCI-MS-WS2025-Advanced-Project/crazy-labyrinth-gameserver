@@ -1,16 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.websocket;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.command.Command;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ServerInfoEvent;
+import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
-import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
+import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.session.SessionManager;
-import org.springframework.beans.factory.annotation.Value;
+import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -28,39 +27,27 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final SessionManager sessionManager;
     private final CommandHandlerService commandHandlerService;
     private final MessageService messageService;
-    private final LobbyService lobbyService;
+    private final ConnectionLifecycleService connectionLifecycleService;
     private final ObjectMapper objectMapper;
 
     public GameWebSocketHandler(SessionManager sessionManager,
                                CommandHandlerService commandHandlerService,
                                MessageService messageService,
-                               LobbyService lobbyService,
+                               ConnectionLifecycleService connectionLifecycleService,
                                ObjectMapper objectMapper) {
         this.sessionManager = sessionManager;
         this.commandHandlerService = commandHandlerService;
         this.messageService = messageService;
-        this.lobbyService = lobbyService;
+        this.connectionLifecycleService = connectionLifecycleService;
         this.objectMapper = objectMapper;
     }
 
-    @Value("${game.server.version}")
-    private String serverVersion;
-
-    @Value("${game.server.protocol-version}")
-    private String protocolVersion;
-
-    @Value("${game.server.motd}")
-    private String motd;
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         log.info("New WebSocket connection established: {}", session.getId());
         sessionManager.addSession(session);
-
-        ServerInfoEvent serverInfo = new ServerInfoEvent(Instant.now().toString(), serverVersion,
-                protocolVersion, motd);
-
-        messageService.sendToSession(session.getId(), serverInfo);
+        connectionLifecycleService.handleConnectionEstablished(session.getId());
     }
 
     @Override
@@ -71,15 +58,12 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
         try {
             Command command = objectMapper.readValue(payload, Command.class);
-
             commandHandlerService.handleCommand(session.getId(), command);
         } catch (Exception e) {
             log.error("Error processing message from session {}: {}", session.getId(),
                     e.getMessage(), e);
-
-            session.sendMessage(
-                    new TextMessage("{\"type\":\"ACTION_ERROR\",\"errorCode\":\"GENERAL\","
-                            + "\"message\":\"Invalid message format\"}"));
+            messageService.sendToSession(session.getId(),
+                    new ActionErrorEvent(ErrorCode.GENERAL, "Invalid message format"));
         }
     }
 
@@ -87,14 +71,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status)
             throws Exception {
         log.info("WebSocket connection closed: {} with status: {}", session.getId(), status);
-
-        String playerId = sessionManager.getPlayerIdBySessionId(session.getId());
-
-        sessionManager.removeSession(session.getId());
-
-        if (playerId != null) {
-            lobbyService.removePlayer(playerId);
-        }
+        connectionLifecycleService.handleDisconnection(session.getId());
     }
 
     @Override

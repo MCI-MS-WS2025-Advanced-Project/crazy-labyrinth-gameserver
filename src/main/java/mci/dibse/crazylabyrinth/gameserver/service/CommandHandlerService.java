@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.command.*;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
-import mci.dibse.crazylabyrinth.gameserver.session.SessionManager;
 import org.springframework.stereotype.Service;
 
 /**
