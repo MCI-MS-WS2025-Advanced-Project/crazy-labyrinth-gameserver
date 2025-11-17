@@ -25,14 +25,15 @@ public class LobbyService {
 
     private final SessionManager sessionManager;
     private final MessageService messageService;
+    private final int maxPlayers;
 
-    public LobbyService(SessionManager sessionManager, MessageService messageService) {
+    public LobbyService(SessionManager sessionManager,
+                       MessageService messageService,
+                       @Value("${game.lobby.max-players:4}") int maxPlayers) {
         this.sessionManager = sessionManager;
         this.messageService = messageService;
+        this.maxPlayers = maxPlayers;
     }
-
-    @Value("${game.lobby.max-players:4}")
-    private int maxPlayers;
 
     private final Map<String, PlayerInfo> players = new ConcurrentHashMap<>();
     private final PlayerColor[] availableColors =
