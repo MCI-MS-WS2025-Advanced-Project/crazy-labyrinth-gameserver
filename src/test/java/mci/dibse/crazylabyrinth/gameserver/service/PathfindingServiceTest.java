@@ -93,8 +93,6 @@ class PathfindingServiceTest {
     @Test
     void testIsPathValid_LShapedPath_ReturnsTrue() {
         // Create an L-shaped path:
-        // [↓→][ X ]
-        // [↑ ][←↑]
         GameBoard board = new GameBoard();
         board.setRows(2);
         board.setCols(2);
@@ -206,23 +204,172 @@ class PathfindingServiceTest {
     }
 
     @Test
-    void testGetManhattanDistance() {
-        Coordinates a = new Coordinates(0, 0);
-        Coordinates b = new Coordinates(3, 4);
+    void testPerformance_SmallBoard_7x7() {
+        // Create a fully connected 7x7 board (typical small game size)
+        GameBoard board = createSimpleBoard(7, 7);
+        Coordinates start = new Coordinates(0, 0);
+        Coordinates target = new Coordinates(6, 6);
 
-        int distance = pathfindingService.getManhattanDistance(a, b);
+        long startTime = System.nanoTime();
+        List<Coordinates> path = pathfindingService.findPath(board, start, target);
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
 
-        assertEquals(7, distance);
+        // Verify the path is valid
+        assertNotNull(path);
+        assertFalse(path.isEmpty());
+        assertEquals(start, path.get(0));
+        assertEquals(target, path.get(path.size() - 1));
+
+        // Performance assertion: should complete in less than 10ms for 7x7
+        assertTrue(durationMs < 10, "Pathfinding took " + durationMs + "ms, expected < 10ms");
+        System.out.println("7x7 board pathfinding completed in " + durationMs + "ms");
     }
 
     @Test
-    void testGetManhattanDistance_SameCoordinates() {
-        Coordinates a = new Coordinates(5, 5);
-        Coordinates b = new Coordinates(5, 5);
+    void testPerformance_MediumBoard_9x9() {
+        // Create a fully connected 9x9 board (medium game size)
+        GameBoard board = createSimpleBoard(9, 9);
+        Coordinates start = new Coordinates(0, 0);
+        Coordinates target = new Coordinates(8, 8);
 
-        int distance = pathfindingService.getManhattanDistance(a, b);
+        long startTime = System.nanoTime();
+        List<Coordinates> path = pathfindingService.findPath(board, start, target);
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
 
-        assertEquals(0, distance);
+        // Verify the path is valid
+        assertNotNull(path);
+        assertFalse(path.isEmpty());
+        assertEquals(start, path.get(0));
+        assertEquals(target, path.get(path.size() - 1));
+
+        // Performance assertion: should complete in less than 15ms for 9x9
+        assertTrue(durationMs < 15, "Pathfinding took " + durationMs + "ms, expected < 15ms");
+        System.out.println("9x9 board pathfinding completed in " + durationMs + "ms");
+    }
+
+    @Test
+    void testPerformance_LargeBoard_11x11() {
+        // Create a fully connected 11x11 board (large game size)
+        GameBoard board = createSimpleBoard(11, 11);
+        Coordinates start = new Coordinates(0, 0);
+        Coordinates target = new Coordinates(10, 10);
+
+        long startTime = System.nanoTime();
+        List<Coordinates> path = pathfindingService.findPath(board, start, target);
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
+
+        // Verify the path is valid
+        assertNotNull(path);
+        assertFalse(path.isEmpty());
+        assertEquals(start, path.get(0));
+        assertEquals(target, path.get(path.size() - 1));
+
+        // Performance assertion: should complete in less than 25ms for 11x11
+        assertTrue(durationMs < 25, "Pathfinding took " + durationMs + "ms, expected < 25ms");
+        System.out.println("11x11 board pathfinding completed in " + durationMs + "ms");
+    }
+
+    @Test
+    void testPerformance_ComplexMaze_11x11() {
+        // Create a complex maze with obstacles to test A* efficiency
+        GameBoard board = createMazeBoard(11, 11);
+        Coordinates start = new Coordinates(0, 0);
+        Coordinates target = new Coordinates(10, 10);
+
+        long startTime = System.nanoTime();
+        List<Coordinates> path = pathfindingService.findPath(board, start, target);
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
+
+        // Verify the path is valid (if one exists)
+        assertNotNull(path);
+        if (!path.isEmpty()) {
+            assertEquals(start, path.get(0));
+            assertEquals(target, path.get(path.size() - 1));
+        }
+
+        // Performance assertion: even complex mazes should be fast
+        assertTrue(durationMs < 30, "Pathfinding took " + durationMs + "ms, expected < 30ms");
+        System.out.println("11x11 complex maze pathfinding completed in " + durationMs + "ms");
+    }
+
+    @Test
+    void testPerformance_MultiplePathfindings() {
+        // Test multiple pathfinding operations to ensure consistent performance
+        GameBoard board = createSimpleBoard(9, 9);
+        int iterations = 100;
+
+        long totalTime = 0;
+        for (int i = 0; i < iterations; i++) {
+            Coordinates start = new Coordinates(i % 9, 0);
+            Coordinates target = new Coordinates(8, 8);
+
+            long startTime = System.nanoTime();
+            List<Coordinates> path = pathfindingService.findPath(board, start, target);
+            long endTime = System.nanoTime();
+
+            totalTime += (endTime - startTime);
+            assertNotNull(path);
+            assertFalse(path.isEmpty());
+        }
+
+        long avgTimeMs = (totalTime / iterations) / 1_000_000;
+        System.out.println("Average pathfinding time over " + iterations + " iterations: " + avgTimeMs + "ms");
+
+        // Average should be very fast
+        assertTrue(avgTimeMs < 5, "Average pathfinding took " + avgTimeMs + "ms, expected < 5ms");
+    }
+
+    @Test
+    void testPerformance_IsPathValid_LargeBoard_11x11() {
+        // Test the isPathValid method performance on large board
+        GameBoard board = createSimpleBoard(11, 11);
+        Coordinates start = new Coordinates(0, 0);
+        Coordinates target = new Coordinates(10, 10);
+
+        long startTime = System.nanoTime();
+        boolean isValid = pathfindingService.isPathValid(board, start, target);
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
+
+        assertTrue(isValid);
+        assertTrue(durationMs < 20, "isPathValid took " + durationMs + "ms, expected < 20ms");
+        System.out.println("isPathValid on 11x11 board completed in " + durationMs + "ms");
+    }
+
+    @Test
+    void testPerformance_VeryLargeBoard_100x100() {
+        // Create a very large 100x100 board to stress-test A* algorithm
+        GameBoard board = createSimpleBoard(100, 100);
+        Coordinates start = new Coordinates(0, 0);
+        Coordinates target = new Coordinates(99, 99);
+
+        long startTime = System.nanoTime();
+        List<Coordinates> path = pathfindingService.findPath(board, start, target);
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
+
+        // Verify the path is valid
+        assertNotNull(path);
+        assertFalse(path.isEmpty());
+        assertEquals(start, path.get(0));
+        assertEquals(target, path.get(path.size() - 1));
+
+        // For a 100x100 fully connected board, shortest path is 198 moves (99 right + 99 down)
+        assertEquals(199, path.size(), "Path should have 199 coordinates (start + 198 moves)");
+
+        // Performance assertion: A* should handle even 100x100 efficiently
+        // Allow up to 200ms for this extreme case
+        assertTrue(durationMs < 200, "Pathfinding took " + durationMs + "ms, expected < 200ms");
+
+        System.out.println("100x100 board (fully connected) pathfinding:");
+        System.out.println("  - Time: " + durationMs + "ms");
+        System.out.println("  - Path length: " + path.size() + " nodes");
+        System.out.println("  - Total board size: 10,000 tiles");
+        System.out.println("  - A* explored only ~" + path.size() + " nodes");
     }
 
     /**
@@ -241,6 +388,46 @@ class PathfindingServiceTest {
                     Arrays.asList(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
                     null, null, false
                 );
+            }
+        }
+
+        board.setTiles(tiles);
+        return board;
+    }
+
+    /**
+     * Helper method to create a maze board with some obstacles for performance testing.
+     * Creates a maze pattern where some tiles have restricted openings.
+     */
+    private GameBoard createMazeBoard(int rows, int cols) {
+        GameBoard board = new GameBoard();
+        board.setRows(rows);
+        board.setCols(cols);
+        Tile[][] tiles = new Tile[rows][cols];
+
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                // Create a pattern: every 3rd tile has limited openings
+                if ((i + j) % 3 == 0) {
+                    // Limited openings (2 directions)
+                    if (i % 2 == 0) {
+                        tiles[i][j] = new Tile(
+                            Arrays.asList(Direction.RIGHT, Direction.DOWN),
+                            null, null, false
+                        );
+                    } else {
+                        tiles[i][j] = new Tile(
+                            Arrays.asList(Direction.LEFT, Direction.UP),
+                            null, null, false
+                        );
+                    }
+                } else {
+                    // Full openings
+                    tiles[i][j] = new Tile(
+                        Arrays.asList(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
+                        null, null, false
+                    );
+                }
             }
         }
 

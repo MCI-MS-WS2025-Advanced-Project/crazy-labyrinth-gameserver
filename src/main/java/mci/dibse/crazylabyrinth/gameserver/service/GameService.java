@@ -108,7 +108,6 @@ public class GameService {
 
         // TODO: Validate it's the player's turn
 
-        // Find the player's current state
         PlayerState playerState = findPlayerState(playerId);
         if (playerState == null) {
             sendError(playerId, ErrorCode.GENERAL, "Player not found");
@@ -123,7 +122,6 @@ public class GameService {
             return;
         }
 
-        // Validate the move is legal using pathfinding
         if (!pathfindingService.isPathValid(gameBoard, currentPosition, targetCoordinates)) {
             sendError(playerId, ErrorCode.INVALID_MOVE, "No valid path to target position");
             log.debug("Invalid move for player {}: no path from {} to {}", playerId,

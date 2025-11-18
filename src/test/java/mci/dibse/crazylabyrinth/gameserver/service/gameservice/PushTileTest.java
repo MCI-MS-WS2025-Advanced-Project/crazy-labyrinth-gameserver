@@ -6,6 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
+import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,13 +34,16 @@ class PushTileTest {
     @Mock
     private MessageService messageService;
 
+    @Mock
+    private PathfindingService pathfindingService;
+
     private GameService gameService;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameService(messageService);
+        gameService = new GameService(messageService, pathfindingService);
         // Reset the mock to clear any invocations from setup
-        reset(messageService);
+        reset(messageService, pathfindingService);
     }
 
     @Test

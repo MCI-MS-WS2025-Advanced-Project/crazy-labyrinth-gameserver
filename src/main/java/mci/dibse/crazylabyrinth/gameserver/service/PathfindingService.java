@@ -10,8 +10,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Service for pathfinding on the game board using BFS algorithm.
+ * Service for pathfinding on the game board using A* algorithm.
  * Considers tile entrances to determine valid moves between tiles.
+ * Uses Manhattan distance heuristic for optimal performance on larger boards.
  */
 @Service
 public class PathfindingService {
@@ -19,8 +20,23 @@ public class PathfindingService {
     private static final Logger log = LoggerFactory.getLogger(PathfindingService.class);
 
     /**
+     * Internal node class for A* algorithm.
+     */
+    private static class Node {
+        Coordinates coords;
+        int gScore; // Actual cost from start
+        int fScore; // gScore + heuristic
+
+        Node(Coordinates coords, int gScore, int fScore) {
+            this.coords = coords;
+            this.gScore = gScore;
+            this.fScore = fScore;
+        }
+    }
+
+    /**
      * Finds if a path exists from start to target coordinates on the game board.
-     * Uses BFS (Breadth-First Search) algorithm for optimal shortest path finding.
+     * Uses A* algorithm with Manhattan distance heuristic for optimal performance.
      *
      * @param gameBoard the game board
      * @param start the starting coordinates
@@ -33,7 +49,6 @@ public class PathfindingService {
             return false;
         }
 
-        // If start and target are the same, no movement needed
         if (start.equals(target)) {
             return true;
         }
@@ -42,17 +57,16 @@ public class PathfindingService {
         int rows = gameBoard.getRows();
         int cols = gameBoard.getCols();
 
-        // Validate coordinates are within bounds
-        if (!isInBounds(start, rows, cols) || !isInBounds(target, rows, cols)) {
+        if (isOutOfBounds(start, rows, cols) || isOutOfBounds(target, rows, cols)) {
             log.debug("Coordinates out of bounds: start={}, target={}", start, target);
             return false;
         }
 
-        return bfs(tiles, start, target, rows, cols);
+        return aStar(tiles, start, target, rows, cols) != null;
     }
 
     /**
-     * Finds the shortest path from start to target coordinates.
+     * Finds the shortest path from start to target coordinates using A* algorithm.
      *
      * @param gameBoard the game board
      * @param start the starting coordinates
@@ -73,72 +87,69 @@ public class PathfindingService {
         int rows = gameBoard.getRows();
         int cols = gameBoard.getCols();
 
-        if (!isInBounds(start, rows, cols) || !isInBounds(target, rows, cols)) {
+        if (isOutOfBounds(start, rows, cols) || isOutOfBounds(target, rows, cols)) {
             return Collections.emptyList();
         }
 
-        return bfsWithPath(tiles, start, target, rows, cols);
+        List<Coordinates> path = aStar(tiles, start, target, rows, cols);
+        return path != null ? path : Collections.emptyList();
     }
 
     /**
-     * BFS algorithm to check if a path exists.
+     * A* algorithm implementation for pathfinding.
+     * Uses Manhattan distance as the heuristic function.
+     *
+     * @return list of coordinates representing the path, or null if no path exists
      */
-    private boolean bfs(Tile[][] tiles, Coordinates start, Coordinates target, int rows, int cols) {
-        Queue<Coordinates> queue = new LinkedList<>();
-        Set<Coordinates> visited = new HashSet<>();
-
-        queue.offer(start);
-        visited.add(start);
-
-        while (!queue.isEmpty()) {
-            Coordinates current = queue.poll();
-
-            if (current.equals(target)) {
-                return true;
-            }
-
-            // Explore all valid neighbors
-            for (Coordinates neighbor : getValidNeighbors(tiles, current, rows, cols)) {
-                if (!visited.contains(neighbor)) {
-                    visited.add(neighbor);
-                    queue.offer(neighbor);
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * BFS algorithm that returns the actual path.
-     */
-    private List<Coordinates> bfsWithPath(Tile[][] tiles, Coordinates start, Coordinates target,
+    private List<Coordinates> aStar(Tile[][] tiles, Coordinates start, Coordinates target,
             int rows, int cols) {
-        Queue<Coordinates> queue = new LinkedList<>();
+        // Priority queue ordered by fScore (gScore + heuristic)
+        PriorityQueue<Node> openSet = new PriorityQueue<>(Comparator.comparingInt(n -> n.fScore));
         Map<Coordinates, Coordinates> cameFrom = new HashMap<>();
-        Set<Coordinates> visited = new HashSet<>();
+        Map<Coordinates, Integer> gScore = new HashMap<>();
+        Set<Coordinates> closedSet = new HashSet<>();
 
-        queue.offer(start);
-        visited.add(start);
-        cameFrom.put(start, null);
+        // Initialize starting node
+        int h = getManhattanDistance(start, target);
+        openSet.offer(new Node(start, 0, h));
+        gScore.put(start, 0);
 
-        while (!queue.isEmpty()) {
-            Coordinates current = queue.poll();
+        while (!openSet.isEmpty()) {
+            Node current = openSet.poll();
+            Coordinates currentCoords = current.coords;
 
-            if (current.equals(target)) {
+            // Goal reached
+            if (currentCoords.equals(target)) {
                 return reconstructPath(cameFrom, target);
             }
 
-            for (Coordinates neighbor : getValidNeighbors(tiles, current, rows, cols)) {
-                if (!visited.contains(neighbor)) {
-                    visited.add(neighbor);
-                    cameFrom.put(neighbor, current);
-                    queue.offer(neighbor);
+            // Skip if already processed
+            if (closedSet.contains(currentCoords)) {
+                continue;
+            }
+            closedSet.add(currentCoords);
+
+            // Explore neighbors
+            int currentGScore = gScore.get(currentCoords);
+            for (Coordinates neighbor : getValidNeighbors(tiles, currentCoords, rows, cols)) {
+                if (closedSet.contains(neighbor)) {
+                    continue;
+                }
+
+                int tentativeGScore = currentGScore + 1; // Cost is 1 per move
+                int neighborGScore = gScore.getOrDefault(neighbor, Integer.MAX_VALUE);
+
+                if (tentativeGScore < neighborGScore) {
+                    // This path to neighbor is better
+                    cameFrom.put(neighbor, currentCoords);
+                    gScore.put(neighbor, tentativeGScore);
+                    int fScore = tentativeGScore + getManhattanDistance(neighbor, target);
+                    openSet.offer(new Node(neighbor, tentativeGScore, fScore));
                 }
             }
         }
 
-        return Collections.emptyList();
+        return null; // No path found
     }
 
     /**
@@ -218,20 +229,22 @@ public class PathfindingService {
     /**
      * Checks if coordinates are within board bounds.
      */
-    private boolean isInBounds(Coordinates coords, int rows, int cols) {
-        return coords.getX() >= 0 && coords.getX() < cols && coords.getY() >= 0
-                && coords.getY() < rows;
+    private boolean isOutOfBounds(Coordinates coordinates, int rows, int cols) {
+        return coordinates.getX() < 0 || coordinates.getX() >= cols || coordinates.getY() < 0
+                || coordinates.getY() >= rows;
     }
 
     /**
      * Calculates the Manhattan distance between two coordinates.
-     * Useful for heuristic purposes or distance calculations.
+     * This is used as the heuristic function for A* algorithm.
+     * The Manhattan distance is admissible (never overestimates) and consistent,
+     * ensuring A* finds the optimal path.
      *
      * @param a first coordinate
      * @param b second coordinate
-     * @return Manhattan distance
+     * @return Manhattan distance (sum of absolute differences in x and y)
      */
-    public int getManhattanDistance(Coordinates a, Coordinates b) {
+    private int getManhattanDistance(Coordinates a, Coordinates b) {
         return Math.abs(a.getX() - b.getX()) + Math.abs(a.getY() - b.getY());
     }
 }
