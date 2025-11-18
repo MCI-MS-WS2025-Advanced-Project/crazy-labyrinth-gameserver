@@ -240,7 +240,7 @@ Application settings can be modified in `src/main/resources/application.properti
 
 ```properties
 # Server port (default: 9000)
-server.port=9000
+game.server.websocket.port=9000
 
 # Logging level
 logging.level.root=INFO
@@ -250,13 +250,13 @@ logging.level.mci.dibse.crazylabyrinth=DEBUG
 To override properties at runtime:
 
 ```bash
-java -jar target/gameserver-0.0.1.jar --server.port=8080
+java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
 ```
 
 Or with Maven:
 
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8080"
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--game.server.websocket.port=8080"
 ```
 
 ---
@@ -328,7 +328,7 @@ set JAVA_HOME=C:\Program Files\Java\jdk-21
 
 **Solution:** Either stop the process using port 9000, or change the port:
 ```bash
-java -jar target/gameserver-0.0.1.jar --server.port=8080
+java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
 ```
 
 ### Issue: Build takes a long time on first run
