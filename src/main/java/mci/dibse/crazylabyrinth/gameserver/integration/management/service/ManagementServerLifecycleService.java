@@ -153,10 +153,8 @@ public class ManagementServerLifecycleService {
             return thread;
         });
 
-        // Send initial heartbeat immediately
         sendHeartbeat();
 
-        // Schedule periodic heartbeats
         scheduler.scheduleAtFixedRate(
                 this::sendHeartbeat,
                 heartbeatIntervalSeconds,
@@ -237,13 +235,11 @@ public class ManagementServerLifecycleService {
      * @return The server URI, or null if cannot be determined
      */
     private String determineServerUri() {
-        // Use explicitly configured URI if available
         if (serverUri != null && !serverUri.trim().isEmpty()) {
             log.info("Using configured server URI: {}", serverUri);
             return serverUri;
         }
 
-        // Auto-detect server IP and construct URI
         log.info("Auto-detecting server URI (IP and port)...");
         String ipAddress = detectServerIpAddress();
 
@@ -252,7 +248,6 @@ public class ManagementServerLifecycleService {
             return null;
         }
 
-        // Ensure websocket endpoint starts with /
         String endpoint = websocketEndpoint.startsWith("/")
             ? websocketEndpoint
             : "/" + websocketEndpoint;
@@ -271,7 +266,6 @@ public class ManagementServerLifecycleService {
      */
     private String detectServerIpAddress() {
         try {
-            // Try to find the best network interface
             InetAddress bestAddress = null;
 
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
@@ -287,7 +281,7 @@ public class ManagementServerLifecycleService {
                 while (addresses.hasMoreElements()) {
                     InetAddress address = addresses.nextElement();
 
-                    // Skip IPv6 addresses for simplicity (can be enhanced if needed)
+                    // Skip IPv6 addresses for simplicity
                     if (address.getAddress().length != 4) {
                         continue;
                     }
@@ -315,7 +309,6 @@ public class ManagementServerLifecycleService {
                 return ip;
             }
 
-            // Fallback to InetAddress.getLocalHost()
             log.warn("No suitable network interface found, using localhost fallback");
             InetAddress localhost = InetAddress.getLocalHost();
             String ip = localhost.getHostAddress();
