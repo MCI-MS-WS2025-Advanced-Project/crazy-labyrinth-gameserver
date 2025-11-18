@@ -7,7 +7,7 @@ public class DisconnectCommand extends Command {
     private String username;
 
     public DisconnectCommand() {
-        super(null);
+        super(CommandType.DISCONNECT);
     }
 
     public DisconnectCommand(String username) {

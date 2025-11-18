@@ -7,7 +7,7 @@ public class UseSwapCommand extends Command {
     private String targetPlayerId;
 
     public UseSwapCommand() {
-        super(null);
+        super(CommandType.USE_SWAP);
     }
 
     public UseSwapCommand(String targetPlayerId) {
