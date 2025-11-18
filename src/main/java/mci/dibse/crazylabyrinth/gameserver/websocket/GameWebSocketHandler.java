@@ -42,7 +42,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         this.objectMapper = objectMapper;
     }
 
-
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         log.info("New WebSocket connection established: {}", session.getId());
