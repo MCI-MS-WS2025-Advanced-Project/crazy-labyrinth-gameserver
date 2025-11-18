@@ -42,7 +42,6 @@ class PushTileTest {
     @BeforeEach
     void setUp() {
         gameService = new GameService(messageService, pathfindingService);
-        // Reset the mock to clear any invocations from setup
         reset(messageService, pathfindingService);
     }
 
