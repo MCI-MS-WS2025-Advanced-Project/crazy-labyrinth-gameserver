@@ -7,7 +7,7 @@ public class ToggleAICommand extends Command {
     private boolean enabled;
 
     public ToggleAICommand() {
-        super(null);
+        super(CommandType.TOGGLE_AI);
     }
 
     public ToggleAICommand(boolean enabled) {

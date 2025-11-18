@@ -21,11 +21,9 @@ public class GameService {
 
     private static final Logger log = LoggerFactory.getLogger(GameService.class);
 
-    private final LobbyService lobbyService;
     private final MessageService messageService;
 
-    public GameService(LobbyService lobbyService, MessageService messageService) {
-        this.lobbyService = lobbyService;
+    public GameService(MessageService messageService) {
         this.messageService = messageService;
     }
 
@@ -51,6 +49,7 @@ public class GameService {
             log.warn("Game already in progress");
             return;
         }
+
 
         // TODO: Initialize game board
         // TODO: Initialize player states from lobby players
@@ -196,6 +195,33 @@ public class GameService {
      */
     public boolean isGameInProgress() {
         return gameInProgress;
+    }
+
+    /**
+     * Get the current game board.
+     *
+     * @return the game board
+     */
+    public GameBoard getGameBoard() {
+        return gameBoard;
+    }
+
+    /**
+     * Get the current player states.
+     *
+     * @return the player states
+     */
+    public List<PlayerState> getPlayerStates() {
+        return playerStates;
+    }
+
+    /**
+     * Get the current player ID.
+     *
+     * @return the current player ID
+     */
+    public String getCurrentPlayerId() {
+        return currentPlayerId;
     }
 
     private void sendError(String playerId, ErrorCode errorCode, String message) {

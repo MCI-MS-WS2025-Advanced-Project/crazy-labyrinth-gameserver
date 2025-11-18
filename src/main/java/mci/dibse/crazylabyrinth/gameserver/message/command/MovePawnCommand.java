@@ -8,7 +8,7 @@ public class MovePawnCommand extends Command {
     private Coordinates targetCoordinates;
 
     public MovePawnCommand() {
-        super(null);
+        super(CommandType.MOVE_PAWN);
     }
 
     public MovePawnCommand(Coordinates targetCoordinates) {
