@@ -8,7 +8,7 @@ public class ConnectCommand extends Command {
     private String playerId;
 
     public ConnectCommand() {
-        super(null);
+        super(CommandType.CONNECT);
     }
 
     public ConnectCommand(String username, String playerId) {

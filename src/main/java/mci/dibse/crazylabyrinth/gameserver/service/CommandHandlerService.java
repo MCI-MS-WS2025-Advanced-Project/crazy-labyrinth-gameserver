@@ -61,6 +61,12 @@ public class CommandHandlerService {
     }
 
     private void handleConnect(String sessionId, ConnectCommand command) {
+        // Validate input
+        if (command.getUsername() == null || command.getUsername().trim().isEmpty()) {
+            sendError(sessionId, ErrorCode.GENERAL, "Username cannot be null or empty");
+            return;
+        }
+
         String playerId = lobbyService.addPlayer(sessionId, command.getUsername(),
                 command.getPlayerId());
         if (playerId == null) {

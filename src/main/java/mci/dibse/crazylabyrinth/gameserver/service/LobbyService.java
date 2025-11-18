@@ -23,15 +23,21 @@ public class LobbyService {
 
     private static final Logger log = LoggerFactory.getLogger(LobbyService.class);
 
+    private static final int MAX_USERNAME_LENGTH = 100;
+    private static final String USERNAME_PATTERN = "^[a-zA-Z0-9_-]+$";
+
     private final SessionManager sessionManager;
     private final MessageService messageService;
+    private final GameService gameService;
     private final int maxPlayers;
 
     public LobbyService(SessionManager sessionManager,
                        MessageService messageService,
+                       GameService gameService,
                        @Value("${game.lobby.max-players:4}") int maxPlayers) {
         this.sessionManager = sessionManager;
         this.messageService = messageService;
+        this.gameService = gameService;
         this.maxPlayers = maxPlayers;
     }
 
@@ -45,13 +51,55 @@ public class LobbyService {
      * @param sessionId the session ID
      * @param username the username
      * @param existingPlayerId optional existing player ID for reconnection
-     * @return the player ID
+     * @return the player ID, or null if adding failed
      */
     public String addPlayer(String sessionId, String username, String existingPlayerId) {
+        // Validate game not in progress
+        if (gameService.isGameInProgress()) {
+            log.warn("Cannot add player - game already in progress");
+            return null;
+        }
+
+        // Validate username not null or empty
+        if (username == null || username.trim().isEmpty()) {
+            log.warn("Cannot add player - username is null or empty");
+            return null;
+        }
+
+        // Validate username length
+        if (username.length() > MAX_USERNAME_LENGTH) {
+            log.warn("Cannot add player - username exceeds max length of {}", MAX_USERNAME_LENGTH);
+            return null;
+        }
+
+        // Validate username format (alphanumeric, underscores, hyphens only)
+        if (!username.matches(USERNAME_PATTERN)) {
+            log.warn("Cannot add player - username contains invalid characters: {}", username);
+            return null;
+        }
+
+        // Check for duplicate username (but allow if reconnecting as the same player)
+        boolean usernameExists = players.values().stream()
+            .anyMatch(p -> p.getName().equals(username) &&
+                         (!p.getId().equals(existingPlayerId)));
+        if (usernameExists) {
+            log.warn("Cannot add player - username already exists: {}", username);
+            return null;
+        }
+
+        // Check if this session already has a player
+        String existingPlayerForSession = sessionManager.getPlayerIdBySessionId(sessionId);
+        if (existingPlayerForSession != null) {
+            log.warn("Cannot add player - session {} already has player {}",
+                sessionId, existingPlayerForSession);
+            return null;
+        }
+
         String playerId;
 
         // Check if reconnecting with existing player ID
-        if (existingPlayerId != null && players.containsKey(existingPlayerId)) {
+        if (existingPlayerId != null && !existingPlayerId.trim().isEmpty()
+            && players.containsKey(existingPlayerId)) {
             playerId = existingPlayerId;
             PlayerInfo player = players.get(playerId);
             player.setReady(true);
@@ -96,10 +144,14 @@ public class LobbyService {
 
             messageService.broadcast(new PlayerDisconnectedEvent(playerId));
 
-            // If removed player was admin, assign new admin
             if (removed.isAdmin() && !players.isEmpty()) {
                 PlayerInfo newAdmin = players.values().iterator().next();
                 newAdmin.setAdmin(true);
+            }
+
+            if (players.isEmpty()) {
+                log.info("Last player left, resetting game");
+                gameService.endGame();
             }
 
             broadcastLobbyState();
@@ -113,6 +165,9 @@ public class LobbyService {
      * @return the player info, or null if not found
      */
     public PlayerInfo getPlayer(String playerId) {
+        if (playerId == null) {
+            return null;
+        }
         return players.get(playerId);
     }
 
@@ -126,12 +181,15 @@ public class LobbyService {
     }
 
     /**
-     * Check if a player is admin.
+    /**
      *
      * @param playerId the player ID
      * @return true if admin, false otherwise
      */
     public boolean isAdmin(String playerId) {
+        if (playerId == null) {
+            return false;
+        }
         PlayerInfo player = players.get(playerId);
         return player != null && player.isAdmin();
     }
