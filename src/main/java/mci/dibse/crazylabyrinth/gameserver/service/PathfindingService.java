@@ -236,9 +236,6 @@ public class PathfindingService {
 
     /**
      * Calculates the Manhattan distance between two coordinates.
-     * This is used as the heuristic function for A* algorithm.
-     * The Manhattan distance is admissible (never overestimates) and consistent,
-     * ensuring A* finds the optimal path.
      *
      * @param a first coordinate
      * @param b second coordinate
