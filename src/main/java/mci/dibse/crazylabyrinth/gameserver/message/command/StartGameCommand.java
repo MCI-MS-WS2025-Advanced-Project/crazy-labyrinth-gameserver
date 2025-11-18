@@ -11,7 +11,7 @@ public class StartGameCommand extends Command {
     private Integer gameDurationInSeconds;
 
     public StartGameCommand() {
-        super(null);
+        super(CommandType.START_GAME);
     }
 
     public StartGameCommand(BoardSize boardSize, int treasureCardCount, int totalBonusCount,

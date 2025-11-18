@@ -8,7 +8,7 @@ public class UseBeamCommand extends Command {
     private Coordinates targetCoordinates;
 
     public UseBeamCommand() {
-        super(null);
+        super(CommandType.USE_BEAM);
     }
 
     public UseBeamCommand(Coordinates targetCoordinates) {

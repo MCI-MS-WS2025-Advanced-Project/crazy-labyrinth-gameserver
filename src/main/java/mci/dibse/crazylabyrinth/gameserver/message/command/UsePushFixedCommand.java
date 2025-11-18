@@ -11,7 +11,7 @@ public class UsePushFixedCommand extends Command {
     private List<Direction> tileEntrances;
 
     public UsePushFixedCommand() {
-        super(null);
+        super(CommandType.USE_PUSH_FIXED);
     }
 
     public UsePushFixedCommand(int rowOrColIndex, Direction direction,

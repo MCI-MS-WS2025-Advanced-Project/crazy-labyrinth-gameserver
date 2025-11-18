@@ -11,7 +11,7 @@ public class PushTileCommand extends Command {
     private List<Direction> tileEntrances;
 
     public PushTileCommand() {
-        super(null);
+        super(CommandType.PUSH_TILE);
     }
 
     public PushTileCommand(int rowOrColIndex, Direction direction,
