@@ -5,6 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
+import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,12 +30,15 @@ class UseSwapTest {
     @Mock
     private MessageService messageService;
 
+    @Mock
+    private PathfindingService pathfindingService;
+
     private GameService gameService;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameService(messageService);
-        reset(messageService);
+        gameService = new GameService(messageService, pathfindingService);
+        reset(messageService, pathfindingService);
     }
 
     @Test
