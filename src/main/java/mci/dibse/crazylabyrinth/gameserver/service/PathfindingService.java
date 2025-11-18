@@ -23,12 +23,12 @@ public class PathfindingService {
      * Internal node class for A* algorithm.
      */
     private static class Node {
-        Coordinates coords;
+        Coordinates coordinates;
         int gScore; // Actual cost from start
         int fScore; // gScore + heuristic
 
-        Node(Coordinates coords, int gScore, int fScore) {
-            this.coords = coords;
+        Node(Coordinates coordinates, int gScore, int fScore) {
+            this.coordinates = coordinates;
             this.gScore = gScore;
             this.fScore = fScore;
         }
@@ -116,22 +116,22 @@ public class PathfindingService {
 
         while (!openSet.isEmpty()) {
             Node current = openSet.poll();
-            Coordinates currentCoords = current.coords;
+            Coordinates currentcoordinates = current.coordinates;
 
             // Goal reached
-            if (currentCoords.equals(target)) {
+            if (currentcoordinates.equals(target)) {
                 return reconstructPath(cameFrom, target);
             }
 
             // Skip if already processed
-            if (closedSet.contains(currentCoords)) {
+            if (closedSet.contains(currentcoordinates)) {
                 continue;
             }
-            closedSet.add(currentCoords);
+            closedSet.add(currentcoordinates);
 
             // Explore neighbors
-            int currentGScore = gScore.get(currentCoords);
-            for (Coordinates neighbor : getValidNeighbors(tiles, currentCoords, rows, cols)) {
+            int currentGScore = gScore.get(currentcoordinates);
+            for (Coordinates neighbor : getValidNeighbors(tiles, currentcoordinates, rows, cols)) {
                 if (closedSet.contains(neighbor)) {
                     continue;
                 }
@@ -141,7 +141,7 @@ public class PathfindingService {
 
                 if (tentativeGScore < neighborGScore) {
                     // This path to neighbor is better
-                    cameFrom.put(neighbor, currentCoords);
+                    cameFrom.put(neighbor, currentcoordinates);
                     gScore.put(neighbor, tentativeGScore);
                     int fScore = tentativeGScore + getManhattanDistance(neighbor, target);
                     openSet.offer(new Node(neighbor, tentativeGScore, fScore));
