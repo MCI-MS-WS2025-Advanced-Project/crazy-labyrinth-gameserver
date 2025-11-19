@@ -99,7 +99,7 @@ class GameWebSocketHandlerMessageTest {
 
         // Assert
         ArgumentCaptor<ActionErrorEvent> eventCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
-        verify(messageService).sendToSession(eq(sessionId), eventCaptor.capture());
+        verify(messageService).sendEventToSession(eq(sessionId), eventCaptor.capture());
 
         ActionErrorEvent errorEvent = eventCaptor.getValue();
         assertEquals(ErrorCode.GENERAL, errorEvent.getErrorCode());
@@ -122,7 +122,7 @@ class GameWebSocketHandlerMessageTest {
         handler.handleTextMessage(webSocketSession, message);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     @Test
@@ -141,7 +141,7 @@ class GameWebSocketHandlerMessageTest {
         handler.handleTextMessage(webSocketSession, message);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     @Test
@@ -163,7 +163,7 @@ class GameWebSocketHandlerMessageTest {
 
         // Assert
         verify(commandHandlerService).handleCommand(sessionId, command);
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     // ==================== Edge Cases ====================
@@ -184,7 +184,7 @@ class GameWebSocketHandlerMessageTest {
         handler.handleTextMessage(webSocketSession, message);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     @Test
@@ -239,7 +239,7 @@ class GameWebSocketHandlerMessageTest {
         handler.handleTextMessage(webSocketSession, message);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     @Test
@@ -258,7 +258,7 @@ class GameWebSocketHandlerMessageTest {
         handler.handleTextMessage(webSocketSession, message);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     @Test
@@ -277,7 +277,7 @@ class GameWebSocketHandlerMessageTest {
         handler.handleTextMessage(webSocketSession, message);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 }
 

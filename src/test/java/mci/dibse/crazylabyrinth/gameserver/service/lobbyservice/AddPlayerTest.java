@@ -55,8 +55,8 @@ class AddPlayerTest {
         // Assert
         assertNotNull(playerId);
         verify(sessionManager).associatePlayerWithSession(eq(playerId), eq(sessionId));
-        verify(messageService).sendToSession(eq(sessionId), any(ConnectAckEvent.class));
-        verify(messageService).broadcast(any(LobbyStateEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ConnectAckEvent.class));
+        verify(messageService).broadcastEvent(any(LobbyStateEvent.class));
     }
 
     @Test
@@ -98,8 +98,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -112,8 +112,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -126,8 +126,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -141,8 +141,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -156,8 +156,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -301,7 +301,7 @@ class AddPlayerTest {
         lobbyService.addPlayer(sessionId, username, null);
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         LobbyStateEvent event = eventCaptor.getValue();
         assertNotNull(event);
         assertEquals(1, event.getPlayers().size());

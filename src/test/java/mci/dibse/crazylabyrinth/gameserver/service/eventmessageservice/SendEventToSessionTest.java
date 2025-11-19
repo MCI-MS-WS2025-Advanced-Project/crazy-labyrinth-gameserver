@@ -24,7 +24,7 @@ import static org.mockito.Mockito.*;
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("EventMessageService - Send To Session")
-class SendToSessionTest {
+class SendEventToSessionTest {
 
     @Mock
     private SessionManager sessionManager;
@@ -49,7 +49,7 @@ class SendToSessionTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToSession(sessionId, event);
+        eventMessageService.sendEventToSession(sessionId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -66,7 +66,7 @@ class SendToSessionTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToSession(sessionId, event);
+        eventMessageService.sendEventToSession(sessionId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -83,7 +83,7 @@ class SendToSessionTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToSession(sessionId, event);
+        eventMessageService.sendEventToSession(sessionId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -100,7 +100,7 @@ class SendToSessionTest {
             .thenThrow(new RuntimeException("Serialization failed"));
 
         // Act
-        eventMessageService.sendToSession(sessionId, event);
+        eventMessageService.sendEventToSession(sessionId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -119,7 +119,7 @@ class SendToSessionTest {
             .when(sessionManager).sendToSession(sessionId, expectedJson);
 
         // Act
-        eventMessageService.sendToSession(sessionId, event);
+        eventMessageService.sendEventToSession(sessionId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -140,8 +140,8 @@ class SendToSessionTest {
         when(objectMapper.writeValueAsString(event2)).thenReturn(json2);
 
         // Act
-        eventMessageService.sendToSession(session1, event1);
-        eventMessageService.sendToSession(session2, event2);
+        eventMessageService.sendEventToSession(session1, event1);
+        eventMessageService.sendEventToSession(session2, event2);
 
         // Assert
         verify(sessionManager).sendToSession(session1, json1);
@@ -159,8 +159,8 @@ class SendToSessionTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToSession(session1, event);
-        eventMessageService.sendToSession(session2, event);
+        eventMessageService.sendEventToSession(session1, event);
+        eventMessageService.sendEventToSession(session2, event);
 
         // Assert
         verify(objectMapper, times(2)).writeValueAsString(event);
@@ -177,7 +177,7 @@ class SendToSessionTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToSession(null, event);
+        eventMessageService.sendEventToSession(null, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -194,7 +194,7 @@ class SendToSessionTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToSession(sessionId, event);
+        eventMessageService.sendEventToSession(sessionId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);

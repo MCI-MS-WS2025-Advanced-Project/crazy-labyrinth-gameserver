@@ -24,7 +24,7 @@ public class EventMessageServiceImpl implements EventMessageService {
     }
 
     @Override
-    public void sendToPlayer(String playerId, Event event) {
+    public void sendEventToPlayer(String playerId, Event event) {
         try {
             String message = objectMapper.writeValueAsString(event);
             sessionManager.sendToPlayer(playerId, message);
@@ -35,7 +35,7 @@ public class EventMessageServiceImpl implements EventMessageService {
     }
 
     @Override
-    public void sendToSession(String sessionId, Event event) {
+    public void sendEventToSession(String sessionId, Event event) {
         try {
             String message = objectMapper.writeValueAsString(event);
             sessionManager.sendToSession(sessionId, message);
@@ -46,7 +46,7 @@ public class EventMessageServiceImpl implements EventMessageService {
     }
 
     @Override
-    public void broadcast(Event event) {
+    public void broadcastEvent(Event event) {
         try {
             String message = objectMapper.writeValueAsString(event);
             sessionManager.broadcast(message);

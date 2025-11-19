@@ -51,7 +51,7 @@ class StartGameTest {
 
         // Assert
         assertTrue(gameService.isGameInProgress());
-        verify(messageService).broadcast(any(GameStartedEvent.class));
+        verify(messageService).broadcastEvent(any(GameStartedEvent.class));
     }
 
     @Test
@@ -68,7 +68,7 @@ class StartGameTest {
 
         // Assert
         assertTrue(gameService.isGameInProgress());
-        verify(messageService).broadcast(any(GameStartedEvent.class));
+        verify(messageService).broadcastEvent(any(GameStartedEvent.class));
     }
 
     @Test
@@ -113,7 +113,7 @@ class StartGameTest {
         gameService.startGame(boardSize, 12, 5, null);
 
         // Assert
-        verify(messageService, never()).broadcast(any(GameStartedEvent.class));
+        verify(messageService, never()).broadcastEvent(any(GameStartedEvent.class));
     }
 
     @Test
@@ -189,7 +189,7 @@ class StartGameTest {
         gameService.startGame(boardSize, 12, 5, 600);
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         GameStartedEvent event = eventCaptor.getValue();
         assertNotNull(event);
     }

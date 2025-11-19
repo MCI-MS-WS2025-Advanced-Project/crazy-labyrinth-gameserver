@@ -23,7 +23,7 @@ import static org.mockito.Mockito.*;
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("EventMessageService - Send To Player")
-class SendToPlayerTest {
+class SendEventToPlayerTest {
 
     @Mock
     private SessionManager sessionManager;
@@ -48,7 +48,7 @@ class SendToPlayerTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToPlayer(playerId, event);
+        eventMessageService.sendEventToPlayer(playerId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -65,7 +65,7 @@ class SendToPlayerTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToPlayer(playerId, event);
+        eventMessageService.sendEventToPlayer(playerId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -82,7 +82,7 @@ class SendToPlayerTest {
             .thenThrow(new RuntimeException("Serialization failed"));
 
         // Act
-        eventMessageService.sendToPlayer(playerId, event);
+        eventMessageService.sendEventToPlayer(playerId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -101,7 +101,7 @@ class SendToPlayerTest {
             .when(sessionManager).sendToPlayer(playerId, expectedJson);
 
         // Act
-        eventMessageService.sendToPlayer(playerId, event);
+        eventMessageService.sendEventToPlayer(playerId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -122,8 +122,8 @@ class SendToPlayerTest {
         when(objectMapper.writeValueAsString(event2)).thenReturn(json2);
 
         // Act
-        eventMessageService.sendToPlayer(player1, event1);
-        eventMessageService.sendToPlayer(player2, event2);
+        eventMessageService.sendEventToPlayer(player1, event1);
+        eventMessageService.sendEventToPlayer(player2, event2);
 
         // Assert
         verify(sessionManager).sendToPlayer(player1, json1);
@@ -139,7 +139,7 @@ class SendToPlayerTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToPlayer(null, event);
+        eventMessageService.sendEventToPlayer(null, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -156,7 +156,7 @@ class SendToPlayerTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.sendToPlayer(playerId, event);
+        eventMessageService.sendEventToPlayer(playerId, event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);

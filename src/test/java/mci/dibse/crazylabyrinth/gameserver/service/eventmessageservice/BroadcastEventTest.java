@@ -23,7 +23,7 @@ import static org.mockito.Mockito.*;
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("EventMessageService - Broadcast")
-class BroadcastTest {
+class BroadcastEventTest {
 
     @Mock
     private SessionManager sessionManager;
@@ -47,7 +47,7 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -63,7 +63,7 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -79,7 +79,7 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -95,7 +95,7 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -111,7 +111,7 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -127,7 +127,7 @@ class BroadcastTest {
             .thenThrow(new RuntimeException("Serialization failed"));
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -145,7 +145,7 @@ class BroadcastTest {
             .when(sessionManager).broadcast(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -164,8 +164,8 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event2)).thenReturn(json2);
 
         // Act
-        eventMessageService.broadcast(event1);
-        eventMessageService.broadcast(event2);
+        eventMessageService.broadcastEvent(event1);
+        eventMessageService.broadcastEvent(event2);
 
         // Assert
         verify(sessionManager).broadcast(json1);
@@ -181,8 +181,8 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper, times(2)).writeValueAsString(event);
@@ -198,7 +198,7 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);
@@ -214,7 +214,7 @@ class BroadcastTest {
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
 
         // Act
-        eventMessageService.broadcast(event);
+        eventMessageService.broadcastEvent(event);
 
         // Assert
         verify(objectMapper).writeValueAsString(event);

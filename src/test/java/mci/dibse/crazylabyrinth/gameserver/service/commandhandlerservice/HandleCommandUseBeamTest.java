@@ -80,7 +80,7 @@ class HandleCommandUseBeamTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(gameService, never()).useBeam(anyString(), any());
     }
 

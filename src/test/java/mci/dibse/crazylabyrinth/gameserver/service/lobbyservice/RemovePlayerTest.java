@@ -54,7 +54,7 @@ class RemovePlayerTest {
 
         // Assert
         assertNull(lobbyService.getPlayer(playerId));
-        verify(messageService).broadcast(any(PlayerDisconnectedEvent.class));
+        verify(messageService).broadcastEvent(any(PlayerDisconnectedEvent.class));
     }
 
     @Test
@@ -64,7 +64,7 @@ class RemovePlayerTest {
 
         // Act & Assert (should not throw exception)
         assertDoesNotThrow(() -> lobbyService.removePlayer(nonExistentPlayerId));
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -121,7 +121,7 @@ class RemovePlayerTest {
         lobbyService.removePlayer(playerId);
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         assertEquals(playerId, eventCaptor.getValue().getPlayerId());
     }
 

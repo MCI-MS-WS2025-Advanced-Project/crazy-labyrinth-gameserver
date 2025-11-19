@@ -13,7 +13,7 @@ public interface EventMessageService {
      * @param playerId the player ID
      * @param event the event to send
      */
-    void sendToPlayer(String playerId, Event event);
+    void sendEventToPlayer(String playerId, Event event);
 
     /**
      * Send an event to a specific session (unicast).
@@ -21,13 +21,13 @@ public interface EventMessageService {
      * @param sessionId the session ID
      * @param event the event to send
      */
-    void sendToSession(String sessionId, Event event);
+    void sendEventToSession(String sessionId, Event event);
 
     /**
      * Broadcast an event to all connected clients.
      *
      * @param event the event to broadcast
      */
-    void broadcast(Event event);
+    void broadcastEvent(Event event);
 }
 
