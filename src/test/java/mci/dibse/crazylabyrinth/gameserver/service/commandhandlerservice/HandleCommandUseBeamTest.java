@@ -4,6 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.message.command.UseBeamCommand;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
+import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
@@ -42,7 +43,7 @@ class HandleCommandUseBeamTest {
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerService(
+        commandHandlerService = new CommandHandlerServiceImpl(
             lobbyService, gameService, messageService, sessionManager
         );
     }

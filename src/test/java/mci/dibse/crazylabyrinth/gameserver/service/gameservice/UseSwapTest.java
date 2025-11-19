@@ -4,6 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
+import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ class UseSwapTest {
 
     @BeforeEach
     void setUp() {
-        gameService = new GameService(messageService, pathfindingService);
+        gameService = new GameServiceImpl(messageService, pathfindingService);
         reset(messageService, pathfindingService);
     }
 

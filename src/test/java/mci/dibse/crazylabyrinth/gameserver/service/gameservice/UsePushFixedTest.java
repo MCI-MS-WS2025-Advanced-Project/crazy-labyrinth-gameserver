@@ -6,6 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
+import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +42,7 @@ class UsePushFixedTest {
 
     @BeforeEach
     void setUp() {
-        gameService = new GameService(messageService, pathfindingService);
+        gameService = new GameServiceImpl(messageService, pathfindingService);
         reset(messageService, pathfindingService);
     }
 

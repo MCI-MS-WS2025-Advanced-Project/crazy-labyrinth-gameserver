@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 
 import mci.dibse.crazylabyrinth.gameserver.message.command.DisconnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
+import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
@@ -39,7 +40,7 @@ class HandleCommandDisconnectTest {
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerService(
+        commandHandlerService = new CommandHandlerServiceImpl(
             lobbyService, gameService, messageService, sessionManager
         );
     }
