@@ -5,7 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.message.event.Event;
 /**
  * Service responsible for sending events to clients via WebSocket.
  */
-public interface MessageService {
+public interface EventMessageService {
 
     /**
      * Send an event to a specific player (unicast).

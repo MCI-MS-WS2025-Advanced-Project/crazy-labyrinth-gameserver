@@ -7,8 +7,8 @@ import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -38,7 +37,7 @@ class HandleCommandPushTileTest {
     private GameService gameService;
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private SessionManager sessionManager;

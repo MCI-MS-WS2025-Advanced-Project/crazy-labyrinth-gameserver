@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.service;
+package mci.dibse.crazylabyrinth.gameserver.websocket;
 
 import org.springframework.web.socket.WebSocketSession;
 

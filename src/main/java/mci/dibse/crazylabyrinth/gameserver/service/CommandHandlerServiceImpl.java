@@ -1,5 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.command.*;
@@ -17,11 +18,11 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
 
     private final LobbyService lobbyService;
     private final GameService gameService;
-    private final MessageService messageService;
+    private final EventMessageService messageService;
     private final SessionManager sessionManager;
 
     public CommandHandlerServiceImpl(LobbyService lobbyService, GameService gameService,
-                                MessageService messageService, SessionManager sessionManager) {
+                                     EventMessageService messageService, SessionManager sessionManager) {
         this.lobbyService = lobbyService;
         this.gameService = gameService;
         this.messageService = messageService;

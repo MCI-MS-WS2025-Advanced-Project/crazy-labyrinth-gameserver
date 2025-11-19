@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.event.Event;
@@ -10,14 +11,14 @@ import org.springframework.stereotype.Service;
  * Implementation of MessageService responsible for sending events to clients via WebSocket.
  */
 @Service
-public class MessageServiceImpl implements MessageService {
+public class EventMessageServiceImpl implements EventMessageService {
 
-    private static final Logger log = LoggerFactory.getLogger(MessageServiceImpl.class);
+    private static final Logger log = LoggerFactory.getLogger(EventMessageServiceImpl.class);
 
     private final SessionManager sessionManager;
     private final ObjectMapper objectMapper;
 
-    public MessageServiceImpl(SessionManager sessionManager, ObjectMapper objectMapper) {
+    public EventMessageServiceImpl(SessionManager sessionManager, ObjectMapper objectMapper) {
         this.sessionManager = sessionManager;
         this.objectMapper = objectMapper;
     }
