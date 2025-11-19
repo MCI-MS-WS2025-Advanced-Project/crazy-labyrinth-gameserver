@@ -55,7 +55,7 @@ public class GameServiceImpl implements GameService {
 
         // Broadcast game started event
         GameStartedEvent event = new GameStartedEvent(gameBoard, playerStates);
-        messageService.broadcast(event);
+        messageService.broadcastEvent(event);
 
         log.info("Game started successfully");
     }
@@ -193,7 +193,7 @@ public class GameServiceImpl implements GameService {
     }
 
     private void sendError(String playerId, ErrorCode errorCode, String message) {
-        messageService.sendToPlayer(playerId, new ActionErrorEvent(errorCode, message));
+        messageService.sendEventToPlayer(playerId, new ActionErrorEvent(errorCode, message));
     }
 
     private PlayerState findPlayerState(String playerId) {

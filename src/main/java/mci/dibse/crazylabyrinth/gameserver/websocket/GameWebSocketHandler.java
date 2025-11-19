@@ -60,7 +60,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         } catch (Exception e) {
             log.error("Error processing message from session {}: {}", session.getId(),
                     e.getMessage(), e);
-            messageService.sendToSession(session.getId(),
+            messageService.sendEventToSession(session.getId(),
                     new ActionErrorEvent(ErrorCode.GENERAL, "Invalid message format"));
         }
     }

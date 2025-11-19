@@ -56,14 +56,14 @@ class MovePawnTest {
 
         // Assert
         ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
-        verify(messageService).sendToPlayer(eq(playerId), errorCaptor.capture());
+        verify(messageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent errorEvent = errorCaptor.getValue();
         assertNotNull(errorEvent, "Error event should not be null");
         assertEquals("Game not in progress", errorEvent.getMessage(), "Error message should indicate game not in progress");
 
         // Verify no broadcast was made
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test

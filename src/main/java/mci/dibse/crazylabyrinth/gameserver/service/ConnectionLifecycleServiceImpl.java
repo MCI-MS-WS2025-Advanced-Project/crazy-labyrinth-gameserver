@@ -50,7 +50,7 @@ public class ConnectionLifecycleServiceImpl implements ConnectionLifecycleServic
                 motd
         );
 
-        messageService.sendToSession(sessionId, serverInfo);
+        messageService.sendEventToSession(sessionId, serverInfo);
     }
 
     @Override

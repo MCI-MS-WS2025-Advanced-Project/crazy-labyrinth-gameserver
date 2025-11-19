@@ -120,7 +120,7 @@ public class LobbyServiceImpl implements LobbyService {
         sessionManager.associatePlayerWithSession(playerId, sessionId);
 
         // Send acknowledgment to the connecting player
-        messageService.sendToSession(sessionId, new ConnectAckEvent(playerId));
+        messageService.sendEventToSession(sessionId, new ConnectAckEvent(playerId));
 
         broadcastLobbyState();
 
@@ -133,7 +133,7 @@ public class LobbyServiceImpl implements LobbyService {
         if (removed != null) {
             log.info("Player {} removed from lobby", removed.getName());
 
-            messageService.broadcast(new PlayerDisconnectedEvent(playerId));
+            messageService.broadcastEvent(new PlayerDisconnectedEvent(playerId));
 
             if (removed.isAdmin() && !players.isEmpty()) {
                 PlayerInfo newAdmin = players.values().iterator().next();
@@ -174,7 +174,7 @@ public class LobbyServiceImpl implements LobbyService {
     @Override
     public void broadcastLobbyState() {
         LobbyStateEvent event = new LobbyStateEvent(getAllPlayers());
-        messageService.broadcast(event);
+        messageService.broadcastEvent(event);
     }
 
     @Override

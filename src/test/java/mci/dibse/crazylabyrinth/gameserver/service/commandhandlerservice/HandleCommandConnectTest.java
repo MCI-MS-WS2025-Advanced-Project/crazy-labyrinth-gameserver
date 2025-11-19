@@ -72,7 +72,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(lobbyService, never()).addPlayer(anyString(), anyString(), anyString());
     }
 
@@ -87,7 +87,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(lobbyService, never()).addPlayer(anyString(), anyString(), anyString());
     }
 
@@ -102,7 +102,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(lobbyService, never()).addPlayer(anyString(), anyString(), anyString());
     }
 
@@ -138,7 +138,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     @Test

@@ -50,7 +50,7 @@ class BroadcastLobbyStateTest {
         lobbyService.broadcastLobbyState();
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         LobbyStateEvent event = eventCaptor.getValue();
         assertNotNull(event);
         assertTrue(event.getPlayers().isEmpty());
@@ -70,7 +70,7 @@ class BroadcastLobbyStateTest {
         lobbyService.broadcastLobbyState();
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         LobbyStateEvent event = eventCaptor.getValue();
         assertEquals(2, event.getPlayers().size());
     }
@@ -82,7 +82,7 @@ class BroadcastLobbyStateTest {
         lobbyService.broadcastLobbyState();
 
         // Assert
-        verify(messageService, times(1)).broadcast(any(LobbyStateEvent.class));
+        verify(messageService, times(1)).broadcastEvent(any(LobbyStateEvent.class));
     }
 }
 

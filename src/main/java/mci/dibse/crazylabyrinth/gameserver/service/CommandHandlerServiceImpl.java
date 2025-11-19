@@ -171,7 +171,7 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
     }
 
     private void sendError(String sessionId, ErrorCode errorCode, String message) {
-        messageService.sendToSession(sessionId, new ActionErrorEvent(errorCode, message));
+        messageService.sendEventToSession(sessionId, new ActionErrorEvent(errorCode, message));
     }
 }
 
