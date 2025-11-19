@@ -3,8 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.websocket;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class GameWebSocketHandlerConnectionTest {
     private CommandHandlerService commandHandlerService;
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private ConnectionLifecycleService connectionLifecycleService;

@@ -6,7 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.*;
 class MovePawnTest {
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private PathfindingService pathfindingService;

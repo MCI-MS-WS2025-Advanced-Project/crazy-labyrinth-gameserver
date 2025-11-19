@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.service;
+package mci.dibse.crazylabyrinth.gameserver.websocket;
 
 import java.io.IOException;
 import java.util.Map;

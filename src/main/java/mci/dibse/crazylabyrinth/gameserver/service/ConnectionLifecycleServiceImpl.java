@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
 import java.time.Instant;
+
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ServerInfoEvent;
@@ -17,14 +19,14 @@ public class ConnectionLifecycleServiceImpl implements ConnectionLifecycleServic
     private static final Logger log = LoggerFactory.getLogger(ConnectionLifecycleServiceImpl.class);
 
     private final SessionManager sessionManager;
-    private final MessageService messageService;
+    private final EventMessageService messageService;
     private final LobbyService lobbyService;
     private final String serverVersion;
     private final String protocolVersion;
     private final String motd;
 
     public ConnectionLifecycleServiceImpl(SessionManager sessionManager,
-                                     MessageService messageService,
+                                     EventMessageService messageService,
                                      LobbyService lobbyService,
                                      @Value("${game.server.version}") String serverVersion,
                                      @Value("${game.server.protocol-version}") String protocolVersion,

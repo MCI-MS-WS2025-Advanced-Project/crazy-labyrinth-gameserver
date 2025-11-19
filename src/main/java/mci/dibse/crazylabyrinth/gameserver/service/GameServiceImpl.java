@@ -21,10 +21,10 @@ public class GameServiceImpl implements GameService {
 
     private static final Logger log = LoggerFactory.getLogger(GameServiceImpl.class);
 
-    private final MessageService messageService;
+    private final EventMessageService messageService;
     private final PathfindingService pathfindingService;
 
-    public GameServiceImpl(MessageService messageService, PathfindingService pathfindingService) {
+    public GameServiceImpl(EventMessageService messageService, PathfindingService pathfindingService) {
         this.messageService = messageService;
         this.pathfindingService = pathfindingService;
     }
