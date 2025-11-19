@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
+import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +35,7 @@ class IsAdminTest {
 
     @BeforeEach
     void setUp() {
-        lobbyService = new LobbyService(sessionManager, messageService, gameService, 4);
+        lobbyService = new LobbyServiceImpl(sessionManager, messageService, gameService, 4);
         lenient().when(gameService.isGameInProgress()).thenReturn(false);
     }
 

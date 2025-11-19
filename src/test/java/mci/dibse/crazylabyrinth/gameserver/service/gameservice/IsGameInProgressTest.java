@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
 import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
+import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,7 @@ class IsGameInProgressTest {
 
     @BeforeEach
     void setUp() {
-        gameService = new GameService(messageService, pathfindingService);
+        gameService = new GameServiceImpl(messageService, pathfindingService);
     }
 
     @Test
