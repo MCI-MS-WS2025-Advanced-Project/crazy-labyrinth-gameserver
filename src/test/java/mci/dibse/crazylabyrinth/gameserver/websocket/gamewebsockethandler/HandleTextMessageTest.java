@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.websocket;
+package mci.dibse.crazylabyrinth.gameserver.websocket.gamewebsockethandler;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.message.command.*;
@@ -7,6 +7,8 @@ import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.GameWebSocketHandler;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +28,7 @@ import static org.mockito.Mockito.*;
  */
 @DisplayName("GameWebSocketHandler - Message Handling Tests")
 @ExtendWith(MockitoExtension.class)
-class GameWebSocketHandlerMessageTest {
+class HandleTextMessageTest {
 
     @Mock
     private SessionManager sessionManager;
