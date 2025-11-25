@@ -22,9 +22,11 @@ public class GameService {
     private static final Logger log = LoggerFactory.getLogger(GameService.class);
 
     private final MessageService messageService;
+    private final PathfindingService pathfindingService;
 
-    public GameService(MessageService messageService) {
+    public GameService(MessageService messageService, PathfindingService pathfindingService) {
         this.messageService = messageService;
+        this.pathfindingService = pathfindingService;
     }
 
     private GameBoard gameBoard;
@@ -105,7 +107,31 @@ public class GameService {
         }
 
         // TODO: Validate it's the player's turn
-        // TODO: Validate the move is legal (pathfinding)
+
+        PlayerState playerState = findPlayerState(playerId);
+        if (playerState == null) {
+            sendError(playerId, ErrorCode.GENERAL, "Player not found");
+            log.warn("Player {} not found in game", playerId);
+            return;
+        }
+
+        Coordinates currentPosition = playerState.getCurrentPosition();
+        if (currentPosition == null) {
+            sendError(playerId, ErrorCode.GENERAL, "Player position is null");
+            log.error("Player {} has null position", playerId);
+            return;
+        }
+
+        if (!pathfindingService.isPathValid(gameBoard, currentPosition, targetCoordinates)) {
+            sendError(playerId, ErrorCode.INVALID_MOVE, "No valid path to target position");
+            log.debug("Invalid move for player {}: no path from {} to {}", playerId,
+                    currentPosition, targetCoordinates);
+            return;
+        }
+
+        log.debug("Valid path found from {} to {} for player {}", currentPosition,
+                targetCoordinates, playerId);
+
         // TODO: Perform the move
         // TODO: Check if treasure collected
         // TODO: Update game state
@@ -226,5 +252,21 @@ public class GameService {
 
     private void sendError(String playerId, ErrorCode errorCode, String message) {
         messageService.sendToPlayer(playerId, new ActionErrorEvent(errorCode, message));
+    }
+
+    /**
+     * Find a player state by player ID.
+     *
+     * @param playerId the player ID
+     * @return the player state or null if not found
+     */
+    private PlayerState findPlayerState(String playerId) {
+        if (playerStates == null) {
+            return null;
+        }
+        return playerStates.stream()
+                .filter(ps -> playerId.equals(ps.getId()))
+                .findFirst()
+                .orElse(null);
     }
 }
