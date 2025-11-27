@@ -4,8 +4,9 @@ import mci.dibse.crazylabyrinth.gameserver.message.event.ConnectAckEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class AddPlayerTest {
     private SessionManager sessionManager;
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private GameService gameService;
@@ -38,7 +39,7 @@ class AddPlayerTest {
 
     @BeforeEach
     void setUp() {
-        lobbyService = new LobbyService(sessionManager, messageService, gameService, 4);
+        lobbyService = new LobbyServiceImpl(sessionManager, messageService, gameService, 4);
         when(gameService.isGameInProgress()).thenReturn(false);
     }
 
@@ -54,8 +55,8 @@ class AddPlayerTest {
         // Assert
         assertNotNull(playerId);
         verify(sessionManager).associatePlayerWithSession(eq(playerId), eq(sessionId));
-        verify(messageService).sendToSession(eq(sessionId), any(ConnectAckEvent.class));
-        verify(messageService).broadcast(any(LobbyStateEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ConnectAckEvent.class));
+        verify(messageService).broadcastEvent(any(LobbyStateEvent.class));
     }
 
     @Test
@@ -97,8 +98,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -111,8 +112,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -125,8 +126,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -140,8 +141,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -155,8 +156,8 @@ class AddPlayerTest {
 
         // Assert
         assertNull(playerId);
-        verify(messageService, never()).sendToSession(anyString(), any());
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).sendEventToSession(anyString(), any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -300,7 +301,7 @@ class AddPlayerTest {
         lobbyService.addPlayer(sessionId, username, null);
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         LobbyStateEvent event = eventCaptor.getValue();
         assertNotNull(event);
         assertEquals(1, event.getPlayers().size());

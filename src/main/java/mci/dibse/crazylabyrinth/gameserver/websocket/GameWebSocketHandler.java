@@ -8,8 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -26,13 +25,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
     private final SessionManager sessionManager;
     private final CommandHandlerService commandHandlerService;
-    private final MessageService messageService;
+    private final EventMessageService messageService;
     private final ConnectionLifecycleService connectionLifecycleService;
     private final ObjectMapper objectMapper;
 
     public GameWebSocketHandler(SessionManager sessionManager,
                                CommandHandlerService commandHandlerService,
-                               MessageService messageService,
+                               EventMessageService messageService,
                                ConnectionLifecycleService connectionLifecycleService,
                                ObjectMapper objectMapper) {
         this.sessionManager = sessionManager;
@@ -42,7 +41,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         this.objectMapper = objectMapper;
     }
 
-
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         log.info("New WebSocket connection established: {}", session.getId());
@@ -51,7 +49,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     }
 
     @Override
-    protected void handleTextMessage(WebSocketSession session, TextMessage message)
+    public void handleTextMessage(WebSocketSession session, TextMessage message)
             throws Exception {
         String payload = message.getPayload();
         log.debug("Received message from {}: {}", session.getId(), payload);
@@ -62,7 +60,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         } catch (Exception e) {
             log.error("Error processing message from session {}: {}", session.getId(),
                     e.getMessage(), e);
-            messageService.sendToSession(session.getId(),
+            messageService.sendEventToSession(session.getId(),
                     new ActionErrorEvent(ErrorCode.GENERAL, "Invalid message format"));
         }
     }
