@@ -3,10 +3,11 @@ package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 import mci.dibse.crazylabyrinth.gameserver.message.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
+import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class HandleCommandConnectTest {
     private GameService gameService;
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private SessionManager sessionManager;
@@ -40,7 +41,7 @@ class HandleCommandConnectTest {
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerService(
+        commandHandlerService = new CommandHandlerServiceImpl(
             lobbyService, gameService, messageService, sessionManager
         );
     }
@@ -71,7 +72,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(lobbyService, never()).addPlayer(anyString(), anyString(), anyString());
     }
 
@@ -86,7 +87,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(lobbyService, never()).addPlayer(anyString(), anyString(), anyString());
     }
 
@@ -101,7 +102,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(lobbyService, never()).addPlayer(anyString(), anyString(), anyString());
     }
 
@@ -137,7 +138,7 @@ class HandleCommandConnectTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 
     @Test

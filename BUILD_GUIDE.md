@@ -71,7 +71,7 @@ java -jar target/gameserver-0.0.1.jar
 ### Custom Port
 
 ```bash
-java -jar target/gameserver-0.0.1.jar --server.port=8080
+java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
 ```
 
 ---
@@ -139,7 +139,7 @@ set JAVA_HOME=C:\Program Files\Java\jdk-21
 
 Change the port:
 ```bash
-java -jar target/gameserver-0.0.1.jar --server.port=8080
+java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
 ```
 
 ### Build Slow First Time

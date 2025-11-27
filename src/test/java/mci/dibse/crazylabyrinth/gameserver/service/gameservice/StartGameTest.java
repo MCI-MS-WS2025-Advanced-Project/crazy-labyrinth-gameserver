@@ -3,7 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameStartedEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
+import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +25,7 @@ import static org.mockito.Mockito.*;
 class StartGameTest {
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private PathfindingService pathfindingService;
@@ -33,7 +34,7 @@ class StartGameTest {
 
     @BeforeEach
     void setUp() {
-        gameService = new GameService(messageService, pathfindingService);
+        gameService = new GameServiceImpl(messageService, pathfindingService);
     }
 
     @Test
@@ -50,7 +51,7 @@ class StartGameTest {
 
         // Assert
         assertTrue(gameService.isGameInProgress());
-        verify(messageService).broadcast(any(GameStartedEvent.class));
+        verify(messageService).broadcastEvent(any(GameStartedEvent.class));
     }
 
     @Test
@@ -67,7 +68,7 @@ class StartGameTest {
 
         // Assert
         assertTrue(gameService.isGameInProgress());
-        verify(messageService).broadcast(any(GameStartedEvent.class));
+        verify(messageService).broadcastEvent(any(GameStartedEvent.class));
     }
 
     @Test
@@ -112,7 +113,7 @@ class StartGameTest {
         gameService.startGame(boardSize, 12, 5, null);
 
         // Assert
-        verify(messageService, never()).broadcast(any(GameStartedEvent.class));
+        verify(messageService, never()).broadcastEvent(any(GameStartedEvent.class));
     }
 
     @Test
@@ -188,7 +189,7 @@ class StartGameTest {
         gameService.startGame(boardSize, 12, 5, 600);
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         GameStartedEvent event = eventCaptor.getValue();
         assertNotNull(event);
     }

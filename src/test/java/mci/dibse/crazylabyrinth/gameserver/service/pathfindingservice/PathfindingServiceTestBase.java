@@ -5,6 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
+import mci.dibse.crazylabyrinth.gameserver.service.PathfindingServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 
 /**
@@ -17,7 +18,7 @@ public abstract class PathfindingServiceTestBase {
 
     @BeforeEach
     void setUp() {
-        pathfindingService = new PathfindingService();
+        pathfindingService = new PathfindingServiceImpl();
     }
 
     /**

@@ -4,10 +4,11 @@ import mci.dibse.crazylabyrinth.gameserver.message.command.PushTileCommand;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
+import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -37,7 +37,7 @@ class HandleCommandPushTileTest {
     private GameService gameService;
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private SessionManager sessionManager;
@@ -46,7 +46,7 @@ class HandleCommandPushTileTest {
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerService(
+        commandHandlerService = new CommandHandlerServiceImpl(
             lobbyService, gameService, messageService, sessionManager
         );
     }
@@ -84,7 +84,7 @@ class HandleCommandPushTileTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(gameService, never()).pushTile(anyString(), anyInt(), any(), any());
     }
 

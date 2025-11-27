@@ -8,11 +8,12 @@ import org.mockito.Mock;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
+import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.command.UseSwapCommand;
 
@@ -31,7 +32,7 @@ class HandleCommandUseSwapTest {
     private GameService gameService;
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private SessionManager sessionManager;
@@ -40,7 +41,7 @@ class HandleCommandUseSwapTest {
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerService(
+        commandHandlerService = new CommandHandlerServiceImpl(
                 lobbyService, gameService, messageService, sessionManager
         );
     }
@@ -76,7 +77,7 @@ class HandleCommandUseSwapTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(messageService).sendToSession(eq(sessionId), any(ActionErrorEvent.class));
+        verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
         verify(gameService, never()).useSwap(anyString(), anyString());
     }
 

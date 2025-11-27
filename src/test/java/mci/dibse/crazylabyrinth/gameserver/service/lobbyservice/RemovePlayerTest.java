@@ -3,8 +3,9 @@ package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.MessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class RemovePlayerTest {
     private SessionManager sessionManager;
 
     @Mock
-    private MessageService messageService;
+    private EventMessageService messageService;
 
     @Mock
     private GameService gameService;
@@ -38,7 +39,7 @@ class RemovePlayerTest {
 
     @BeforeEach
     void setUp() {
-        lobbyService = new LobbyService(sessionManager, messageService, gameService, 4);
+        lobbyService = new LobbyServiceImpl(sessionManager, messageService, gameService, 4);
         lenient().when(gameService.isGameInProgress()).thenReturn(false);
     }
 
@@ -53,7 +54,7 @@ class RemovePlayerTest {
 
         // Assert
         assertNull(lobbyService.getPlayer(playerId));
-        verify(messageService).broadcast(any(PlayerDisconnectedEvent.class));
+        verify(messageService).broadcastEvent(any(PlayerDisconnectedEvent.class));
     }
 
     @Test
@@ -63,7 +64,7 @@ class RemovePlayerTest {
 
         // Act & Assert (should not throw exception)
         assertDoesNotThrow(() -> lobbyService.removePlayer(nonExistentPlayerId));
-        verify(messageService, never()).broadcast(any());
+        verify(messageService, never()).broadcastEvent(any());
     }
 
     @Test
@@ -120,7 +121,7 @@ class RemovePlayerTest {
         lobbyService.removePlayer(playerId);
 
         // Assert
-        verify(messageService).broadcast(eventCaptor.capture());
+        verify(messageService).broadcastEvent(eventCaptor.capture());
         assertEquals(playerId, eventCaptor.getValue().getPlayerId());
     }
 
