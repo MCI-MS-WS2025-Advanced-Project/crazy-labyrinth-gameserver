@@ -12,7 +12,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.service.*;
 import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.validation.ValidationResult;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiPredicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;

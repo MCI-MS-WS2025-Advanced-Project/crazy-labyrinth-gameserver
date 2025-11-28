@@ -4,6 +4,7 @@ import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;

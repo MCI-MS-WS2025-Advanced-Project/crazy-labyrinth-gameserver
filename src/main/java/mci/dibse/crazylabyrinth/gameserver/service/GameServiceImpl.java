@@ -23,7 +23,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.validation.ValidationResult;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import org.springframework.stereotype.Service;
 
 /**

@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.validation;
+package mci.dibse.crazylabyrinth.gameserver.model;
 
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 
