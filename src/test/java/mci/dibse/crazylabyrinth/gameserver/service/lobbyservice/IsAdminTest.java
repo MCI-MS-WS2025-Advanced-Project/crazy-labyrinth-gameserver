@@ -1,9 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.lenient;
+
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,9 +15,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.lenient;
-
 /**
  * Tests for LobbyService.isAdmin() method with various scenarios.
  */
@@ -22,14 +22,11 @@ import static org.mockito.Mockito.lenient;
 @DisplayName("LobbyService - Is Admin")
 class IsAdminTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
     private LobbyService lobbyService;
 
@@ -106,4 +103,3 @@ class IsAdminTest {
         assertFalse(lobbyService.isAdmin(playerId));
     }
 }
-

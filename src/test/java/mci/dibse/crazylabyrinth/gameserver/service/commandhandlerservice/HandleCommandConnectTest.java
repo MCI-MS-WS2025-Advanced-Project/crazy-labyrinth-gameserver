@@ -1,12 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import mci.dibse.crazylabyrinth.gameserver.message.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,9 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for CommandHandlerService.handleCommand() method with ConnectCommand scenarios.
  */
@@ -25,25 +25,21 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class HandleCommandConnectTest {
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
     private CommandHandlerService commandHandlerService;
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerServiceImpl(
-            lobbyService, gameService, messageService, sessionManager
-        );
+        commandHandlerService =
+                new CommandHandlerServiceImpl(
+                        lobbyService, gameService, messageService, sessionManager);
     }
 
     @Test
@@ -52,7 +48,8 @@ class HandleCommandConnectTest {
         String sessionId = "session-1";
         ConnectCommand command = new ConnectCommand();
         command.setUsername("TestPlayer");
-        when(lobbyService.addPlayer(eq(sessionId), eq("TestPlayer"), isNull())).thenReturn("player-1");
+        when(lobbyService.addPlayer(eq(sessionId), eq("TestPlayer"), isNull()))
+                .thenReturn("player-1");
 
         // Act
         commandHandlerService.handleCommand(sessionId, command);
@@ -116,7 +113,7 @@ class HandleCommandConnectTest {
         command.setUsername("TestPlayer");
         command.setPlayerId(existingPlayerId);
         when(lobbyService.addPlayer(eq(sessionId), eq("TestPlayer"), eq(existingPlayerId)))
-            .thenReturn(existingPlayerId);
+                .thenReturn(existingPlayerId);
 
         // Act
         commandHandlerService.handleCommand(sessionId, command);
@@ -158,4 +155,3 @@ class HandleCommandConnectTest {
         verify(lobbyService).addPlayer(eq(sessionId), eq(longUsername), isNull());
     }
 }
-

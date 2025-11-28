@@ -31,4 +31,3 @@ public interface GameTimerService {
      */
     boolean isTimerActive();
 }
-

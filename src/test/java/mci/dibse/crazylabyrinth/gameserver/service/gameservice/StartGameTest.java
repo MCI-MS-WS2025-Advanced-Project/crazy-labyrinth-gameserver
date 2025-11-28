@@ -1,5 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.ArrayList;
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameStartedEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerTurnEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
@@ -14,13 +20,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for GameService.startGame() method with various scenarios.
  */
@@ -28,48 +27,39 @@ import static org.mockito.Mockito.*;
 @DisplayName("GameService - Start Game")
 class StartGameTest {
 
-    @Mock
-    private EventMessageService eventMessageService;
+    @Mock private EventMessageService eventMessageService;
 
-    @Mock
-    private PathfindingService pathfindingService;
+    @Mock private PathfindingService pathfindingService;
 
-    @Mock
-    private UseCaseValidationService useCaseValidationService;
+    @Mock private UseCaseValidationService useCaseValidationService;
 
-    @Mock
-    private GameBoardManagementService gameBoardManagementService;
+    @Mock private GameBoardManagementService gameBoardManagementService;
 
-    @Mock
-    private PlayerStateManagementService playerStateManagementService;
+    @Mock private PlayerStateManagementService playerStateManagementService;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private TurnManagementService turnManagementService;
+    @Mock private TurnManagementService turnManagementService;
 
-    @Mock
-    private RankingService rankingService;
+    @Mock private RankingService rankingService;
 
-    @Mock
-    private GameTimerServiceImpl gameTimerService;
+    @Mock private GameTimerServiceImpl gameTimerService;
 
     private GameService gameService;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(
-                eventMessageService,
-                pathfindingService,
-                useCaseValidationService,
-                gameBoardManagementService,
-                playerStateManagementService,
-                lobbyService,
-                turnManagementService,
-                rankingService,
-                gameTimerService
-        );
+        gameService =
+                new GameServiceImpl(
+                        eventMessageService,
+                        pathfindingService,
+                        useCaseValidationService,
+                        gameBoardManagementService,
+                        playerStateManagementService,
+                        lobbyService,
+                        turnManagementService,
+                        rankingService,
+                        gameTimerService);
     }
 
     @Test
@@ -92,7 +82,8 @@ class StartGameTest {
         when(gameBoardManagementService.getAllTreasures(mockBoard)).thenReturn(mockTreasures);
         when(mockBoard.getSpareTile()).thenReturn(mockSpareTile);
         when(lobbyService.getAllPlayers()).thenReturn(lobbyPlayers);
-        when(playerStateManagementService.initializePlayerStates(lobbyPlayers, mockTreasures, boardSize))
+        when(playerStateManagementService.initializePlayerStates(
+                        lobbyPlayers, mockTreasures, boardSize))
                 .thenReturn(mockPlayerStates);
 
         // Act
@@ -105,8 +96,10 @@ class StartGameTest {
         assertEquals(mockBoard, gameService.getGameBoard());
         assertEquals(mockPlayerStates, gameService.getPlayerStates());
 
-        verify(gameBoardManagementService).initializeBoard(7, 7, treasureCardCount, totalBonusCount);
-        verify(playerStateManagementService).initializePlayerStates(lobbyPlayers, mockTreasures, boardSize);
+        verify(gameBoardManagementService)
+                .initializeBoard(7, 7, treasureCardCount, totalBonusCount);
+        verify(playerStateManagementService)
+                .initializePlayerStates(lobbyPlayers, mockTreasures, boardSize);
         verify(turnManagementService).initializeTurn(eq("player-0"), isNull());
         verify(eventMessageService).broadcastEvent(any(GameStartedEvent.class));
         verify(eventMessageService).broadcastEvent(any(PlayerTurnEvent.class));
@@ -167,7 +160,8 @@ class StartGameTest {
         gameService.startGame(boardSize, 10, 5, null);
 
         // Assert
-        verify(gameBoardManagementService, never()).initializeBoard(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(gameBoardManagementService, never())
+                .initializeBoard(anyInt(), anyInt(), anyInt(), anyInt());
         verify(playerStateManagementService, never()).initializePlayerStates(any(), any(), any());
     }
 
@@ -220,13 +214,15 @@ class StartGameTest {
         gameService.startGame(boardSize, 10, 5, null);
 
         // Assert
-        ArgumentCaptor<GameStartedEvent> eventCaptor = ArgumentCaptor.forClass(GameStartedEvent.class);
+        ArgumentCaptor<GameStartedEvent> eventCaptor =
+                ArgumentCaptor.forClass(GameStartedEvent.class);
         verify(eventMessageService, atLeastOnce()).broadcastEvent(eventCaptor.capture());
 
-        GameStartedEvent gameStartedEvent = eventCaptor.getAllValues().stream()
-                .filter(event -> event instanceof GameStartedEvent)
-                .findFirst()
-                .orElse(null);
+        GameStartedEvent gameStartedEvent =
+                eventCaptor.getAllValues().stream()
+                        .filter(event -> event instanceof GameStartedEvent)
+                        .findFirst()
+                        .orElse(null);
 
         assertNotNull(gameStartedEvent);
         assertEquals(mockBoard, gameStartedEvent.getInitialBoard());
@@ -343,4 +339,3 @@ class StartGameTest {
         return states;
     }
 }
-

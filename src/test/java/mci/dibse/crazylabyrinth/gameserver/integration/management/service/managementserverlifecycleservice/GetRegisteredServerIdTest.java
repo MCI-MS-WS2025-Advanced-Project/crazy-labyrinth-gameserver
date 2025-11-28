@@ -1,5 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.integration.management.service.managementserverlifecycleservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
 import mci.dibse.crazylabyrinth.gameserver.integration.management.client.ManagementServerClient;
 import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerResponse;
 import mci.dibse.crazylabyrinth.gameserver.integration.management.service.ManagementServerLifecycleService;
@@ -12,10 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-
 /**
  * Tests for ManagementServerLifecycleService.getRegisteredServerId() method with various scenarios.
  */
@@ -23,14 +23,11 @@ import static org.mockito.Mockito.when;
 @DisplayName("ManagementServerLifecycleService - Get Registered Server ID")
 class GetRegisteredServerIdTest {
 
-    @Mock
-    private ManagementServerClient client;
+    @Mock private ManagementServerClient client;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
     private ManagementServerLifecycleService lifecycleService;
 
@@ -44,18 +41,18 @@ class GetRegisteredServerIdTest {
 
     @BeforeEach
     void setUp() {
-        lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                AUTO_REGISTER
-        );
+        lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        lobbyService,
+                        gameService,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        AUTO_REGISTER);
     }
 
     @Test
@@ -125,7 +122,8 @@ class GetRegisteredServerIdTest {
 
     @Test
     @DisplayName("Should return server ID after failed unregistration")
-    void getRegisteredServerId_AfterFailedUnregistration_ShouldReturnServerId() throws InterruptedException {
+    void getRegisteredServerId_AfterFailedUnregistration_ShouldReturnServerId()
+            throws InterruptedException {
         // Arrange - register first
         when(client.isConfigured()).thenReturn(true);
         GameServerResponse response = new GameServerResponse();
@@ -148,7 +146,8 @@ class GetRegisteredServerIdTest {
 
     @Test
     @DisplayName("Should return different IDs for different registrations")
-    void getRegisteredServerId_DifferentRegistrations_ShouldReturnDifferentIds() throws InterruptedException {
+    void getRegisteredServerId_DifferentRegistrations_ShouldReturnDifferentIds()
+            throws InterruptedException {
         // First registration
         when(client.isConfigured()).thenReturn(true);
         GameServerResponse response1 = new GameServerResponse();
@@ -215,4 +214,3 @@ class GetRegisteredServerIdTest {
         assertEquals("", serverId);
     }
 }
-

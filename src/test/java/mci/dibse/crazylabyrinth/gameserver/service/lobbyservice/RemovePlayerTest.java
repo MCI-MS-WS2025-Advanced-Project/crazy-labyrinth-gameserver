@@ -1,10 +1,14 @@
 package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerDisconnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,26 +18,18 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for LobbyService.removePlayer() method with various scenarios.
  */
-
 @DisplayName("LobbyService - Remove Player")
 @ExtendWith(MockitoExtension.class)
 class RemovePlayerTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
     private LobbyService lobbyService;
 
@@ -115,7 +111,8 @@ class RemovePlayerTest {
         // Arrange
         String playerId = lobbyService.addPlayer("session-1", "TestPlayer", null);
         reset(messageService);
-        ArgumentCaptor<PlayerDisconnectedEvent> eventCaptor = ArgumentCaptor.forClass(PlayerDisconnectedEvent.class);
+        ArgumentCaptor<PlayerDisconnectedEvent> eventCaptor =
+                ArgumentCaptor.forClass(PlayerDisconnectedEvent.class);
 
         // Act
         lobbyService.removePlayer(playerId);
@@ -157,8 +154,9 @@ class RemovePlayerTest {
         boolean hasNewAdmin = lobbyService.isAdmin(player2) || lobbyService.isAdmin(player3);
         assertTrue(hasNewAdmin, "One of the remaining players should be admin");
 
-        assertFalse(lobbyService.isAdmin(player2) && lobbyService.isAdmin(player3),
-                   "Only one player should be admin");
+        assertFalse(
+                lobbyService.isAdmin(player2) && lobbyService.isAdmin(player3),
+                "Only one player should be admin");
 
         String currentAdmin = lobbyService.isAdmin(player2) ? player2 : player3;
         String otherPlayer = currentAdmin.equals(player2) ? player3 : player2;

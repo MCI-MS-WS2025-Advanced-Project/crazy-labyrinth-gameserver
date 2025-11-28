@@ -1,15 +1,21 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.ArrayList;
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.service.*;
 import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,13 +24,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for GameService.usePushTwice() method with various scenarios.
  */
@@ -32,49 +31,40 @@ import static org.mockito.Mockito.*;
 @DisplayName("GameService - Use Push Twice Bonus")
 class UsePushTwiceTest {
 
-    @Mock
-    private EventMessageService eventMessageService;
+    @Mock private EventMessageService eventMessageService;
 
-    @Mock
-    private PathfindingService pathfindingService;
+    @Mock private PathfindingService pathfindingService;
 
-    @Mock
-    private UseCaseValidationService useCaseValidationService;
+    @Mock private UseCaseValidationService useCaseValidationService;
 
-    @Mock
-    private GameBoardManagementService gameBoardManagementService;
+    @Mock private GameBoardManagementService gameBoardManagementService;
 
-    @Mock
-    private PlayerStateManagementService playerStateManagementService;
+    @Mock private PlayerStateManagementService playerStateManagementService;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private TurnManagementService turnManagementService;
+    @Mock private TurnManagementService turnManagementService;
 
-    @Mock
-    private RankingService rankingService;
+    @Mock private RankingService rankingService;
 
-    @Mock
-    private GameTimerServiceImpl gameTimerService;
+    @Mock private GameTimerServiceImpl gameTimerService;
 
     private GameService gameService;
     private List<PlayerState> mockPlayerStates;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(
-                eventMessageService,
-                pathfindingService,
-                useCaseValidationService,
-                gameBoardManagementService,
-                playerStateManagementService,
-                lobbyService,
-                turnManagementService,
-                rankingService,
-                gameTimerService
-        );
+        gameService =
+                new GameServiceImpl(
+                        eventMessageService,
+                        pathfindingService,
+                        useCaseValidationService,
+                        gameBoardManagementService,
+                        playerStateManagementService,
+                        lobbyService,
+                        turnManagementService,
+                        rankingService,
+                        gameTimerService);
     }
 
     @Test
@@ -90,7 +80,7 @@ class UsePushTwiceTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUsePushTwice(
-                eq(playerId), eq(turnContext), eq(playerState)))
+                        eq(playerId), eq(turnContext), eq(playerState)))
                 .thenReturn(ValidationResult.success());
 
         // Act
@@ -98,8 +88,8 @@ class UsePushTwiceTest {
 
         // Assert
         verify(playerStateManagementService).useBonus(playerState, BonusType.PUSH_TWICE);
-        assertTrue(turnContext.canPushTwice());
-        assertTrue(turnContext.hasUsedBonus());
+        assertTrue(turnContext.isCanPushTwice());
+        assertTrue(turnContext.isHasUsedBonus());
         verify(eventMessageService).broadcastEvent(any(GameStateUpdateEvent.class));
     }
 
@@ -113,7 +103,8 @@ class UsePushTwiceTest {
         gameService.usePushTwice(playerId);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -134,7 +125,8 @@ class UsePushTwiceTest {
         gameService.usePushTwice(unknownPlayerId);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(unknownPlayerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -156,13 +148,16 @@ class UsePushTwiceTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Push twice bonus not available"));
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.BONUS_NOT_AVAILABLE, "Push twice bonus not available"));
 
         // Act
         gameService.usePushTwice(playerId);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -184,7 +179,10 @@ class UsePushTwiceTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Player does not have PUSH_TWICE bonus"));
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.BONUS_NOT_AVAILABLE,
+                                "Player does not have PUSH_TWICE bonus"));
 
         // Act
         gameService.usePushTwice(playerId);
@@ -212,8 +210,8 @@ class UsePushTwiceTest {
         gameService.usePushTwice(playerId);
 
         // Assert
-        assertTrue(turnContext.canPushTwice());
-        assertTrue(turnContext.hasUsedBonus());
+        assertTrue(turnContext.isCanPushTwice());
+        assertTrue(turnContext.isHasUsedBonus());
     }
 
     @Test
@@ -234,7 +232,8 @@ class UsePushTwiceTest {
         gameService.usePushTwice(playerId);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -277,7 +276,9 @@ class UsePushTwiceTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.GENERAL, "Bonus already used this turn"));
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.GENERAL, "Bonus already used this turn"));
 
         // Act
         gameService.usePushTwice(playerId);
@@ -323,7 +324,10 @@ class UsePushTwiceTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.GENERAL, "Cannot activate push twice after already pushing"));
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.GENERAL,
+                                "Cannot activate push twice after already pushing"));
 
         // Act
         gameService.usePushTwice(playerId);
@@ -371,7 +375,7 @@ class UsePushTwiceTest {
         gameService.usePushTwice(playerId);
 
         // Assert
-        assertTrue(turnContext.canPushTwice());
+        assertTrue(turnContext.isCanPushTwice());
         // The canPushTwice flag should be checked by validation logic to allow two pushes
     }
 
@@ -406,4 +410,3 @@ class UsePushTwiceTest {
         return states;
     }
 }
-

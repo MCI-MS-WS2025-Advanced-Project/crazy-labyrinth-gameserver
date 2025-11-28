@@ -1,6 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.service.eventmessageservice;
 
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Collections;
 import mci.dibse.crazylabyrinth.gameserver.message.event.*;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
@@ -13,11 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Collections;
-
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for EventMessageService.broadcast() method with various scenarios.
  */
@@ -25,11 +24,9 @@ import static org.mockito.Mockito.*;
 @DisplayName("EventMessageService - Broadcast")
 class BroadcastEventTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private ObjectMapper objectMapper;
+    @Mock private ObjectMapper objectMapper;
 
     private EventMessageService eventMessageService;
 
@@ -124,7 +121,7 @@ class BroadcastEventTest {
         // Arrange
         Event event = new LobbyStateEvent();
         when(objectMapper.writeValueAsString(event))
-            .thenThrow(new RuntimeException("Serialization failed"));
+                .thenThrow(new RuntimeException("Serialization failed"));
 
         // Act
         eventMessageService.broadcastEvent(event);
@@ -142,7 +139,8 @@ class BroadcastEventTest {
         String expectedJson = "{\"type\":\"LOBBY_STATE\"}";
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
         doThrow(new RuntimeException("Broadcast failed"))
-            .when(sessionManager).broadcast(expectedJson);
+                .when(sessionManager)
+                .broadcast(expectedJson);
 
         // Act
         eventMessageService.broadcastEvent(event);
@@ -221,4 +219,3 @@ class BroadcastEventTest {
         verify(sessionManager).broadcast(expectedJson);
     }
 }
-

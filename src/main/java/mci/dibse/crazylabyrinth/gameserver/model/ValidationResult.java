@@ -1,10 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.model;
 
+import lombok.Data;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 
-/**
- * Result of a validation operation.
- */
+@Data
 public class ValidationResult {
     private final boolean valid;
     private final ErrorCode errorCode;
@@ -23,26 +22,4 @@ public class ValidationResult {
     public static ValidationResult failure(ErrorCode errorCode, String errorMessage) {
         return new ValidationResult(false, errorCode, errorMessage);
     }
-
-    public boolean isValid() {
-        return valid;
-    }
-
-    public ErrorCode getErrorCode() {
-        return errorCode;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    @Override
-    public String toString() {
-        return "ValidationResult{" +
-               "valid=" + valid +
-               ", errorCode=" + errorCode +
-               ", errorMessage='" + errorMessage + '\'' +
-               '}';
-    }
 }
-

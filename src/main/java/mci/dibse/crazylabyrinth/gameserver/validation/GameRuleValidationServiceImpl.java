@@ -26,8 +26,10 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
         }
 
         if (!playerId.equals(turnContext.getPlayerId())) {
-            log.debug("Player {} tried to act when it's player {}'s turn",
-                playerId, turnContext.getPlayerId());
+            log.debug(
+                    "Player {} tried to act when it's player {}'s turn",
+                    playerId,
+                    turnContext.getPlayerId());
             return ValidationResult.failure(ErrorCode.NOT_YOUR_TURN, "Not your turn");
         }
 
@@ -43,9 +45,7 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
         if (!turnContext.canPush()) {
             log.debug("Push not allowed in current turn state: {}", turnContext);
             return ValidationResult.failure(
-                ErrorCode.INVALID_PUSH,
-                "Cannot push tile in current turn state"
-            );
+                    ErrorCode.INVALID_PUSH, "Cannot push tile in current turn state");
         }
 
         return ValidationResult.success();
@@ -60,9 +60,7 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
         if (!turnContext.canMove()) {
             log.debug("Move not allowed - must push first: {}", turnContext);
             return ValidationResult.failure(
-                ErrorCode.INVALID_MOVE,
-                "Cannot move pawn - must push tile first"
-            );
+                    ErrorCode.INVALID_MOVE, "Cannot move pawn - must push tile first");
         }
 
         return ValidationResult.success();
@@ -72,17 +70,13 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
     public ValidationResult validateBonusUsageAllowed(TurnContext turnContext) {
         if (turnContext == null) {
             return ValidationResult.failure(
-                ErrorCode.BONUS_NOT_AVAILABLE,
-                "Turn context not initialized"
-            );
+                    ErrorCode.BONUS_NOT_AVAILABLE, "Turn context not initialized");
         }
 
         if (!turnContext.canUseBonus()) {
             log.debug("Bonus usage not allowed in current turn state: {}", turnContext);
             return ValidationResult.failure(
-                ErrorCode.BONUS_NOT_AVAILABLE,
-                "Cannot use bonus in current turn state"
-            );
+                    ErrorCode.BONUS_NOT_AVAILABLE, "Cannot use bonus in current turn state");
         }
 
         return ValidationResult.success();
@@ -90,9 +84,7 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
 
     @Override
     public ValidationResult validateNotReversePush(
-            PushActionInfo lastPush,
-            int rowOrColIndex,
-            Direction direction) {
+            PushActionInfo lastPush, int rowOrColIndex, Direction direction) {
 
         if (lastPush == null) {
             return ValidationResult.success();
@@ -103,10 +95,13 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
         }
 
         // Check if the direction is opposite
-        boolean isReverse = (lastPush.getDirection() == Direction.UP && direction == Direction.DOWN) ||
-                           (lastPush.getDirection() == Direction.DOWN && direction == Direction.UP) ||
-                           (lastPush.getDirection() == Direction.LEFT && direction == Direction.RIGHT) ||
-                           (lastPush.getDirection() == Direction.RIGHT && direction == Direction.LEFT);
+        boolean isReverse =
+                (lastPush.getDirection() == Direction.UP && direction == Direction.DOWN)
+                        || (lastPush.getDirection() == Direction.DOWN && direction == Direction.UP)
+                        || (lastPush.getDirection() == Direction.LEFT
+                                && direction == Direction.RIGHT)
+                        || (lastPush.getDirection() == Direction.RIGHT
+                                && direction == Direction.LEFT);
 
         if (isReverse) {
             log.debug("Push would reverse last push at row/col {}", rowOrColIndex);
@@ -118,10 +113,7 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
 
     @Override
     public ValidationResult validatePushTarget(
-            GameBoard gameBoard,
-            int rowOrColIndex,
-            Direction direction,
-            boolean allowFixed) {
+            GameBoard gameBoard, int rowOrColIndex, Direction direction, boolean allowFixed) {
 
         if (gameBoard == null) {
             return ValidationResult.failure(ErrorCode.GENERAL, "Game board not initialized");
@@ -134,16 +126,12 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
                 if (rowOrColIndex < 0 || rowOrColIndex >= gameBoard.getCols()) {
                     log.debug("Invalid column index: {}", rowOrColIndex);
                     return ValidationResult.failure(
-                        ErrorCode.INVALID_PUSH,
-                        "Column index out of bounds"
-                    );
+                            ErrorCode.INVALID_PUSH, "Column index out of bounds");
                 }
                 if (!allowFixed && rowOrColIndex % 2 == 0) {
                     log.debug("Cannot push fixed column: {}", rowOrColIndex);
                     return ValidationResult.failure(
-                        ErrorCode.INVALID_PUSH,
-                        "Cannot push fixed tiles (even columns)"
-                    );
+                            ErrorCode.INVALID_PUSH, "Cannot push fixed tiles (even columns)");
                 }
                 break;
 
@@ -153,16 +141,12 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
                 if (rowOrColIndex < 0 || rowOrColIndex >= gameBoard.getRows()) {
                     log.debug("Invalid row index: {}", rowOrColIndex);
                     return ValidationResult.failure(
-                        ErrorCode.INVALID_PUSH,
-                        "Row index out of bounds"
-                    );
+                            ErrorCode.INVALID_PUSH, "Row index out of bounds");
                 }
                 if (!allowFixed && rowOrColIndex % 2 == 0) {
                     log.debug("Cannot push fixed row: {}", rowOrColIndex);
                     return ValidationResult.failure(
-                        ErrorCode.INVALID_PUSH,
-                        "Cannot push fixed tiles (even rows)"
-                    );
+                            ErrorCode.INVALID_PUSH, "Cannot push fixed tiles (even rows)");
                 }
                 break;
 
@@ -173,4 +157,3 @@ public class GameRuleValidationServiceImpl implements GameRuleValidationService 
         return ValidationResult.success();
     }
 }
-

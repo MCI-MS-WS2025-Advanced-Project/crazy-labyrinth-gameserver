@@ -59,7 +59,8 @@ class IsPathValidTest extends PathfindingServiceTestBase {
 
         // All tiles have LEFT and RIGHT openings
         for (int i = 0; i < 3; i++) {
-            tiles[0][i] = new Tile(Arrays.asList(Direction.LEFT, Direction.RIGHT), null, null, false);
+            tiles[0][i] =
+                    new Tile(Arrays.asList(Direction.LEFT, Direction.RIGHT), null, null, false);
         }
 
         board.setTiles(tiles);
@@ -163,4 +164,3 @@ class IsPathValidTest extends PathfindingServiceTestBase {
         System.out.println("isPathValid on 11x11 board completed in " + durationMs + "ms");
     }
 }
-

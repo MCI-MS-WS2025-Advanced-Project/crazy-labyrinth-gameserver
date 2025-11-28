@@ -1,8 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.message.command;
 
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.CommandType;
-import java.util.Objects;
 
+@Data
+@EqualsAndHashCode(callSuper = true)
 public class DisconnectCommand extends Command {
     private String username;
 
@@ -14,35 +17,4 @@ public class DisconnectCommand extends Command {
         super(CommandType.DISCONNECT);
         this.username = username;
     }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        if (!super.equals(o)) return false;
-        DisconnectCommand that = (DisconnectCommand) o;
-        return Objects.equals(username, that.username);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.hashCode(), username);
-    }
-
-    @Override
-    public String toString() {
-        return "DisconnectCommand{" +
-               "username='" + username + '\'' +
-               ", type=" + getType() +
-               '}';
-    }
 }
-

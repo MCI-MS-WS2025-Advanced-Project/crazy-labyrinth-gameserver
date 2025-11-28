@@ -1,11 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
-import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.command.*;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -21,8 +21,11 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
     private final EventMessageService messageService;
     private final SessionManager sessionManager;
 
-    public CommandHandlerServiceImpl(LobbyService lobbyService, GameService gameService,
-                                     EventMessageService messageService, SessionManager sessionManager) {
+    public CommandHandlerServiceImpl(
+            LobbyService lobbyService,
+            GameService gameService,
+            EventMessageService messageService,
+            SessionManager sessionManager) {
         this.lobbyService = lobbyService;
         this.gameService = gameService;
         this.messageService = messageService;
@@ -63,8 +66,8 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
             return;
         }
 
-        String playerId = lobbyService.addPlayer(sessionId, command.getUsername(),
-                command.getPlayerId());
+        String playerId =
+                lobbyService.addPlayer(sessionId, command.getUsername(), command.getPlayerId());
         if (playerId == null) {
             sendError(sessionId, ErrorCode.GENERAL, "Lobby is full or connection failed");
         }
@@ -89,8 +92,11 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
             return;
         }
 
-        gameService.startGame(command.getBoardSize(), command.getTreasureCardCount(),
-                command.getTotalBonusCount(), command.getGameDurationInSeconds());
+        gameService.startGame(
+                command.getBoardSize(),
+                command.getTreasureCardCount(),
+                command.getTotalBonusCount(),
+                command.getGameDurationInSeconds());
     }
 
     private void handlePushTile(String sessionId, PushTileCommand command) {
@@ -100,7 +106,10 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
             return;
         }
 
-        gameService.pushTile(playerId, command.getRowOrColIndex(), command.getDirection(),
+        gameService.pushTile(
+                playerId,
+                command.getRowOrColIndex(),
+                command.getDirection(),
                 command.getTileEntrances());
     }
 
@@ -152,7 +161,10 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
             return;
         }
 
-        gameService.usePushFixed(playerId, command.getRowOrColIndex(), command.getDirection(),
+        gameService.usePushFixed(
+                playerId,
+                command.getRowOrColIndex(),
+                command.getDirection(),
                 command.getTileEntrances());
     }
 
@@ -174,4 +186,3 @@ public class CommandHandlerServiceImpl implements CommandHandlerService {
         messageService.sendEventToSession(sessionId, new ActionErrorEvent(errorCode, message));
     }
 }
-

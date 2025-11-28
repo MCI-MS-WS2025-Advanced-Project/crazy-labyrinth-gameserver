@@ -22,4 +22,3 @@ public interface ConnectionLifecycleService {
      */
     void handleDisconnection(String sessionId);
 }
-

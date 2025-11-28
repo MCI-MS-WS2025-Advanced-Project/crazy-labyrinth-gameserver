@@ -1,9 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
+
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,25 +15,18 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
-
 /**
  * Tests for LobbyService.clear() method with various scenarios.
  */
-
 @DisplayName("LobbyService - Clear Lobby")
 @ExtendWith(MockitoExtension.class)
 class ClearTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
     private LobbyService lobbyService;
 
@@ -79,4 +75,3 @@ class ClearTest {
         assertNull(lobbyService.getPlayer(playerId));
     }
 }
-

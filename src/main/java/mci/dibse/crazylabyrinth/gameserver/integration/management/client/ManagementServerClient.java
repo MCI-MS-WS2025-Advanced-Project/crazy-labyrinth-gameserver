@@ -198,4 +198,3 @@ public class ManagementServerClient {
         return managementServerUrl != null && !managementServerUrl.trim().isEmpty();
     }
 }
-

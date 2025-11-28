@@ -1,10 +1,13 @@
 package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import mci.dibse.crazylabyrinth.gameserver.message.event.LobbyStateEvent;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,9 +17,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for LobbyService.broadcastLobbyState() method with various scenarios.
  */
@@ -24,14 +24,11 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class BroadcastLobbyStateTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
     private LobbyService lobbyService;
 
@@ -44,7 +41,8 @@ class BroadcastLobbyStateTest {
     @DisplayName("Should broadcast empty list when lobby is empty")
     void broadcastLobbyState_EmptyLobby_ShouldBroadcastEmptyList() {
         // Arrange
-        ArgumentCaptor<LobbyStateEvent> eventCaptor = ArgumentCaptor.forClass(LobbyStateEvent.class);
+        ArgumentCaptor<LobbyStateEvent> eventCaptor =
+                ArgumentCaptor.forClass(LobbyStateEvent.class);
 
         // Act
         lobbyService.broadcastLobbyState();
@@ -64,7 +62,8 @@ class BroadcastLobbyStateTest {
         lobbyService.addPlayer("session-1", "Player1", null);
         lobbyService.addPlayer("session-2", "Player2", null);
         reset(messageService); // Clear previous broadcast calls
-        ArgumentCaptor<LobbyStateEvent> eventCaptor = ArgumentCaptor.forClass(LobbyStateEvent.class);
+        ArgumentCaptor<LobbyStateEvent> eventCaptor =
+                ArgumentCaptor.forClass(LobbyStateEvent.class);
 
         // Act
         lobbyService.broadcastLobbyState();
@@ -85,4 +84,3 @@ class BroadcastLobbyStateTest {
         verify(messageService, times(1)).broadcastEvent(any(LobbyStateEvent.class));
     }
 }
-

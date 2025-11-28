@@ -1,10 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.validation;
 
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 /**
  * Implementation of use-case specific validations.
@@ -32,7 +32,8 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
             Direction direction,
             List<Direction> tileEntrances) {
 
-        ValidationResult result = gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
+        ValidationResult result =
+                gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
         if (!result.isValid()) {
             return result;
         }
@@ -42,12 +43,16 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
             return result;
         }
 
-        result = gameRuleValidationService.validateNotReversePush(lastPush, rowOrColIndex, direction);
+        result =
+                gameRuleValidationService.validateNotReversePush(
+                        lastPush, rowOrColIndex, direction);
         if (!result.isValid()) {
             return result;
         }
 
-        result = gameRuleValidationService.validatePushTarget(gameBoard, rowOrColIndex, direction, false);
+        result =
+                gameRuleValidationService.validatePushTarget(
+                        gameBoard, rowOrColIndex, direction, false);
         if (!result.isValid()) {
             return result;
         }
@@ -69,7 +74,8 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
             GameBoard gameBoard,
             PathValidator pathValidator) {
 
-        ValidationResult result = gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
+        ValidationResult result =
+                gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
         if (!result.isValid()) {
             return result;
         }
@@ -90,8 +96,9 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
         }
 
         Coordinates currentPosition = playerState.getCurrentPosition();
-        result = actionValidationService.validatePathExists(
-            gameBoard, currentPosition, targetCoordinates, pathValidator::isPathValid);
+        result =
+                actionValidationService.validatePathExists(
+                        gameBoard, currentPosition, targetCoordinates, pathValidator::isPathValid);
         if (!result.isValid()) {
             return result;
         }
@@ -107,7 +114,8 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
             Coordinates targetCoordinates,
             GameBoard gameBoard) {
 
-        ValidationResult result = gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
+        ValidationResult result =
+                gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
         if (!result.isValid()) {
             return result;
         }
@@ -142,7 +150,8 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
             PlayerState playerState,
             PlayerState targetPlayer) {
 
-        ValidationResult result = gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
+        ValidationResult result =
+                gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
         if (!result.isValid()) {
             return result;
         }
@@ -180,7 +189,8 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
             Direction direction,
             List<Direction> tileEntrances) {
 
-        ValidationResult result = gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
+        ValidationResult result =
+                gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
         if (!result.isValid()) {
             return result;
         }
@@ -200,7 +210,9 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
             return result;
         }
 
-        result = gameRuleValidationService.validatePushTarget(gameBoard, rowOrColIndex, direction, true);
+        result =
+                gameRuleValidationService.validatePushTarget(
+                        gameBoard, rowOrColIndex, direction, true);
         if (!result.isValid()) {
             return result;
         }
@@ -215,11 +227,10 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
 
     @Override
     public ValidationResult validateUsePushTwice(
-            String playerId,
-            TurnContext turnContext,
-            PlayerState playerState) {
+            String playerId, TurnContext turnContext, PlayerState playerState) {
 
-        ValidationResult result = gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
+        ValidationResult result =
+                gameRuleValidationService.validatePlayerTurn(playerId, turnContext);
         if (!result.isValid()) {
             return result;
         }
@@ -242,4 +253,3 @@ public class UseCaseValidationServiceImpl implements UseCaseValidationService {
         return ValidationResult.success();
     }
 }
-

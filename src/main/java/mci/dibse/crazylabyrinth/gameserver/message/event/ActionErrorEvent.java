@@ -1,9 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.message.event;
 
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.EventType;
-import java.util.Objects;
 
+@Data
+@EqualsAndHashCode(callSuper = true)
 public class ActionErrorEvent extends Event {
     private ErrorCode errorCode;
     private String message;
@@ -17,45 +20,4 @@ public class ActionErrorEvent extends Event {
         this.errorCode = errorCode;
         this.message = message;
     }
-
-    public ErrorCode getErrorCode() {
-        return errorCode;
-    }
-
-    public void setErrorCode(ErrorCode errorCode) {
-        this.errorCode = errorCode;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        if (!super.equals(o)) return false;
-        ActionErrorEvent that = (ActionErrorEvent) o;
-        return errorCode == that.errorCode &&
-               Objects.equals(message, that.message);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.hashCode(), errorCode, message);
-    }
-
-    @Override
-    public String toString() {
-        return "ActionErrorEvent{" +
-               "errorCode=" + errorCode +
-               ", message='" + message + '\'' +
-               ", type=" + getType() +
-               '}';
-    }
 }
-

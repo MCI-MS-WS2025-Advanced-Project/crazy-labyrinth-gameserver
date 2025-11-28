@@ -25,7 +25,8 @@ public enum PlayerColor {
     YELLOW {
         @Override
         public Coordinates getHomePosition(BoardSize boardSize) {
-            return new Coordinates(boardSize.getCols() - 1, boardSize.getRows() - 1); // bottom-right
+            return new Coordinates(
+                    boardSize.getCols() - 1, boardSize.getRows() - 1); // bottom-right
         }
     };
 
@@ -38,4 +39,3 @@ public enum PlayerColor {
      */
     public abstract Coordinates getHomePosition(BoardSize boardSize);
 }
-

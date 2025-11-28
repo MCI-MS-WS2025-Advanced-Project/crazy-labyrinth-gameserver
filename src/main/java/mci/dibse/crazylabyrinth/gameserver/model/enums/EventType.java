@@ -13,4 +13,3 @@ public enum EventType {
     NEXT_TREASURE,
     CONNECT_ACK
 }
-

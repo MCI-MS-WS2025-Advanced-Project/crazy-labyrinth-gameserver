@@ -1,5 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerInfo;
@@ -8,7 +9,6 @@ import mci.dibse.crazylabyrinth.gameserver.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
-import java.util.List;
 
 /**
  * Service responsible for managing all player state operations including initialization,
@@ -26,10 +26,7 @@ public interface PlayerStateManagementService {
      * @return the list of initialized player states
      */
     List<PlayerState> initializePlayerStates(
-        List<PlayerInfo> lobbyPlayers,
-        List<Treasure> allTreasures,
-        BoardSize boardSize
-    );
+            List<PlayerInfo> lobbyPlayers, List<Treasure> allTreasures, BoardSize boardSize);
 
     /**
      * Move a player to a new position.
@@ -117,7 +114,10 @@ public interface PlayerStateManagementService {
      * @param boardRows the number of rows in the board
      * @param boardCols the number of columns in the board
      */
-    void updatePlayerPositionAfterPush(PlayerState player, int affectedRowOrCol,
-                                       Direction pushDirection, int boardRows, int boardCols);
+    void updatePlayerPositionAfterPush(
+            PlayerState player,
+            int affectedRowOrCol,
+            Direction pushDirection,
+            int boardRows,
+            int boardCols);
 }
-

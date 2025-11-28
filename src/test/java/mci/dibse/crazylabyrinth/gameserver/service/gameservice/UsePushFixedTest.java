@@ -1,8 +1,16 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
@@ -10,7 +18,6 @@ import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.service.*;
 import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,14 +26,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for GameService.usePushFixed() method with various scenarios.
  */
@@ -34,49 +33,40 @@ import static org.mockito.Mockito.*;
 @DisplayName("GameService - Use Push Fixed Bonus")
 class UsePushFixedTest {
 
-    @Mock
-    private EventMessageService eventMessageService;
+    @Mock private EventMessageService eventMessageService;
 
-    @Mock
-    private PathfindingService pathfindingService;
+    @Mock private PathfindingService pathfindingService;
 
-    @Mock
-    private UseCaseValidationService useCaseValidationService;
+    @Mock private UseCaseValidationService useCaseValidationService;
 
-    @Mock
-    private GameBoardManagementService gameBoardManagementService;
+    @Mock private GameBoardManagementService gameBoardManagementService;
 
-    @Mock
-    private PlayerStateManagementService playerStateManagementService;
+    @Mock private PlayerStateManagementService playerStateManagementService;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private TurnManagementService turnManagementService;
+    @Mock private TurnManagementService turnManagementService;
 
-    @Mock
-    private RankingService rankingService;
+    @Mock private RankingService rankingService;
 
-    @Mock
-    private GameTimerServiceImpl gameTimerService;
+    @Mock private GameTimerServiceImpl gameTimerService;
 
     private GameService gameService;
     private List<PlayerState> mockPlayerStates;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(
-                eventMessageService,
-                pathfindingService,
-                useCaseValidationService,
-                gameBoardManagementService,
-                playerStateManagementService,
-                lobbyService,
-                turnManagementService,
-                rankingService,
-                gameTimerService
-        );
+        gameService =
+                new GameServiceImpl(
+                        eventMessageService,
+                        pathfindingService,
+                        useCaseValidationService,
+                        gameBoardManagementService,
+                        playerStateManagementService,
+                        lobbyService,
+                        turnManagementService,
+                        rankingService,
+                        gameTimerService);
     }
 
     @Test
@@ -95,20 +85,30 @@ class UsePushFixedTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUsePushFixed(
-                eq(playerId), eq(turnContext), eq(playerState), any(GameBoard.class),
-                eq(rowOrColIndex), eq(direction), eq(tileEntrances)))
+                        eq(playerId),
+                        eq(turnContext),
+                        eq(playerState),
+                        any(GameBoard.class),
+                        eq(rowOrColIndex),
+                        eq(direction),
+                        eq(tileEntrances)))
                 .thenReturn(ValidationResult.success());
 
         // Act
         gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        verify(gameBoardManagementService).pushTile(
-                any(GameBoard.class), eq(rowOrColIndex), eq(direction), eq(tileEntrances),
-                anyList(), eq(playerStateManagementService));
+        verify(gameBoardManagementService)
+                .pushTile(
+                        any(GameBoard.class),
+                        eq(rowOrColIndex),
+                        eq(direction),
+                        eq(tileEntrances),
+                        anyList(),
+                        eq(playerStateManagementService));
         verify(playerStateManagementService).useBonus(playerState, BonusType.PUSH_FIXED);
-        assertTrue(turnContext.hasUsedBonus());
-        assertTrue(turnContext.hasPushed()); // Bonuses replace push action
+        assertTrue(turnContext.isHasUsedBonus());
+        assertTrue(turnContext.isHasPushed()); // Bonuses replace push action
         assertEquals(TurnState.WAITING_FOR_MOVE, turnContext.getTurnState());
         verify(eventMessageService).broadcastEvent(any(GameStateUpdateEvent.class));
     }
@@ -126,14 +126,16 @@ class UsePushFixedTest {
         gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
         assertEquals(ErrorCode.GENERAL, error.getErrorCode());
         assertTrue(error.getMessage().contains("Game not in progress"));
 
-        verify(gameBoardManagementService, never()).pushTile(any(), anyInt(), any(), any(), any(), any());
+        verify(gameBoardManagementService, never())
+                .pushTile(any(), anyInt(), any(), any(), any(), any());
         verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
@@ -151,14 +153,16 @@ class UsePushFixedTest {
         gameService.usePushFixed(unknownPlayerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(unknownPlayerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
         assertEquals(ErrorCode.GENERAL, error.getErrorCode());
         assertTrue(error.getMessage().contains("Player not found"));
 
-        verify(gameBoardManagementService, never()).pushTile(any(), anyInt(), any(), any(), any(), any());
+        verify(gameBoardManagementService, never())
+                .pushTile(any(), anyInt(), any(), any(), any(), any());
     }
 
     @Test
@@ -175,21 +179,26 @@ class UsePushFixedTest {
         TurnContext turnContext = new TurnContext(playerId);
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Push fixed bonus not available"));
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.BONUS_NOT_AVAILABLE, "Push fixed bonus not available"));
 
         // Act
         gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
         assertEquals(ErrorCode.BONUS_NOT_AVAILABLE, error.getErrorCode());
         assertEquals("Push fixed bonus not available", error.getMessage());
 
-        verify(gameBoardManagementService, never()).pushTile(any(), anyInt(), any(), any(), any(), any());
+        verify(gameBoardManagementService, never())
+                .pushTile(any(), anyInt(), any(), any(), any(), any());
         verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
@@ -207,14 +216,19 @@ class UsePushFixedTest {
         TurnContext turnContext = new TurnContext(playerId);
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Player does not have PUSH_FIXED bonus"));
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.BONUS_NOT_AVAILABLE,
+                                "Player does not have PUSH_FIXED bonus"));
 
         // Act
         gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        verify(gameBoardManagementService, never()).pushTile(any(), anyInt(), any(), any(), any(), any());
+        verify(gameBoardManagementService, never())
+                .pushTile(any(), anyInt(), any(), any(), any(), any());
         verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
@@ -232,16 +246,22 @@ class UsePushFixedTest {
         TurnContext turnContext = new TurnContext(playerId);
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
                 .thenReturn(ValidationResult.success());
 
         // Act
         gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        verify(gameBoardManagementService).pushTile(
-                any(GameBoard.class), eq(rowOrColIndex), eq(direction), eq(tileEntrances),
-                anyList(), eq(playerStateManagementService));
+        verify(gameBoardManagementService)
+                .pushTile(
+                        any(GameBoard.class),
+                        eq(rowOrColIndex),
+                        eq(direction),
+                        eq(tileEntrances),
+                        anyList(),
+                        eq(playerStateManagementService));
     }
 
     @Test
@@ -259,7 +279,8 @@ class UsePushFixedTest {
         turnContext.setTurnState(TurnState.WAITING_FOR_PUSH);
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
                 .thenReturn(ValidationResult.success());
 
         // Act
@@ -267,8 +288,8 @@ class UsePushFixedTest {
 
         // Assert
         assertEquals(TurnState.WAITING_FOR_MOVE, turnContext.getTurnState());
-        assertTrue(turnContext.hasPushed());
-        assertTrue(turnContext.hasUsedBonus());
+        assertTrue(turnContext.isHasPushed());
+        assertTrue(turnContext.isHasUsedBonus());
     }
 
     @Test
@@ -285,20 +306,23 @@ class UsePushFixedTest {
         TurnContext turnContext = new TurnContext("player-0"); // player-0 is current
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
                 .thenReturn(ValidationResult.failure(ErrorCode.NOT_YOUR_TURN, "Not your turn"));
 
         // Act
         gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
         assertEquals(ErrorCode.NOT_YOUR_TURN, error.getErrorCode());
 
-        verify(gameBoardManagementService, never()).pushTile(any(), anyInt(), any(), any(), any(), any());
+        verify(gameBoardManagementService, never())
+                .pushTile(any(), anyInt(), any(), any(), any(), any());
     }
 
     @Test
@@ -315,7 +339,8 @@ class UsePushFixedTest {
         TurnContext turnContext = new TurnContext(playerId);
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
                 .thenReturn(ValidationResult.success());
 
         // Act
@@ -340,14 +365,18 @@ class UsePushFixedTest {
         turnContext.setHasUsedBonus(true);
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.GENERAL, "Bonus already used this turn"));
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.GENERAL, "Bonus already used this turn"));
 
         // Act
         gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
         // Assert
-        verify(gameBoardManagementService, never()).pushTile(any(), anyInt(), any(), any(), any(), any());
+        verify(gameBoardManagementService, never())
+                .pushTile(any(), anyInt(), any(), any(), any(), any());
         verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
@@ -364,20 +393,27 @@ class UsePushFixedTest {
         TurnContext turnContext = new TurnContext(playerId);
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
-        when(useCaseValidationService.validateUsePushFixed(any(), any(), any(), any(), anyInt(), any(), any()))
+        when(useCaseValidationService.validateUsePushFixed(
+                        any(), any(), any(), any(), anyInt(), any(), any()))
                 .thenReturn(ValidationResult.success());
 
         // Test each direction
-        for (Direction direction : Arrays.asList(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT)) {
+        for (Direction direction :
+                Arrays.asList(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT)) {
             reset(gameBoardManagementService);
 
             // Act
             gameService.usePushFixed(playerId, rowOrColIndex, direction, tileEntrances);
 
             // Assert
-            verify(gameBoardManagementService).pushTile(
-                    any(GameBoard.class), eq(rowOrColIndex), eq(direction), eq(tileEntrances),
-                    anyList(), eq(playerStateManagementService));
+            verify(gameBoardManagementService)
+                    .pushTile(
+                            any(GameBoard.class),
+                            eq(rowOrColIndex),
+                            eq(direction),
+                            eq(tileEntrances),
+                            anyList(),
+                            eq(playerStateManagementService));
         }
     }
 
@@ -412,4 +448,3 @@ class UsePushFixedTest {
         return states;
     }
 }
-

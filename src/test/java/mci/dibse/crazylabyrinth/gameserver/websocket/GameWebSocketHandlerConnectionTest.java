@@ -1,19 +1,19 @@
 package mci.dibse.crazylabyrinth.gameserver.websocket;
 
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
-
-import static org.mockito.Mockito.*;
 
 /**
  * Tests for WebSocket connection lifecycle in GameWebSocketHandler.
@@ -23,41 +23,36 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class GameWebSocketHandlerConnectionTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private CommandHandlerService commandHandlerService;
+    @Mock private CommandHandlerService commandHandlerService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private ConnectionLifecycleService connectionLifecycleService;
+    @Mock private ConnectionLifecycleService connectionLifecycleService;
 
-    @Mock
-    private ObjectMapper objectMapper;
+    @Mock private ObjectMapper objectMapper;
 
-    @Mock
-    private WebSocketSession webSocketSession;
+    @Mock private WebSocketSession webSocketSession;
 
     private GameWebSocketHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new GameWebSocketHandler(
-                sessionManager,
-                commandHandlerService,
-                messageService,
-                connectionLifecycleService,
-                objectMapper
-        );
+        handler =
+                new GameWebSocketHandler(
+                        sessionManager,
+                        commandHandlerService,
+                        messageService,
+                        connectionLifecycleService,
+                        objectMapper);
     }
 
     // ==================== Connection Establishment Tests ====================
 
     @Test
-    @DisplayName("Should register session and notify lifecycle service when connection is established")
+    @DisplayName(
+            "Should register session and notify lifecycle service when connection is established")
     void testAfterConnectionEstablished_Success() throws Exception {
         // Arrange
         String sessionId = "test-session-123";
@@ -99,12 +94,15 @@ class GameWebSocketHandlerConnectionTest {
     }
 
     @Test
-    @DisplayName("Should propagate exception if SessionManager throws during connection establishment")
+    @DisplayName(
+            "Should propagate exception if SessionManager throws during connection establishment")
     void testAfterConnectionEstablished_SessionManagerThrowsException() throws Exception {
         // Arrange
         String sessionId = "test-session-123";
         when(webSocketSession.getId()).thenReturn(sessionId);
-        doThrow(new RuntimeException("Session manager error")).when(sessionManager).addSession(webSocketSession);
+        doThrow(new RuntimeException("Session manager error"))
+                .when(sessionManager)
+                .addSession(webSocketSession);
 
         // Act & Assert
         try {
@@ -151,7 +149,8 @@ class GameWebSocketHandlerConnectionTest {
     }
 
     @Test
-    @DisplayName("Should notify lifecycle service when connection is closed with server error status")
+    @DisplayName(
+            "Should notify lifecycle service when connection is closed with server error status")
     void testAfterConnectionClosed_ServerError() throws Exception {
         // Arrange
         String sessionId = "test-session-error";
@@ -191,7 +190,8 @@ class GameWebSocketHandlerConnectionTest {
         String sessionId = "test-session-exception";
         when(webSocketSession.getId()).thenReturn(sessionId);
         doThrow(new RuntimeException("Lifecycle service error"))
-                .when(connectionLifecycleService).handleDisconnection(sessionId);
+                .when(connectionLifecycleService)
+                .handleDisconnection(sessionId);
 
         // Act & Assert
         try {
@@ -313,4 +313,3 @@ class GameWebSocketHandlerConnectionTest {
         verify(webSocketSession).getId();
     }
 }
-

@@ -18,4 +18,3 @@ public interface RankingService {
      */
     List<RankingEntry> calculateRankings(List<PlayerState> playerStates, String winnerId);
 }
-

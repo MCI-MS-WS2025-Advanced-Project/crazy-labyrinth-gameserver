@@ -1,5 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
+import java.util.*;
 import mci.dibse.crazylabyrinth.gameserver.model.Bonus;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
@@ -13,8 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-
 /**
  * Implementation of GameBoardManagementService responsible for all game board operations.
  * This service encapsulates all domain logic previously in GameBoard model and
@@ -27,14 +26,19 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
     private final Random random = new Random();
 
     // Tile type distributions (roughly matching the original game)
-    private static final int L_TILE_COUNT = 15;  // L-shaped corners
-    private static final int T_TILE_COUNT = 6;   // T-shaped junctions
-    private static final int I_TILE_COUNT = 13;  // Straight paths
+    private static final int L_TILE_COUNT = 15; // L-shaped corners
+    private static final int T_TILE_COUNT = 6; // T-shaped junctions
+    private static final int I_TILE_COUNT = 13; // Straight paths
 
     @Override
-    public GameBoard initializeBoard(int rows, int cols, int treasureCardCount, int totalBonusCount) {
-        log.info("Initializing {}x{} board with {} treasures and {} bonuses",
-                rows, cols, treasureCardCount, totalBonusCount);
+    public GameBoard initializeBoard(
+            int rows, int cols, int treasureCardCount, int totalBonusCount) {
+        log.info(
+                "Initializing {}x{} board with {} treasures and {} bonuses",
+                rows,
+                cols,
+                treasureCardCount,
+                totalBonusCount);
 
         Tile[][] tiles = new Tile[rows][cols];
 
@@ -72,7 +76,9 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
 
         // Distribute bonuses on moveable tiles (avoid tiles with treasures)
         int bonusIndex = 0;
-        for (int i = treasures.size(); i < moveableTilePositions.size() && bonusIndex < bonuses.size(); i++) {
+        for (int i = treasures.size();
+                i < moveableTilePositions.size() && bonusIndex < bonuses.size();
+                i++) {
             Position pos = moveableTilePositions.get(i);
             tiles[pos.row][pos.col].setBonus(bonuses.get(bonusIndex++));
         }
@@ -82,8 +88,10 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
 
         GameBoard board = new GameBoard(rows, cols, tiles, spareTile, null);
 
-        log.info("Board initialized with {} fixed tiles and {} moveable tiles",
-                countFixedTiles(rows, cols), moveableTilePositions.size());
+        log.info(
+                "Board initialized with {} fixed tiles and {} moveable tiles",
+                countFixedTiles(rows, cols),
+                moveableTilePositions.size());
 
         return board;
     }
@@ -104,9 +112,13 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
     }
 
     @Override
-    public Tile pushTile(GameBoard board, int rowOrColIndex, Direction direction,
-                         List<Direction> tileEntrances, List<PlayerState> playerStates,
-                         PlayerStateManagementService playerStateManagementService) {
+    public Tile pushTile(
+            GameBoard board,
+            int rowOrColIndex,
+            Direction direction,
+            List<Direction> tileEntrances,
+            List<PlayerState> playerStates,
+            PlayerStateManagementService playerStateManagementService) {
 
         Tile spareTile = board.getSpareTile();
         Tile[][] tiles = board.getTiles();
@@ -121,26 +133,46 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
         switch (direction) {
             case RIGHT:
                 newSpareTile = pushRowRight(tiles, rowOrColIndex, cols, spareTile);
-                updatePlayerPositionsAfterHorizontalPush(playerStates, rowOrColIndex, true, cols, rows,
-                                                         playerStateManagementService);
+                updatePlayerPositionsAfterHorizontalPush(
+                        playerStates,
+                        rowOrColIndex,
+                        true,
+                        cols,
+                        rows,
+                        playerStateManagementService);
                 break;
 
             case LEFT:
                 newSpareTile = pushRowLeft(tiles, rowOrColIndex, cols, spareTile);
-                updatePlayerPositionsAfterHorizontalPush(playerStates, rowOrColIndex, false, cols, rows,
-                                                         playerStateManagementService);
+                updatePlayerPositionsAfterHorizontalPush(
+                        playerStates,
+                        rowOrColIndex,
+                        false,
+                        cols,
+                        rows,
+                        playerStateManagementService);
                 break;
 
             case DOWN:
                 newSpareTile = pushColumnDown(tiles, rowOrColIndex, rows, spareTile);
-                updatePlayerPositionsAfterVerticalPush(playerStates, rowOrColIndex, true, rows, cols,
-                                                       playerStateManagementService);
+                updatePlayerPositionsAfterVerticalPush(
+                        playerStates,
+                        rowOrColIndex,
+                        true,
+                        rows,
+                        cols,
+                        playerStateManagementService);
                 break;
 
             case UP:
                 newSpareTile = pushColumnUp(tiles, rowOrColIndex, rows, spareTile);
-                updatePlayerPositionsAfterVerticalPush(playerStates, rowOrColIndex, false, rows, cols,
-                                                       playerStateManagementService);
+                updatePlayerPositionsAfterVerticalPush(
+                        playerStates,
+                        rowOrColIndex,
+                        false,
+                        rows,
+                        cols,
+                        playerStateManagementService);
                 break;
         }
 
@@ -174,7 +206,8 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
     }
 
     @Override
-    public boolean isValidPushLocation(int rowOrColIndex, Direction direction, int boardRows, int boardCols) {
+    public boolean isValidPushLocation(
+            int rowOrColIndex, Direction direction, int boardRows, int boardCols) {
         switch (direction) {
             case LEFT:
             case RIGHT:
@@ -246,9 +279,13 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
     /**
      * Update player positions after a horizontal push.
      */
-    private void updatePlayerPositionsAfterHorizontalPush(List<PlayerState> playerStates, int row,
-                                                          boolean pushingRight, int cols, int rows,
-                                                          PlayerStateManagementService playerStateManagementService) {
+    private void updatePlayerPositionsAfterHorizontalPush(
+            List<PlayerState> playerStates,
+            int row,
+            boolean pushingRight,
+            int cols,
+            int rows,
+            PlayerStateManagementService playerStateManagementService) {
         if (playerStates == null || playerStateManagementService == null) {
             return;
         }
@@ -257,7 +294,8 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
         for (PlayerState player : playerStates) {
             Coordinates pos = player.getCurrentPosition();
             if (pos != null && pos.getY() == row) {
-                playerStateManagementService.updatePlayerPositionAfterPush(player, row, direction, rows, cols);
+                playerStateManagementService.updatePlayerPositionAfterPush(
+                        player, row, direction, rows, cols);
             }
         }
     }
@@ -265,9 +303,13 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
     /**
      * Update player positions after a vertical push.
      */
-    private void updatePlayerPositionsAfterVerticalPush(List<PlayerState> playerStates, int col,
-                                                        boolean pushingDown, int rows, int cols,
-                                                        PlayerStateManagementService playerStateManagementService) {
+    private void updatePlayerPositionsAfterVerticalPush(
+            List<PlayerState> playerStates,
+            int col,
+            boolean pushingDown,
+            int rows,
+            int cols,
+            PlayerStateManagementService playerStateManagementService) {
         if (playerStates == null || playerStateManagementService == null) {
             return;
         }
@@ -276,7 +318,8 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
         for (PlayerState player : playerStates) {
             Coordinates pos = player.getCurrentPosition();
             if (pos != null && pos.getX() == col) {
-                playerStateManagementService.updatePlayerPositionAfterPush(player, col, direction, rows, cols);
+                playerStateManagementService.updatePlayerPositionAfterPush(
+                        player, col, direction, rows, cols);
             }
         }
     }
@@ -342,9 +385,7 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
      * Generate L-shaped entrances (2 adjacent directions at 90°).
      */
     private List<Direction> generateLShapedEntrances() {
-        Direction[] options = {
-            Direction.UP, Direction.RIGHT, Direction.DOWN, Direction.LEFT
-        };
+        Direction[] options = {Direction.UP, Direction.RIGHT, Direction.DOWN, Direction.LEFT};
 
         int startIdx = random.nextInt(4);
         return Arrays.asList(options[startIdx], options[(startIdx + 1) % 4]);
@@ -410,7 +451,5 @@ public class GameBoardManagementServiceImpl implements GameBoardManagementServic
     /**
      * Helper class to represent a position on the board.
      */
-    private record Position(int row, int col) {
-    }
+    private record Position(int row, int col) {}
 }
-

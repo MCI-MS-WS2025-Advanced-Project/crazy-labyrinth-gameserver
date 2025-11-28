@@ -1,5 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.websocket.sessionmanager;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManagerImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,9 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.socket.WebSocketSession;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for SessionManager.associatePlayerWithSession() method with various scenarios.
  */
@@ -20,11 +20,9 @@ import static org.mockito.Mockito.*;
 @DisplayName("SessionManager - Associate Player With Session")
 class AssociatePlayerWithSessionTest {
 
-    @Mock
-    private WebSocketSession session1;
+    @Mock private WebSocketSession session1;
 
-    @Mock
-    private WebSocketSession session2;
+    @Mock private WebSocketSession session2;
 
     private SessionManager sessionManager;
 
@@ -105,16 +103,18 @@ class AssociatePlayerWithSessionTest {
         sessionManager.addSession(session1);
 
         // Act & Assert - ConcurrentHashMap doesn't accept null keys
-        assertThrows(NullPointerException.class,
-            () -> sessionManager.associatePlayerWithSession(null, "session-1"));
+        assertThrows(
+                NullPointerException.class,
+                () -> sessionManager.associatePlayerWithSession(null, "session-1"));
     }
 
     @Test
     @DisplayName("Should throw NullPointerException for null session ID")
     void associatePlayerWithSession_NullSessionId_ShouldThrowNPE() {
         // Act & Assert - ConcurrentHashMap doesn't accept null values
-        assertThrows(NullPointerException.class,
-            () -> sessionManager.associatePlayerWithSession("player-1", null));
+        assertThrows(
+                NullPointerException.class,
+                () -> sessionManager.associatePlayerWithSession("player-1", null));
     }
 
     @Test
@@ -148,4 +148,3 @@ class AssociatePlayerWithSessionTest {
         assertEquals(session1, sessionManager.getSessionByPlayerId("player-2"));
     }
 }
-

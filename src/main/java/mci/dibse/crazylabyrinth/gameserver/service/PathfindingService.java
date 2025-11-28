@@ -33,4 +33,3 @@ public interface PathfindingService {
      */
     List<Coordinates> findPath(GameBoard gameBoard, Coordinates start, Coordinates target);
 }
-

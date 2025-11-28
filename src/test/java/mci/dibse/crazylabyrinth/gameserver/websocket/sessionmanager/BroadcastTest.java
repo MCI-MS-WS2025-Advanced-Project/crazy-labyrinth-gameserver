@@ -1,5 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.websocket.sessionmanager;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.io.IOException;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManagerImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,11 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
-import java.io.IOException;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for SessionManager.broadcast() method with various scenarios.
  */
@@ -23,14 +22,11 @@ import static org.mockito.Mockito.*;
 @DisplayName("SessionManager - Broadcast")
 class BroadcastTest {
 
-    @Mock
-    private WebSocketSession session1;
+    @Mock private WebSocketSession session1;
 
-    @Mock
-    private WebSocketSession session2;
+    @Mock private WebSocketSession session2;
 
-    @Mock
-    private WebSocketSession session3;
+    @Mock private WebSocketSession session3;
 
     private SessionManager sessionManager;
 
@@ -170,4 +166,3 @@ class BroadcastTest {
         verify(session1).sendMessage(any(TextMessage.class));
     }
 }
-

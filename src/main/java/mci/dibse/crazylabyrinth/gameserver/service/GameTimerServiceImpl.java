@@ -1,16 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 /**
  * Implementation of GameTimerService managing the game timer.
@@ -45,16 +44,20 @@ public class GameTimerServiceImpl implements GameTimerService {
         this.durationInSeconds = durationInSeconds;
         this.startTime = Instant.now();
 
-        timerTask = scheduler.schedule(() -> {
-            log.info("Game timer expired after {} seconds", durationInSeconds);
-            if (onTimeExpiredCallback != null) {
-                try {
-                    onTimeExpiredCallback.run();
-                } catch (Exception e) {
-                    log.error("Error executing timer expiration callback", e);
-                }
-            }
-        }, durationInSeconds, TimeUnit.SECONDS);
+        timerTask =
+                scheduler.schedule(
+                        () -> {
+                            log.info("Game timer expired after {} seconds", durationInSeconds);
+                            if (onTimeExpiredCallback != null) {
+                                try {
+                                    onTimeExpiredCallback.run();
+                                } catch (Exception e) {
+                                    log.error("Error executing timer expiration callback", e);
+                                }
+                            }
+                        },
+                        durationInSeconds,
+                        TimeUnit.SECONDS);
 
         log.info("Game timer started successfully");
     }
@@ -104,4 +107,3 @@ public class GameTimerServiceImpl implements GameTimerService {
         }
     }
 }
-

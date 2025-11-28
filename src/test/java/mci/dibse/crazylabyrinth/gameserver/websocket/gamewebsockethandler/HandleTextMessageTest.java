@@ -1,5 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.websocket.gamewebsockethandler;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.message.command.*;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
@@ -10,17 +13,14 @@ import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.GameWebSocketHandler;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 /**
  * Tests for message handling in GameWebSocketHandler.
@@ -30,35 +30,29 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class HandleTextMessageTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private CommandHandlerService commandHandlerService;
+    @Mock private CommandHandlerService commandHandlerService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private ConnectionLifecycleService connectionLifecycleService;
+    @Mock private ConnectionLifecycleService connectionLifecycleService;
 
-    @Mock
-    private ObjectMapper objectMapper;
+    @Mock private ObjectMapper objectMapper;
 
-    @Mock
-    private WebSocketSession webSocketSession;
+    @Mock private WebSocketSession webSocketSession;
 
     private GameWebSocketHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new GameWebSocketHandler(
-                sessionManager,
-                commandHandlerService,
-                messageService,
-                connectionLifecycleService,
-                objectMapper
-        );
+        handler =
+                new GameWebSocketHandler(
+                        sessionManager,
+                        commandHandlerService,
+                        messageService,
+                        connectionLifecycleService,
+                        objectMapper);
     }
 
     // ==================== General Message Handling Tests ====================
@@ -100,7 +94,8 @@ class HandleTextMessageTest {
         handler.handleTextMessage(webSocketSession, message);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> eventCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> eventCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(messageService).sendEventToSession(eq(sessionId), eventCaptor.capture());
 
         ActionErrorEvent errorEvent = eventCaptor.getValue();
@@ -158,7 +153,8 @@ class HandleTextMessageTest {
         when(webSocketSession.getId()).thenReturn(sessionId);
         when(objectMapper.readValue(messagePayload, Command.class)).thenReturn(command);
         doThrow(new RuntimeException("Command processing error"))
-                .when(commandHandlerService).handleCommand(sessionId, command);
+                .when(commandHandlerService)
+                .handleCommand(sessionId, command);
 
         // Act
         handler.handleTextMessage(webSocketSession, message);
@@ -235,7 +231,9 @@ class HandleTextMessageTest {
 
         when(webSocketSession.getId()).thenReturn(sessionId);
         when(objectMapper.readValue(incompletePayload, Command.class))
-                .thenThrow(new com.fasterxml.jackson.databind.JsonMappingException(null, "Missing required field"));
+                .thenThrow(
+                        new com.fasterxml.jackson.databind.JsonMappingException(
+                                null, "Missing required field"));
 
         // Act
         handler.handleTextMessage(webSocketSession, message);
@@ -282,4 +280,3 @@ class HandleTextMessageTest {
         verify(messageService).sendEventToSession(eq(sessionId), any(ActionErrorEvent.class));
     }
 }
-

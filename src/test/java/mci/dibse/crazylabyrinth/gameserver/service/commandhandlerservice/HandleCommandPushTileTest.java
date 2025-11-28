@@ -1,13 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.Arrays;
+import java.util.Collections;
 import mci.dibse.crazylabyrinth.gameserver.message.command.PushTileCommand;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,39 +21,28 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Arrays;
-import java.util.Collections;
-
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for CommandHandlerService.handleCommand() method with PushTileCommand scenarios.
  */
-
 @DisplayName("CommandHandlerService - Handle PushTile Command")
 @ExtendWith(MockitoExtension.class)
 class HandleCommandPushTileTest {
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
     private CommandHandlerService commandHandlerService;
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerServiceImpl(
-            lobbyService, gameService, messageService, sessionManager
-        );
+        commandHandlerService =
+                new CommandHandlerServiceImpl(
+                        lobbyService, gameService, messageService, sessionManager);
     }
 
     @Test
@@ -105,7 +99,8 @@ class HandleCommandPushTileTest {
             commandHandlerService.handleCommand(sessionId, command);
         }
 
-        verify(gameService, times(4)).pushTile(anyString(), anyInt(), any(Direction.class), anyList());
+        verify(gameService, times(4))
+                .pushTile(anyString(), anyInt(), any(Direction.class), anyList());
     }
 
     @Test
@@ -125,7 +120,7 @@ class HandleCommandPushTileTest {
         commandHandlerService.handleCommand(sessionId, command);
 
         // Assert
-        verify(gameService).pushTile(eq(playerId), eq(1), eq(Direction.DOWN), eq(Collections.emptyList()));
+        verify(gameService)
+                .pushTile(eq(playerId), eq(1), eq(Direction.DOWN), eq(Collections.emptyList()));
     }
 }
-
