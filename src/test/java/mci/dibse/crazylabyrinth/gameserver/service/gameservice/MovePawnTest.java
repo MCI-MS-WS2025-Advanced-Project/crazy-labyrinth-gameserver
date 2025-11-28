@@ -1,13 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
-import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
-import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
+import mci.dibse.crazylabyrinth.gameserver.message.event.GameOverEvent;
+import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
+import mci.dibse.crazylabyrinth.gameserver.message.event.NextTreasureCardEvent;
+import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.model.PlayerGameStats;
+import mci.dibse.crazylabyrinth.gameserver.service.*;
+import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
+import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
+import mci.dibse.crazylabyrinth.gameserver.validation.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,11 +21,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
@@ -31,253 +37,408 @@ import static org.mockito.Mockito.*;
 class MovePawnTest {
 
     @Mock
-    private EventMessageService messageService;
+    private EventMessageService eventMessageService;
 
     @Mock
     private PathfindingService pathfindingService;
 
+    @Mock
+    private UseCaseValidationService useCaseValidationService;
+
+    @Mock
+    private GameBoardManagementService gameBoardManagementService;
+
+    @Mock
+    private PlayerStateManagementService playerStateManagementService;
+
+    @Mock
+    private LobbyService lobbyService;
+
+    @Mock
+    private TurnManagementService turnManagementService;
+
+    @Mock
+    private RankingService rankingService;
+
+    @Mock
+    private GameTimerServiceImpl gameTimerService;
+
     private GameService gameService;
+    private List<PlayerState> mockPlayerStates;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(messageService, pathfindingService);
-        reset(messageService, pathfindingService);
+        gameService = new GameServiceImpl(
+                eventMessageService,
+                pathfindingService,
+                useCaseValidationService,
+                gameBoardManagementService,
+                playerStateManagementService,
+                lobbyService,
+                turnManagementService,
+                rankingService,
+                gameTimerService
+        );
     }
 
     @Test
-    @DisplayName("Should send error when game is not in progress")
+    @DisplayName("Should move pawn successfully with valid parameters")
+    void movePawn_ValidMove_ShouldMoveSuccessfully() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
+        turnContext.setTurnState(TurnState.WAITING_FOR_MOVE);
+
+        Tile targetTile = mock(Tile.class);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(
+                eq(playerId), eq(turnContext), eq(playerState), eq(targetCoordinates),
+                any(GameBoard.class), any(UseCaseValidationService.PathValidator.class)))
+                .thenReturn(ValidationResult.success());
+        when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
+                .thenReturn(targetTile);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
+
+        // Act
+        gameService.movePawn(playerId, targetCoordinates);
+
+        // Assert
+        verify(playerStateManagementService).moveTo(playerState, targetCoordinates);
+        assertTrue(turnContext.hasMoved());
+        verify(turnManagementService).startNextTurn(anyList(), any(Tile.class));
+        verify(eventMessageService, atLeastOnce()).broadcastEvent(any(GameStateUpdateEvent.class));
+    }
+
+    @Test
+    @DisplayName("Should fail when game is not in progress")
     void movePawn_GameNotInProgress_ShouldSendError() {
         // Arrange
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
 
         // Act
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
         ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
-        verify(messageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
-        ActionErrorEvent errorEvent = errorCaptor.getValue();
-        assertNotNull(errorEvent, "Error event should not be null");
-        assertEquals("Game not in progress", errorEvent.getMessage(), "Error message should indicate game not in progress");
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.GENERAL, error.getErrorCode());
+        assertTrue(error.getMessage().contains("Game not in progress"));
 
-        // Verify no broadcast was made
-        verify(messageService, never()).broadcastEvent(any());
+        verify(playerStateManagementService, never()).moveTo(any(), any());
     }
 
     @Test
-    @DisplayName("Should process valid move and update player position")
-    void movePawn_ValidMove_ShouldProcess() {
+    @DisplayName("Should fail when player not found")
+    void movePawn_PlayerNotFound_ShouldSendError() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String unknownPlayerId = "unknown-player";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
 
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        // Act
+        gameService.movePawn(unknownPlayerId, targetCoordinates);
+
+        // Assert
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(unknownPlayerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.GENERAL, error.getErrorCode());
+        assertTrue(error.getMessage().contains("Player not found"));
+
+        verify(playerStateManagementService, never()).moveTo(any(), any());
+    }
+
+    @Test
+    @DisplayName("Should fail when validation fails")
+    void movePawn_ValidationFails_ShouldSendError() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.INVALID_MOVE, "Invalid move"));
 
         // Act
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
-        // TODO: Once movePawn is implemented, verify:
-        // 1. Player position has been updated
-        // 2. Game state has been updated
-        // assertNotNull(playerStates, "Player states should exist");
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player, "Player should exist in game");
-        // assertEquals(targetCoordinates, player.getPosition(), "Player position should be updated");
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.INVALID_MOVE, error.getErrorCode());
+        assertEquals("Invalid move", error.getMessage());
 
-        // For now, just verify it doesn't throw
-        assertDoesNotThrow(() -> gameService.movePawn(playerId, targetCoordinates));
+        verify(playerStateManagementService, never()).moveTo(any(), any());
     }
 
     @Test
-    @DisplayName("Should broadcast game state update after valid move")
-    void movePawn_ValidMove_ShouldBroadcastUpdate() {
+    @DisplayName("Should collect treasure when moving to treasure tile")
+    void movePawn_ToTreasureTile_ShouldCollectTreasure() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
 
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
+
+        Tile targetTile = mock(Tile.class);
+        Treasure nextTreasure = mock(Treasure.class);
+        lenient().when(nextTreasure.getId()).thenReturn(5);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+        when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
+                .thenReturn(targetTile);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile))
+                .thenReturn(nextTreasure);
+        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
         // Act
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once movePawn is implemented, verify broadcast
-        // verify(messageService).broadcast(any(GameStateUpdateEvent.class));
+        verify(playerStateManagementService).collectTreasure(playerState, targetTile);
+
+        ArgumentCaptor<NextTreasureCardEvent> treasureEventCaptor = ArgumentCaptor.forClass(NextTreasureCardEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), treasureEventCaptor.capture());
+
+        NextTreasureCardEvent treasureEvent = treasureEventCaptor.getValue();
+        assertEquals(nextTreasure, treasureEvent.getTreasure());
     }
 
     @Test
-    @DisplayName("Should process move to origin")
-    void movePawn_MoveToOrigin_ShouldProcess() {
+    @DisplayName("Should collect bonus when moving to bonus tile")
+    void movePawn_ToBonusTile_ShouldCollectBonus() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
+
+        Tile targetTile = mock(Tile.class);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+        when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
+                .thenReturn(targetTile);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(BonusType.BEAM);
+        when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
+
+        // Act
+        gameService.movePawn(playerId, targetCoordinates);
+
+        // Assert
+        verify(playerStateManagementService).collectBonus(playerState, targetTile);
+    }
+
+    @Test
+    @DisplayName("Should trigger game win when player wins")
+    void movePawn_PlayerWins_ShouldTriggerGameWin() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
         Coordinates targetCoordinates = new Coordinates(0, 0);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> gameService.movePawn(playerId, targetCoordinates),
-                "Move to origin should be processed");
-    }
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
 
-    @Test
-    @DisplayName("Should process move to bottom right")
-    void movePawn_MoveToBottomRight_ShouldProcess() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(6, 6);
+        Tile targetTile = mock(Tile.class);
+        List<RankingEntry> mockRankings = createMockRankings(2);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> gameService.movePawn(playerId, targetCoordinates),
-                "Move to bottom right should be processed");
-    }
-
-    @Test
-    @DisplayName("Should process move to center coordinates")
-    void movePawn_MoveToCenter_ShouldProcess() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(3, 3);
-
-        // Act & Assert
-        assertDoesNotThrow(() -> gameService.movePawn(playerId, targetCoordinates),
-                "Move to center should be processed");
-    }
-
-    @Test
-    @DisplayName("Should send error for negative coordinates")
-    void movePawn_NegativeCoordinates_ShouldSendError() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(-1, -1);
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+        when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
+                .thenReturn(targetTile);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.hasWon(playerState)).thenReturn(true);
+        when(rankingService.calculateRankings(anyList(), eq(playerId))).thenReturn(mockRankings);
 
         // Act
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once validation is implemented, verify error is sent
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        verify(playerStateManagementService).hasWon(playerState);
+        verify(rankingService).calculateRankings(anyList(), eq(playerId));
+
+        ArgumentCaptor<GameOverEvent> gameOverCaptor = ArgumentCaptor.forClass(GameOverEvent.class);
+        verify(eventMessageService, atLeastOnce()).broadcastEvent(gameOverCaptor.capture());
+
+        GameOverEvent gameOverEvent = gameOverCaptor.getAllValues().stream()
+                .filter(event -> event instanceof GameOverEvent)
+                .findFirst()
+                .orElse(null);
+
+        assertNotNull(gameOverEvent);
+        assertEquals(playerId, gameOverEvent.getWinnerId());
+        assertEquals(mockRankings, gameOverEvent.getRanking());
+
+        assertFalse(gameService.isGameInProgress());
+        verify(turnManagementService, never()).startNextTurn(any(), any());
     }
 
     @Test
-    @DisplayName("Should send error for out of bounds coordinates")
-    void movePawn_OutOfBoundsCoordinates_ShouldSendError() {
+    @DisplayName("Should start next turn after successful move without win")
+    void movePawn_SuccessfulMove_ShouldStartNextTurn() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(3);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
 
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(100, 100);
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
+
+        Tile targetTile = mock(Tile.class);
+        Tile spareTile = mock(Tile.class);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+        when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
+                .thenReturn(targetTile);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
+
+        GameBoard mockBoard = gameService.getGameBoard();
+        when(mockBoard.getSpareTile()).thenReturn(spareTile);
 
         // Act
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once validation is implemented, verify error is sent
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        verify(turnManagementService).startNextTurn(mockPlayerStates, spareTile);
     }
 
     @Test
-    @DisplayName("Should send error when coordinates are null")
-    void movePawn_NullCoordinates_ShouldSendError() {
+    @DisplayName("Should set hasMoved flag after move")
+    void movePawn_AfterMove_ShouldSetHasMovedFlag() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
 
-        String playerId = "player-1";
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
+
+        Tile targetTile = mock(Tile.class);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+        when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
+                .thenReturn(targetTile);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
         // Act
-        gameService.movePawn(playerId, null);
+        gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once validation is implemented, verify error is sent
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        assertTrue(turnContext.hasMoved());
     }
 
     @Test
-    @DisplayName("Should process moves from different players")
-    void movePawn_DifferentPlayers_ShouldProcess() {
+    @DisplayName("Should not send next treasure when no treasure collected")
+    void movePawn_NoTreasureCollected_ShouldNotSendNextTreasure() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        Coordinates coordinates = new Coordinates(2, 3);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(1, 1);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> {
-            gameService.movePawn("player-1", coordinates);
-            gameService.movePawn("player-2", coordinates);
-            gameService.movePawn("player-3", coordinates);
-        }, "Moves from different players should be processed");
-    }
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
 
-    @Test
-    @DisplayName("Should process multiple moves to same coordinates")
-    void movePawn_SameCoordinatesMultipleTimes_ShouldProcess() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        Tile targetTile = mock(Tile.class);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> {
-            gameService.movePawn(playerId, targetCoordinates);
-            gameService.movePawn(playerId, targetCoordinates);
-        }, "Multiple moves to same coordinates should be processed");
-    }
-
-    @Test
-    @DisplayName("Should validate move is reachable via pathfinding")
-    void movePawn_UnreachablePosition_ShouldSendError() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        String playerId = "player-1";
-        // This would be a position not reachable from the player's current location
-        Coordinates unreachableCoordinates = new Coordinates(6, 6);
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateMovePawn(any(), any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+        when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
+                .thenReturn(targetTile);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
         // Act
-        gameService.movePawn(playerId, unreachableCoordinates);
+        gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once pathfinding validation is implemented, verify error is sent
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        verify(eventMessageService, never()).sendEventToPlayer(eq(playerId), any(NextTreasureCardEvent.class));
     }
 
-    @Test
-    @DisplayName("Should check if treasure is collected after move")
-    void movePawn_MoveToTreasure_ShouldCollectTreasure() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-        // Assume this is a coordinate with a treasure
-        Coordinates treasureCoordinates = new Coordinates(2, 3);
+    // Helper methods
 
-        // Act
-        gameService.movePawn(playerId, treasureCoordinates);
+    private void startGameWithPlayers(int playerCount) {
+        BoardSize boardSize = new BoardSize(7, 7);
+        GameBoard mockBoard = mock(GameBoard.class);
+        Tile mockSpareTile = mock(Tile.class);
+        List<Treasure> mockTreasures = new ArrayList<>();
+        List<PlayerInfo> lobbyPlayers = TestDataFactory.createPlayerList(playerCount);
+        mockPlayerStates = createMockPlayerStates(playerCount);
 
-        // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
-        // TODO: Once treasure collection is implemented, verify:
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player);
-        // Verify treasure count increased if appropriate
+        when(gameBoardManagementService.initializeBoard(anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(mockBoard);
+        when(gameBoardManagementService.getAllTreasures(mockBoard)).thenReturn(mockTreasures);
+        when(mockBoard.getSpareTile()).thenReturn(mockSpareTile);
+        when(lobbyService.getAllPlayers()).thenReturn(lobbyPlayers);
+        when(playerStateManagementService.initializePlayerStates(any(), any(), any()))
+                .thenReturn(mockPlayerStates);
+
+        gameService.startGame(boardSize, 10, 5, null);
+    }
+
+    private List<PlayerState> createMockPlayerStates(int count) {
+        List<PlayerState> states = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            PlayerState state = mock(PlayerState.class);
+            lenient().when(state.getId()).thenReturn("player-" + i);
+            states.add(state);
+        }
+        return states;
+    }
+
+    private List<RankingEntry> createMockRankings(int count) {
+        List<RankingEntry> rankings = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            PlayerGameStats stats = new PlayerGameStats();
+            RankingEntry entry = new RankingEntry("player-" + i, i + 1, 10 - i, stats);
+            rankings.add(entry);
+        }
+        return rankings;
     }
 }
-
 

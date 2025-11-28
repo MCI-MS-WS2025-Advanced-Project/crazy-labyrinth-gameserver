@@ -1,254 +1,358 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
-import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
-import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
+import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
+import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.service.*;
+import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
+import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
+import mci.dibse.crazylabyrinth.gameserver.validation.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
  * Tests for GameService.useBeam() method with various scenarios.
  */
-@DisplayName("GameService - Use Beam")
 @ExtendWith(MockitoExtension.class)
+@DisplayName("GameService - Use Beam Bonus")
 class UseBeamTest {
 
     @Mock
-    private EventMessageService messageService;
+    private EventMessageService eventMessageService;
 
     @Mock
     private PathfindingService pathfindingService;
 
+    @Mock
+    private UseCaseValidationService useCaseValidationService;
+
+    @Mock
+    private GameBoardManagementService gameBoardManagementService;
+
+    @Mock
+    private PlayerStateManagementService playerStateManagementService;
+
+    @Mock
+    private LobbyService lobbyService;
+
+    @Mock
+    private TurnManagementService turnManagementService;
+
+    @Mock
+    private RankingService rankingService;
+
+    @Mock
+    private GameTimerServiceImpl gameTimerService;
+
     private GameService gameService;
+    private List<PlayerState> mockPlayerStates;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(messageService, pathfindingService);
-        reset(messageService, pathfindingService);
+        gameService = new GameServiceImpl(
+                eventMessageService,
+                pathfindingService,
+                useCaseValidationService,
+                gameBoardManagementService,
+                playerStateManagementService,
+                lobbyService,
+                turnManagementService,
+                rankingService,
+                gameTimerService
+        );
     }
 
     @Test
-    @DisplayName("Should process beam use with valid coordinates and update player position")
-    void useBeam_ValidCoordinates_ShouldProcess() {
+    @DisplayName("Should use beam bonus successfully with valid parameters")
+    void useBeam_ValidParameters_ShouldUseBeamSuccessfully() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
 
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setTurnState(TurnState.WAITING_FOR_PUSH);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(
+                eq(playerId), eq(turnContext), eq(playerState), eq(targetCoordinates), any(GameBoard.class)))
+                .thenReturn(ValidationResult.success());
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
-
-        // TODO: Once useBeam is implemented, verify:
-        // 1. Player has beam bonus
-        // 2. Player position is updated to target coordinates
-        // 3. Beam bonus is consumed
-        // assertNotNull(playerStates, "Player states should exist");
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player, "Player should exist");
-        // assertEquals(targetCoordinates, player.getPosition(), "Player should teleport to target");
-
-        assertDoesNotThrow(() -> gameService.useBeam(playerId, targetCoordinates));
+        verify(playerStateManagementService).moveTo(playerState, targetCoordinates);
+        verify(playerStateManagementService).useBonus(playerState, BonusType.BEAM);
+        assertTrue(turnContext.hasUsedBonus());
+        assertTrue(turnContext.hasPushed()); // Bonuses replace push action
+        assertEquals(TurnState.WAITING_FOR_MOVE, turnContext.getTurnState());
+        verify(eventMessageService).broadcastEvent(any(GameStateUpdateEvent.class));
     }
 
     @Test
-    @DisplayName("Should broadcast game state update after beam use")
-    void useBeam_ValidUse_ShouldBroadcastUpdate() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
-
-        // Act
-        gameService.useBeam(playerId, targetCoordinates);
-
-        // Assert
-        // TODO: Once useBeam is implemented, verify broadcast
-        // verify(messageService).broadcast(any(GameStateUpdateEvent.class));
-    }
-
-    @Test
-    @DisplayName("Should send error when game is not in progress")
+    @DisplayName("Should fail when game is not in progress")
     void useBeam_GameNotInProgress_ShouldSendError() {
         // Arrange
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.GENERAL, error.getErrorCode());
+        assertTrue(error.getMessage().contains("Game not in progress"));
+
+        verify(playerStateManagementService, never()).moveTo(any(), any());
+        verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
     @Test
-    @DisplayName("Should send error when player does not have beam bonus")
-    void useBeam_NoBeamBonus_ShouldSendError() {
+    @DisplayName("Should fail when player not found")
+    void useBeam_PlayerNotFound_ShouldSendError() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String unknownPlayerId = "unknown-player";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
 
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        // Act
+        gameService.useBeam(unknownPlayerId, targetCoordinates);
+
+        // Assert
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(unknownPlayerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.GENERAL, error.getErrorCode());
+        assertTrue(error.getMessage().contains("Player not found"));
+
+        verify(playerStateManagementService, never()).moveTo(any(), any());
+    }
+
+    @Test
+    @DisplayName("Should fail when validation fails")
+    void useBeam_ValidationFails_ShouldSendError() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Beam bonus not available"));
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once validation is implemented, verify error when player has no beam
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.BONUS_NOT_AVAILABLE, error.getErrorCode());
+        assertEquals("Beam bonus not available", error.getMessage());
+
+        verify(playerStateManagementService, never()).moveTo(any(), any());
+        verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
     @Test
-    @DisplayName("Should process beam use to origin coordinates")
-    void useBeam_ToOrigin_ShouldProcess() {
+    @DisplayName("Should fail when player doesn't have beam bonus")
+    void useBeam_NoBeamBonus_ShouldFail() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(0, 0);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> gameService.useBeam(playerId, targetCoordinates),
-                "Beam to origin should be processed");
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Player does not have BEAM bonus"));
+
+        // Act
+        gameService.useBeam(playerId, targetCoordinates);
+
+        // Assert
+        verify(playerStateManagementService, never()).moveTo(any(), any());
+        verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
     @Test
-    @DisplayName("Should process beam use to bottom right coordinates")
-    void useBeam_ToBottomRight_ShouldProcess() {
+    @DisplayName("Should teleport to any valid tile on board")
+    void useBeam_ToValidTile_ShouldTeleport() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
+        startGameWithPlayers(2);
+        String playerId = "player-0";
         Coordinates targetCoordinates = new Coordinates(6, 6);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> gameService.useBeam(playerId, targetCoordinates),
-                "Beam to bottom right should be processed");
-    }
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
 
-    @Test
-    @DisplayName("Should send error when coordinates are null")
-    void useBeam_NullCoordinates_ShouldSendError() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        String playerId = "player-1";
-
-        // Act
-        gameService.useBeam(playerId, null);
-
-        // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
-    }
-
-    @Test
-    @DisplayName("Should send error for negative coordinates")
-    void useBeam_NegativeCoordinates_ShouldSendError() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(-1, -1);
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        verify(playerStateManagementService).moveTo(playerState, targetCoordinates);
     }
 
     @Test
-    @DisplayName("Should send error for out of bounds coordinates")
-    void useBeam_OutOfBoundsCoordinates_ShouldSendError() {
+    @DisplayName("Should set turn state to WAITING_FOR_MOVE after using beam")
+    void useBeam_AfterUse_ShouldSetCorrectTurnState() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
 
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(100, 100);
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setTurnState(TurnState.WAITING_FOR_PUSH);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        assertEquals(TurnState.WAITING_FOR_MOVE, turnContext.getTurnState());
+        assertTrue(turnContext.hasPushed());
+        assertTrue(turnContext.hasUsedBonus());
     }
 
     @Test
-    @DisplayName("Should process beam use from multiple players")
-    void useBeam_MultiplePlayers_ShouldProcess() {
+    @DisplayName("Should fail when not player's turn")
+    void useBeam_NotPlayerTurn_ShouldFail() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        Coordinates coordinates = new Coordinates(3, 3);
+        startGameWithPlayers(2);
+        String playerId = "player-1"; // Not current player
+        Coordinates targetCoordinates = new Coordinates(5, 5);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> {
-            gameService.useBeam("player-1", coordinates);
-            gameService.useBeam("player-2", coordinates);
-        }, "Multiple players should be able to use beam");
-    }
+        PlayerState playerState = mockPlayerStates.get(1);
+        TurnContext turnContext = new TurnContext("player-0"); // player-0 is current
 
-    @Test
-    @DisplayName("Should verify beam bonus is consumed after use")
-    void useBeam_AfterUse_ShouldConsumeBonus() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-        Coordinates targetCoordinates = new Coordinates(2, 3);
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.NOT_YOUR_TURN, "Not your turn"));
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
-        // TODO: Once implemented, verify beam bonus is consumed
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player);
-        // assertFalse(player.hasBeamBonus(), "Beam bonus should be consumed after use");
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.NOT_YOUR_TURN, error.getErrorCode());
+
+        verify(playerStateManagementService, never()).moveTo(any(), any());
     }
 
     @Test
-    @DisplayName("Should allow beam to same position as current")
-    void useBeam_ToCurrentPosition_ShouldProcess() {
+    @DisplayName("Should broadcast game state update after successful beam use")
+    void useBeam_Success_ShouldBroadcastUpdate() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-        // Assuming player starts at some position
-        Coordinates currentPosition = new Coordinates(0, 0);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
 
-        // Act & Assert
-        assertDoesNotThrow(() -> gameService.useBeam(playerId, currentPosition),
-                "Beam to current position should be allowed");
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+
+        // Act
+        gameService.useBeam(playerId, targetCoordinates);
+
+        // Assert
+        verify(eventMessageService, atLeastOnce()).broadcastEvent(any(GameStateUpdateEvent.class));
+    }
+
+    @Test
+    @DisplayName("Should fail when beam already used in this turn")
+    void useBeam_AlreadyUsedBonus_ShouldFail() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+        Coordinates targetCoordinates = new Coordinates(5, 5);
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasUsedBonus(true);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.GENERAL, "Bonus already used this turn"));
+
+        // Act
+        gameService.useBeam(playerId, targetCoordinates);
+
+        // Assert
+        verify(playerStateManagementService, never()).moveTo(any(), any());
+        verify(playerStateManagementService, never()).useBonus(any(), any());
+    }
+
+    // Helper methods
+
+    private void startGameWithPlayers(int playerCount) {
+        BoardSize boardSize = new BoardSize(7, 7);
+        GameBoard mockBoard = mock(GameBoard.class);
+        Tile mockSpareTile = mock(Tile.class);
+        List<Treasure> mockTreasures = new ArrayList<>();
+        List<PlayerInfo> lobbyPlayers = TestDataFactory.createPlayerList(playerCount);
+        mockPlayerStates = createMockPlayerStates(playerCount);
+
+        when(gameBoardManagementService.initializeBoard(anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(mockBoard);
+        when(gameBoardManagementService.getAllTreasures(mockBoard)).thenReturn(mockTreasures);
+        when(mockBoard.getSpareTile()).thenReturn(mockSpareTile);
+        when(lobbyService.getAllPlayers()).thenReturn(lobbyPlayers);
+        when(playerStateManagementService.initializePlayerStates(any(), any(), any()))
+                .thenReturn(mockPlayerStates);
+
+        gameService.startGame(boardSize, 10, 5, null);
+    }
+
+    private List<PlayerState> createMockPlayerStates(int count) {
+        List<PlayerState> states = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            PlayerState state = mock(PlayerState.class);
+            lenient().when(state.getId()).thenReturn("player-" + i);
+            states.add(state);
+        }
+        return states;
     }
 }
 
