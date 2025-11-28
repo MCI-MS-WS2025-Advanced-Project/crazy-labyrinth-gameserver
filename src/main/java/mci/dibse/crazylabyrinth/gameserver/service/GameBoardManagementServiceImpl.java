@@ -1,7 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
 import mci.dibse.crazylabyrinth.gameserver.model.Bonus;
+import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
+import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
+import mci.dibse.crazylabyrinth.gameserver.model.PushActionInfo;
 import mci.dibse.crazylabyrinth.gameserver.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
@@ -13,18 +16,14 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * Implementation of BoardInitializationService for setting up the game board.
- *
- * The board follows the classic "The Amazing Labyrinth" layout:
- * - Fixed tiles at corners and specific positions (form a + pattern every 2 tiles)
- * - Three tile types: L-shaped (2 entrances at 90°), T-shaped (3 entrances), I-shaped (2 opposite entrances)
- * - Treasures placed on moveable tiles
- * - Bonuses placed on moveable tiles
+ * Implementation of GameBoardManagementService responsible for all game board operations.
+ * This service encapsulates all domain logic previously in GameBoard model and
+ * BoardInitializationService.
  */
 @Service
-public class BoardInitializationServiceImpl implements BoardInitializationService {
+public class GameBoardManagementServiceImpl implements GameBoardManagementService {
 
-    private static final Logger log = LoggerFactory.getLogger(BoardInitializationServiceImpl.class);
+    private static final Logger log = LoggerFactory.getLogger(GameBoardManagementServiceImpl.class);
     private final Random random = new Random();
 
     // Tile type distributions (roughly matching the original game)
@@ -104,18 +103,187 @@ public class BoardInitializationServiceImpl implements BoardInitializationServic
         return new Tile(entrances, null, null, false);
     }
 
-    /**
-     * Check if a position should have a fixed tile.
-     * Fixed tiles are at corners and form a + pattern every 2 tiles.
-     */
-    private boolean isFixedTilePosition(int row, int col) {
+    @Override
+    public Tile pushTile(GameBoard board, int rowOrColIndex, Direction direction,
+                         List<Direction> tileEntrances, List<PlayerState> playerStates,
+                         PlayerStateManagementService playerStateManagementService) {
+
+        Tile spareTile = board.getSpareTile();
+        Tile[][] tiles = board.getTiles();
+        int rows = board.getRows();
+        int cols = board.getCols();
+
+        // Update spare tile entrances
+        spareTile.setEntrances(tileEntrances);
+
+        Tile newSpareTile = null;
+
+        switch (direction) {
+            case RIGHT:
+                newSpareTile = pushRowRight(tiles, rowOrColIndex, cols, spareTile);
+                updatePlayerPositionsAfterHorizontalPush(playerStates, rowOrColIndex, true, cols, rows,
+                                                         playerStateManagementService);
+                break;
+
+            case LEFT:
+                newSpareTile = pushRowLeft(tiles, rowOrColIndex, cols, spareTile);
+                updatePlayerPositionsAfterHorizontalPush(playerStates, rowOrColIndex, false, cols, rows,
+                                                         playerStateManagementService);
+                break;
+
+            case DOWN:
+                newSpareTile = pushColumnDown(tiles, rowOrColIndex, rows, spareTile);
+                updatePlayerPositionsAfterVerticalPush(playerStates, rowOrColIndex, true, rows, cols,
+                                                       playerStateManagementService);
+                break;
+
+            case UP:
+                newSpareTile = pushColumnUp(tiles, rowOrColIndex, rows, spareTile);
+                updatePlayerPositionsAfterVerticalPush(playerStates, rowOrColIndex, false, rows, cols,
+                                                       playerStateManagementService);
+                break;
+        }
+
+        board.setSpareTile(newSpareTile);
+        board.setLastPush(new PushActionInfo(rowOrColIndex, direction));
+
+        return newSpareTile;
+    }
+
+    @Override
+    public List<Treasure> getAllTreasures(GameBoard board) {
+        List<Treasure> allTreasures = new ArrayList<>();
+        Tile[][] tiles = board.getTiles();
+        int rows = board.getRows();
+        int cols = board.getCols();
+
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                Tile tile = tiles[row][col];
+                if (tile.getTreasure() != null) {
+                    allTreasures.add(tile.getTreasure());
+                }
+            }
+        }
+        return allTreasures;
+    }
+
+    @Override
+    public Tile getTileAt(GameBoard board, Coordinates coordinates) {
+        return board.getTiles()[coordinates.getY()][coordinates.getX()];
+    }
+
+    @Override
+    public boolean isValidPushLocation(int rowOrColIndex, Direction direction, int boardRows, int boardCols) {
+        switch (direction) {
+            case LEFT:
+            case RIGHT:
+                return rowOrColIndex >= 0 && rowOrColIndex < boardRows && rowOrColIndex % 2 == 1;
+            case UP:
+            case DOWN:
+                return rowOrColIndex >= 0 && rowOrColIndex < boardCols && rowOrColIndex % 2 == 1;
+            default:
+                return false;
+        }
+    }
+
+    @Override
+    public boolean isFixedTilePosition(int row, int col) {
         // Fixed tiles at positions where both row and col are even
         return row % 2 == 0 && col % 2 == 0;
     }
 
+    // Private helper methods
+
     /**
-     * Create a fixed tile with entrances based on its position.
-     * Corner tiles and edge tiles have specific entrance patterns.
+     * Push a row to the right.
+     */
+    private Tile pushRowRight(Tile[][] tiles, int row, int cols, Tile spareTile) {
+        Tile pushed = tiles[row][cols - 1];
+        for (int col = cols - 1; col > 0; col--) {
+            tiles[row][col] = tiles[row][col - 1];
+        }
+        tiles[row][0] = spareTile;
+        return pushed;
+    }
+
+    /**
+     * Push a row to the left.
+     */
+    private Tile pushRowLeft(Tile[][] tiles, int row, int cols, Tile spareTile) {
+        Tile pushed = tiles[row][0];
+        for (int col = 0; col < cols - 1; col++) {
+            tiles[row][col] = tiles[row][col + 1];
+        }
+        tiles[row][cols - 1] = spareTile;
+        return pushed;
+    }
+
+    /**
+     * Push a column down.
+     */
+    private Tile pushColumnDown(Tile[][] tiles, int col, int rows, Tile spareTile) {
+        Tile pushed = tiles[rows - 1][col];
+        for (int row = rows - 1; row > 0; row--) {
+            tiles[row][col] = tiles[row - 1][col];
+        }
+        tiles[0][col] = spareTile;
+        return pushed;
+    }
+
+    /**
+     * Push a column up.
+     */
+    private Tile pushColumnUp(Tile[][] tiles, int col, int rows, Tile spareTile) {
+        Tile pushed = tiles[0][col];
+        for (int row = 0; row < rows - 1; row++) {
+            tiles[row][col] = tiles[row + 1][col];
+        }
+        tiles[rows - 1][col] = spareTile;
+        return pushed;
+    }
+
+    /**
+     * Update player positions after a horizontal push.
+     */
+    private void updatePlayerPositionsAfterHorizontalPush(List<PlayerState> playerStates, int row,
+                                                          boolean pushingRight, int cols, int rows,
+                                                          PlayerStateManagementService playerStateManagementService) {
+        if (playerStates == null || playerStateManagementService == null) {
+            return;
+        }
+
+        Direction direction = pushingRight ? Direction.RIGHT : Direction.LEFT;
+        for (PlayerState player : playerStates) {
+            Coordinates pos = player.getCurrentPosition();
+            if (pos != null && pos.getY() == row) {
+                playerStateManagementService.updatePlayerPositionAfterPush(player, row, direction, rows, cols);
+            }
+        }
+    }
+
+    /**
+     * Update player positions after a vertical push.
+     */
+    private void updatePlayerPositionsAfterVerticalPush(List<PlayerState> playerStates, int col,
+                                                        boolean pushingDown, int rows, int cols,
+                                                        PlayerStateManagementService playerStateManagementService) {
+        if (playerStates == null || playerStateManagementService == null) {
+            return;
+        }
+
+        Direction direction = pushingDown ? Direction.DOWN : Direction.UP;
+        for (PlayerState player : playerStates) {
+            Coordinates pos = player.getCurrentPosition();
+            if (pos != null && pos.getX() == col) {
+                playerStateManagementService.updatePlayerPositionAfterPush(player, col, direction, rows, cols);
+            }
+        }
+    }
+
+    /**
+     * Check if a position should have a fixed tile.
+     * Fixed tiles are at corners and form a + pattern every 2 tiles.
      */
     private Tile createFixedTile(int row, int col, int rows, int cols) {
         List<Direction> entrances;
