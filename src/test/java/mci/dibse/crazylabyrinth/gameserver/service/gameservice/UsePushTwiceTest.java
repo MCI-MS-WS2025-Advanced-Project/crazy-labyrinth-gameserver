@@ -1,265 +1,409 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
-import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
-import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.PathfindingService;
+import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
+import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.service.*;
+import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
+import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
+import mci.dibse.crazylabyrinth.gameserver.validation.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
  * Tests for GameService.usePushTwice() method with various scenarios.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("GameService - Use Push Twice")
+@DisplayName("GameService - Use Push Twice Bonus")
 class UsePushTwiceTest {
 
     @Mock
-    private EventMessageService messageService;
+    private EventMessageService eventMessageService;
 
     @Mock
     private PathfindingService pathfindingService;
 
+    @Mock
+    private UseCaseValidationService useCaseValidationService;
+
+    @Mock
+    private GameBoardManagementService gameBoardManagementService;
+
+    @Mock
+    private PlayerStateManagementService playerStateManagementService;
+
+    @Mock
+    private LobbyService lobbyService;
+
+    @Mock
+    private TurnManagementService turnManagementService;
+
+    @Mock
+    private RankingService rankingService;
+
+    @Mock
+    private GameTimerServiceImpl gameTimerService;
+
     private GameService gameService;
+    private List<PlayerState> mockPlayerStates;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(messageService, pathfindingService);
-        reset(messageService, pathfindingService);
+        gameService = new GameServiceImpl(
+                eventMessageService,
+                pathfindingService,
+                useCaseValidationService,
+                gameBoardManagementService,
+                playerStateManagementService,
+                lobbyService,
+                turnManagementService,
+                rankingService,
+                gameTimerService
+        );
     }
 
     @Test
-    @DisplayName("Should enable second push for valid player")
-    void usePushTwice_ValidPlayer_ShouldProcess() {
+    @DisplayName("Should use push twice bonus successfully with valid parameters")
+    void usePushTwice_ValidParameters_ShouldActivateSuccessfully() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
 
-        String playerId = "player-1";
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setTurnState(TurnState.WAITING_FOR_PUSH);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(
+                eq(playerId), eq(turnContext), eq(playerState)))
+                .thenReturn(ValidationResult.success());
 
         // Act
         gameService.usePushTwice(playerId);
 
         // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
-
-        // TODO: Once usePushTwice is implemented, verify:
-        // 1. Player has push twice bonus
-        // 2. Player is enabled for second push this turn
-        // 3. Push twice bonus is consumed
-        // assertNotNull(playerStates, "Player states should exist");
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player, "Player should exist");
-        // assertTrue(player.canPushTwice(), "Player should be able to push twice");
-
-        assertDoesNotThrow(() -> gameService.usePushTwice(playerId));
+        verify(playerStateManagementService).useBonus(playerState, BonusType.PUSH_TWICE);
+        assertTrue(turnContext.canPushTwice());
+        assertTrue(turnContext.hasUsedBonus());
+        verify(eventMessageService).broadcastEvent(any(GameStateUpdateEvent.class));
     }
 
     @Test
-    @DisplayName("Should broadcast game state update after use")
-    void usePushTwice_ValidUse_ShouldBroadcastUpdate() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        String playerId = "player-1";
-
-        // Act
-        gameService.usePushTwice(playerId);
-
-        // Assert
-        // TODO: Once usePushTwice is implemented, verify broadcast
-        // verify(messageService).broadcast(any(GameStateUpdateEvent.class));
-    }
-
-    @Test
-    @DisplayName("Should send error when game is not in progress")
+    @DisplayName("Should fail when game is not in progress")
     void usePushTwice_GameNotInProgress_ShouldSendError() {
         // Arrange
-        String playerId = "player-1";
+        String playerId = "player-0";
 
         // Act
         gameService.usePushTwice(playerId);
 
         // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.GENERAL, error.getErrorCode());
+        assertTrue(error.getMessage().contains("Game not in progress"));
+
+        verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
     @Test
-    @DisplayName("Should send error when player does not have push twice bonus")
-    void usePushTwice_NoPushTwiceBonus_ShouldSendError() {
+    @DisplayName("Should fail when player not found")
+    void usePushTwice_PlayerNotFound_ShouldSendError() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String unknownPlayerId = "unknown-player";
 
-        String playerId = "player-1";
+        // Act
+        gameService.usePushTwice(unknownPlayerId);
+
+        // Assert
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(unknownPlayerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.GENERAL, error.getErrorCode());
+        assertTrue(error.getMessage().contains("Player not found"));
+
+        verify(playerStateManagementService, never()).useBonus(any(), any());
+    }
+
+    @Test
+    @DisplayName("Should fail when validation fails")
+    void usePushTwice_ValidationFails_ShouldSendError() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Push twice bonus not available"));
 
         // Act
         gameService.usePushTwice(playerId);
 
         // Assert
-        // TODO: Once validation is implemented, verify error when player has no bonus
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.BONUS_NOT_AVAILABLE, error.getErrorCode());
+        assertEquals("Push twice bonus not available", error.getMessage());
+
+        verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
     @Test
-    @DisplayName("Should send error when player ID is null")
-    void usePushTwice_NullPlayerId_ShouldSendError() {
+    @DisplayName("Should fail when player doesn't have push twice bonus")
+    void usePushTwice_NoPushTwiceBonus_ShouldFail() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
+        startGameWithPlayers(2);
+        String playerId = "player-0";
 
-        // Act
-        gameService.usePushTwice(null);
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
 
-        // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(isNull(), any(ActionErrorEvent.class));
-    }
-
-    @Test
-    @DisplayName("Should send error for empty player ID")
-    void usePushTwice_EmptyPlayerId_ShouldSendError() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        // Act
-        gameService.usePushTwice("");
-
-        // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(eq(""), any(ActionErrorEvent.class));
-    }
-
-    @Test
-    @DisplayName("Should process from multiple players")
-    void usePushTwice_MultiplePlayers_ShouldProcess() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-
-        // Act & Assert
-        assertDoesNotThrow(() -> {
-            gameService.usePushTwice("player-1");
-            gameService.usePushTwice("player-2");
-            gameService.usePushTwice("player-3");
-        }, "Multiple players should be able to use push twice");
-    }
-
-    @Test
-    @DisplayName("Should send error when same player uses it multiple times")
-    void usePushTwice_SamePlayerMultipleTimes_ShouldSendError() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
-
-        // Act
-        gameService.usePushTwice(playerId);
-        reset(messageService);
-        gameService.usePushTwice(playerId);
-
-        // Assert
-        // TODO: Once validation is implemented, verify error on second use
-        // (bonus should be consumed after first use)
-        // verify(messageService).sendToPlayer(eq(playerId), any(ActionErrorEvent.class));
-    }
-
-    @Test
-    @DisplayName("Should send error for non-existent player")
-    void usePushTwice_NonExistentPlayer_ShouldSendError() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        reset(messageService);
-
-        String nonExistentPlayerId = "non-existent-player";
-
-        // Act
-        gameService.usePushTwice(nonExistentPlayerId);
-
-        // Assert
-        // TODO: Once validation is implemented, verify error
-        // verify(messageService).sendToPlayer(eq(nonExistentPlayerId), any(ActionErrorEvent.class));
-    }
-
-    @Test
-    @DisplayName("Should verify bonus is consumed after use")
-    void usePushTwice_AfterUse_ShouldConsumeBonus() {
-        // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Player does not have PUSH_TWICE bonus"));
 
         // Act
         gameService.usePushTwice(playerId);
 
         // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
-        // TODO: Once implemented, verify push twice bonus is consumed
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player);
-        // assertFalse(player.hasPushTwiceBonus(), "Push twice bonus should be consumed after use");
+        verify(playerStateManagementService, never()).useBonus(any(), any());
     }
 
     @Test
-    @DisplayName("Should enable exactly one additional push")
-    void usePushTwice_AfterUse_ShouldEnableOneAdditionalPush() {
+    @DisplayName("Should set canPushTwice flag after activation")
+    void usePushTwice_AfterActivation_ShouldSetCanPushTwiceFlag() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setTurnState(TurnState.WAITING_FOR_PUSH);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.success());
 
         // Act
         gameService.usePushTwice(playerId);
 
         // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
-        // TODO: Once implemented, verify player can push twice this turn
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player);
-        // assertEquals(2, player.getRemainingPushesThisTurn(), "Player should have 2 pushes available");
+        assertTrue(turnContext.canPushTwice());
+        assertTrue(turnContext.hasUsedBonus());
     }
 
     @Test
-    @DisplayName("Should reset to normal after turn ends")
-    void usePushTwice_AfterTurnEnd_ShouldResetToNormal() {
+    @DisplayName("Should fail when not player's turn")
+    void usePushTwice_NotPlayerTurn_ShouldFail() {
         // Arrange
-        gameService.startGame(new BoardSize(7, 7), 12, 5, null);
-        String playerId = "player-1";
+        startGameWithPlayers(2);
+        String playerId = "player-1"; // Not current player
+
+        PlayerState playerState = mockPlayerStates.get(1);
+        TurnContext turnContext = new TurnContext("player-0"); // player-0 is current
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.NOT_YOUR_TURN, "Not your turn"));
 
         // Act
         gameService.usePushTwice(playerId);
-        // TODO: Simulate turn end
-        // gameService.endTurn(playerId);
 
         // Assert
-        List<PlayerState> playerStates = gameService.getPlayerStates();
-        // TODO: Once implemented, verify push count resets after turn
-        // PlayerState player = playerStates.stream()
-        //     .filter(p -> p.getPlayerId().equals(playerId))
-        //     .findFirst()
-        //     .orElse(null);
-        // assertNotNull(player);
-        // assertEquals(1, player.getRemainingPushesThisTurn(), "Should reset to 1 push per turn");
+        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
+
+        ActionErrorEvent error = errorCaptor.getValue();
+        assertEquals(ErrorCode.NOT_YOUR_TURN, error.getErrorCode());
+
+        verify(playerStateManagementService, never()).useBonus(any(), any());
+    }
+
+    @Test
+    @DisplayName("Should broadcast game state update after successful activation")
+    void usePushTwice_Success_ShouldBroadcastUpdate() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+
+        // Act
+        gameService.usePushTwice(playerId);
+
+        // Assert
+        verify(eventMessageService, atLeastOnce()).broadcastEvent(any(GameStateUpdateEvent.class));
+    }
+
+    @Test
+    @DisplayName("Should fail when bonus already used in this turn")
+    void usePushTwice_AlreadyUsedBonus_ShouldFail() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasUsedBonus(true);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.GENERAL, "Bonus already used this turn"));
+
+        // Act
+        gameService.usePushTwice(playerId);
+
+        // Assert
+        verify(playerStateManagementService, never()).useBonus(any(), any());
+    }
+
+    @Test
+    @DisplayName("Should not change turn state when activating push twice")
+    void usePushTwice_AfterActivation_ShouldNotChangeTurnState() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setTurnState(TurnState.WAITING_FOR_PUSH);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+
+        // Act
+        gameService.usePushTwice(playerId);
+
+        // Assert
+        // Turn state should remain WAITING_FOR_PUSH as player still needs to push
+        assertEquals(TurnState.WAITING_FOR_PUSH, turnContext.getTurnState());
+    }
+
+    @Test
+    @DisplayName("Should fail when already pushed in this turn")
+    void usePushTwice_AlreadyPushed_ShouldFail() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+        turnContext.setHasPushed(true);
+        turnContext.setTurnState(TurnState.WAITING_FOR_MOVE);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.failure(ErrorCode.GENERAL, "Cannot activate push twice after already pushing"));
+
+        // Act
+        gameService.usePushTwice(playerId);
+
+        // Assert
+        verify(playerStateManagementService, never()).useBonus(any(), any());
+    }
+
+    @Test
+    @DisplayName("Should remove bonus from player inventory after use")
+    void usePushTwice_AfterUse_ShouldRemoveBonusFromInventory() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+
+        // Act
+        gameService.usePushTwice(playerId);
+
+        // Assert
+        verify(playerStateManagementService).useBonus(playerState, BonusType.PUSH_TWICE);
+    }
+
+    @Test
+    @DisplayName("Should allow player to push twice after activation")
+    void usePushTwice_AfterActivation_ShouldAllowTwoPushes() {
+        // Arrange
+        startGameWithPlayers(2);
+        String playerId = "player-0";
+
+        PlayerState playerState = mockPlayerStates.get(0);
+        TurnContext turnContext = new TurnContext(playerId);
+
+        when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
+        when(useCaseValidationService.validateUsePushTwice(any(), any(), any()))
+                .thenReturn(ValidationResult.success());
+
+        // Act
+        gameService.usePushTwice(playerId);
+
+        // Assert
+        assertTrue(turnContext.canPushTwice());
+        // The canPushTwice flag should be checked by validation logic to allow two pushes
+    }
+
+    // Helper methods
+
+    private void startGameWithPlayers(int playerCount) {
+        BoardSize boardSize = new BoardSize(7, 7);
+        GameBoard mockBoard = mock(GameBoard.class);
+        Tile mockSpareTile = mock(Tile.class);
+        List<Treasure> mockTreasures = new ArrayList<>();
+        List<PlayerInfo> lobbyPlayers = TestDataFactory.createPlayerList(playerCount);
+        mockPlayerStates = createMockPlayerStates(playerCount);
+
+        when(gameBoardManagementService.initializeBoard(anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(mockBoard);
+        when(gameBoardManagementService.getAllTreasures(mockBoard)).thenReturn(mockTreasures);
+        when(mockBoard.getSpareTile()).thenReturn(mockSpareTile);
+        when(lobbyService.getAllPlayers()).thenReturn(lobbyPlayers);
+        when(playerStateManagementService.initializePlayerStates(any(), any(), any()))
+                .thenReturn(mockPlayerStates);
+
+        gameService.startGame(boardSize, 10, 5, null);
+    }
+
+    private List<PlayerState> createMockPlayerStates(int count) {
+        List<PlayerState> states = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            PlayerState state = mock(PlayerState.class);
+            lenient().when(state.getId()).thenReturn("player-" + i);
+            states.add(state);
+        }
+        return states;
     }
 }
+
