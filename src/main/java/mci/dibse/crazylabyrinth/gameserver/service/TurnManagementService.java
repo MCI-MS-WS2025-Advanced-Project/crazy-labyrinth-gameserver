@@ -1,8 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.model.TurnContext;
-import java.util.List;
 
 /**
  * Service for managing turn transitions and turn state.
@@ -23,7 +23,9 @@ public interface TurnManagementService {
      * @param playerStates the list of all player states
      * @param spareTile the current spare tile
      */
-    void startNextTurn(List<PlayerState> playerStates, mci.dibse.crazylabyrinth.gameserver.model.Tile spareTile);
+    void startNextTurn(
+            List<PlayerState> playerStates,
+            mci.dibse.crazylabyrinth.gameserver.model.Tile spareTile);
 
     /**
      * Get the current turn context.
@@ -44,4 +46,3 @@ public interface TurnManagementService {
      */
     void reset();
 }
-

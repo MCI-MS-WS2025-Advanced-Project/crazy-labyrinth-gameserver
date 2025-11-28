@@ -7,4 +7,3 @@ public enum ErrorCode {
     INVALID_PUSH,
     BONUS_NOT_AVAILABLE
 }
-

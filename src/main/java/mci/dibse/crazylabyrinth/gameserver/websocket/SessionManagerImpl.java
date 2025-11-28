@@ -86,15 +86,18 @@ public class SessionManagerImpl implements SessionManager {
     @Override
     public void broadcast(String message) {
         log.debug("Broadcasting message to {} sessions", sessions.size());
-        sessions.values().forEach(session -> {
-            if (session.isOpen()) {
-                try {
-                    session.sendMessage(new TextMessage(message));
-                } catch (IOException e) {
-                    log.error("Error broadcasting to session {}", session.getId(), e);
-                }
-            }
-        });
+        sessions.values()
+                .forEach(
+                        session -> {
+                            if (session.isOpen()) {
+                                try {
+                                    session.sendMessage(new TextMessage(message));
+                                } catch (IOException e) {
+                                    log.error(
+                                            "Error broadcasting to session {}", session.getId(), e);
+                                }
+                            }
+                        });
     }
 
     @Override
@@ -111,4 +114,3 @@ public class SessionManagerImpl implements SessionManager {
         return sessions.size();
     }
 }
-

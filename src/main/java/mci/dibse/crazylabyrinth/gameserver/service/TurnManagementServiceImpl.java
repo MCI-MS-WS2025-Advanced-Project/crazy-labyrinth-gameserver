@@ -1,5 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerTurnEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.model.Tile;
@@ -7,8 +8,6 @@ import mci.dibse.crazylabyrinth.gameserver.model.TurnContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * Implementation of TurnManagementService for managing turn transitions.
@@ -59,11 +58,9 @@ public class TurnManagementServiceImpl implements TurnManagementService {
 
         currentTurnContext = new TurnContext(nextPlayerId);
 
-        PlayerTurnEvent turnEvent = new PlayerTurnEvent(
-            currentTurnContext.getPlayerId(),
-            spareTile,
-            gameDurationInSeconds
-        );
+        PlayerTurnEvent turnEvent =
+                new PlayerTurnEvent(
+                        currentTurnContext.getPlayerId(), spareTile, gameDurationInSeconds);
         messageService.broadcastEvent(turnEvent);
 
         log.info("Started turn for player: {}", currentTurnContext.getPlayerId());
@@ -86,4 +83,3 @@ public class TurnManagementServiceImpl implements TurnManagementService {
         log.info("Turn management state reset");
     }
 }
-

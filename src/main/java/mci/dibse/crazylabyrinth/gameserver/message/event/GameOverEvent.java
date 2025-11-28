@@ -1,10 +1,13 @@
 package mci.dibse.crazylabyrinth.gameserver.message.event;
 
 import java.util.List;
-import java.util.Objects;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.EventType;
 
+@Data
+@EqualsAndHashCode(callSuper = true)
 public class GameOverEvent extends Event {
     private String winnerId;
     private List<RankingEntry> ranking;
@@ -18,45 +21,4 @@ public class GameOverEvent extends Event {
         this.winnerId = winnerId;
         this.ranking = ranking;
     }
-
-    public String getWinnerId() {
-        return winnerId;
-    }
-
-    public void setWinnerId(String winnerId) {
-        this.winnerId = winnerId;
-    }
-
-    public List<RankingEntry> getRanking() {
-        return ranking;
-    }
-
-    public void setRanking(List<RankingEntry> ranking) {
-        this.ranking = ranking;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        if (!super.equals(o)) return false;
-        GameOverEvent that = (GameOverEvent) o;
-        return Objects.equals(winnerId, that.winnerId) &&
-               Objects.equals(ranking, that.ranking);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.hashCode(), winnerId, ranking);
-    }
-
-    @Override
-    public String toString() {
-        return "GameOverEvent{" +
-               "winnerId='" + winnerId + '\'' +
-               ", ranking=" + ranking +
-               ", type=" + getType() +
-               '}';
-    }
 }
-

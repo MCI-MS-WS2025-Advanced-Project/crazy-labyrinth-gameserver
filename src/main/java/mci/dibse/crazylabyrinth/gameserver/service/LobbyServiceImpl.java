@@ -5,15 +5,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-
-import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ConnectAckEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.PlayerColor;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -33,10 +32,11 @@ public class LobbyServiceImpl implements LobbyService {
     private final GameService gameService;
     private final int maxPlayers;
 
-    public LobbyServiceImpl(SessionManager sessionManager,
-                       EventMessageService messageService,
-                       GameService gameService,
-                       @Value("${game.lobby.max-players:4}") int maxPlayers) {
+    public LobbyServiceImpl(
+            SessionManager sessionManager,
+            EventMessageService messageService,
+            GameService gameService,
+            @Value("${game.lobby.max-players:4}") int maxPlayers) {
         this.sessionManager = sessionManager;
         this.messageService = messageService;
         this.gameService = gameService;
@@ -44,8 +44,9 @@ public class LobbyServiceImpl implements LobbyService {
     }
 
     private final Map<String, PlayerInfo> players = new ConcurrentHashMap<>();
-    private final PlayerColor[] availableColors =
-            {PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN, PlayerColor.YELLOW};
+    private final PlayerColor[] availableColors = {
+        PlayerColor.RED, PlayerColor.BLUE, PlayerColor.GREEN, PlayerColor.YELLOW
+    };
 
     @Override
     public String addPlayer(String sessionId, String username, String existingPlayerId) {
@@ -74,9 +75,12 @@ public class LobbyServiceImpl implements LobbyService {
         }
 
         // Check for duplicate username (but allow if reconnecting as the same player)
-        boolean usernameExists = players.values().stream()
-            .anyMatch(p -> p.getName().equals(username) &&
-                         (!p.getId().equals(existingPlayerId)));
+        boolean usernameExists =
+                players.values().stream()
+                        .anyMatch(
+                                p ->
+                                        p.getName().equals(username)
+                                                && (!p.getId().equals(existingPlayerId)));
         if (usernameExists) {
             log.warn("Cannot add player - username already exists: {}", username);
             return null;
@@ -85,16 +89,19 @@ public class LobbyServiceImpl implements LobbyService {
         // Check if this session already has a player
         String existingPlayerForSession = sessionManager.getPlayerIdBySessionId(sessionId);
         if (existingPlayerForSession != null) {
-            log.warn("Cannot add player - session {} already has player {}",
-                sessionId, existingPlayerForSession);
+            log.warn(
+                    "Cannot add player - session {} already has player {}",
+                    sessionId,
+                    existingPlayerForSession);
             return null;
         }
 
         String playerId;
 
         // Check if reconnecting with existing player ID
-        if (existingPlayerId != null && !existingPlayerId.trim().isEmpty()
-            && players.containsKey(existingPlayerId)) {
+        if (existingPlayerId != null
+                && !existingPlayerId.trim().isEmpty()
+                && players.containsKey(existingPlayerId)) {
             playerId = existingPlayerId;
             PlayerInfo player = players.get(playerId);
             player.setReady(true);
@@ -189,8 +196,7 @@ public class LobbyServiceImpl implements LobbyService {
     }
 
     private PlayerColor assignColor() {
-        List<PlayerColor> usedColors =
-                players.values().stream().map(PlayerInfo::getColor).toList();
+        List<PlayerColor> usedColors = players.values().stream().map(PlayerInfo::getColor).toList();
 
         for (PlayerColor color : availableColors) {
             if (!usedColors.contains(color)) {
@@ -200,4 +206,3 @@ public class LobbyServiceImpl implements LobbyService {
         return availableColors[0];
     }
 }
-

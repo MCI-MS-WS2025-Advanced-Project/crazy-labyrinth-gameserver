@@ -1,11 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
 import java.time.Instant;
-
+import mci.dibse.crazylabyrinth.gameserver.message.event.ServerInfoEvent;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ServerInfoEvent;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -25,12 +24,13 @@ public class ConnectionLifecycleServiceImpl implements ConnectionLifecycleServic
     private final String protocolVersion;
     private final String motd;
 
-    public ConnectionLifecycleServiceImpl(SessionManager sessionManager,
-                                     EventMessageService messageService,
-                                     LobbyService lobbyService,
-                                     @Value("${game.server.version}") String serverVersion,
-                                     @Value("${game.server.protocol-version}") String protocolVersion,
-                                     @Value("${game.server.motd}") String motd) {
+    public ConnectionLifecycleServiceImpl(
+            SessionManager sessionManager,
+            EventMessageService messageService,
+            LobbyService lobbyService,
+            @Value("${game.server.version}") String serverVersion,
+            @Value("${game.server.protocol-version}") String protocolVersion,
+            @Value("${game.server.motd}") String motd) {
         this.sessionManager = sessionManager;
         this.messageService = messageService;
         this.lobbyService = lobbyService;
@@ -43,12 +43,8 @@ public class ConnectionLifecycleServiceImpl implements ConnectionLifecycleServic
     public void handleConnectionEstablished(String sessionId) {
         log.info("Handling new connection for session: {}", sessionId);
 
-        ServerInfoEvent serverInfo = new ServerInfoEvent(
-                Instant.now().toString(),
-                serverVersion,
-                protocolVersion,
-                motd
-        );
+        ServerInfoEvent serverInfo =
+                new ServerInfoEvent(Instant.now().toString(), serverVersion, protocolVersion, motd);
 
         messageService.sendEventToSession(sessionId, serverInfo);
     }
@@ -66,4 +62,3 @@ public class ConnectionLifecycleServiceImpl implements ConnectionLifecycleServic
         }
     }
 }
-

@@ -1,5 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.service.eventmessageservice;
 
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ConnectAckEvent;
@@ -16,9 +19,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for EventMessageService.sendToSession() method with various scenarios.
  */
@@ -26,11 +26,9 @@ import static org.mockito.Mockito.*;
 @DisplayName("EventMessageService - Send To Session")
 class SendEventToSessionTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private ObjectMapper objectMapper;
+    @Mock private ObjectMapper objectMapper;
 
     private EventMessageService eventMessageService;
 
@@ -97,7 +95,7 @@ class SendEventToSessionTest {
         String sessionId = "session-4";
         Event event = new ActionErrorEvent(ErrorCode.GENERAL, "Test error");
         when(objectMapper.writeValueAsString(event))
-            .thenThrow(new RuntimeException("Serialization failed"));
+                .thenThrow(new RuntimeException("Serialization failed"));
 
         // Act
         eventMessageService.sendEventToSession(sessionId, event);
@@ -116,7 +114,8 @@ class SendEventToSessionTest {
         String expectedJson = "{\"type\":\"ACTION_ERROR\",\"message\":\"Test error\"}";
         when(objectMapper.writeValueAsString(event)).thenReturn(expectedJson);
         doThrow(new RuntimeException("Session not found"))
-            .when(sessionManager).sendToSession(sessionId, expectedJson);
+                .when(sessionManager)
+                .sendToSession(sessionId, expectedJson);
 
         // Act
         eventMessageService.sendEventToSession(sessionId, event);
@@ -201,4 +200,3 @@ class SendEventToSessionTest {
         verify(sessionManager).sendToSession(sessionId, expectedJson);
     }
 }
-

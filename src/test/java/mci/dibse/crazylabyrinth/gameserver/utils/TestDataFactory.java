@@ -1,10 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.utils;
 
-import mci.dibse.crazylabyrinth.gameserver.model.*;
-import mci.dibse.crazylabyrinth.gameserver.model.enums.*;
-
 import java.util.ArrayList;
 import java.util.List;
+import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.enums.*;
 
 /**
  * Utility class providing helper methods and factory methods for test data creation.
@@ -24,7 +23,8 @@ public class TestDataFactory {
         return player;
     }
 
-    public static PlayerInfo createPlayerWithColor(String playerId, String username, PlayerColor color) {
+    public static PlayerInfo createPlayerWithColor(
+            String playerId, String username, PlayerColor color) {
         PlayerInfo player = new PlayerInfo();
         player.setId(playerId);
         player.setName(username);
@@ -111,4 +111,3 @@ public class TestDataFactory {
         // Utility class, no instantiation
     }
 }
-

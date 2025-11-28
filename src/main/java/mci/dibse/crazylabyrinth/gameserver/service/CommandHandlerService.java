@@ -15,4 +15,3 @@ public interface CommandHandlerService {
      */
     void handleCommand(String sessionId, Command command);
 }
-

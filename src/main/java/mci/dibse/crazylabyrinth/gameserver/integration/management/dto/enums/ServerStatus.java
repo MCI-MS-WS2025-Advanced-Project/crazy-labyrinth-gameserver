@@ -1,29 +1,21 @@
 package mci.dibse.crazylabyrinth.gameserver.integration.management.dto.enums;
 
 import com.fasterxml.jackson.annotation.JsonValue;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Enum representing the current game server status.
  */
+@RequiredArgsConstructor
 public enum ServerStatus {
     LOBBY("LOBBY"),
     IN_GAME("IN_GAME"),
     FINISHED("FINISHED");
 
-    private final String value;
-
-    ServerStatus(String value) {
-        this.value = value;
-    }
-
-    @JsonValue
-    public String getValue() {
-        return value;
-    }
+    @JsonValue private final String value;
 
     @Override
     public String toString() {
         return value;
     }
 }
-

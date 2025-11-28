@@ -1,5 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
+import java.util.ArrayList;
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerInfo;
@@ -12,9 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Implementation of PlayerStateManagementService responsible for all player state operations.
  * This service encapsulates all domain logic previously in PlayerState model and
@@ -23,35 +22,39 @@ import java.util.List;
 @Service
 public class PlayerStateManagementServiceImpl implements PlayerStateManagementService {
 
-    private static final Logger log = LoggerFactory.getLogger(PlayerStateManagementServiceImpl.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(PlayerStateManagementServiceImpl.class);
 
     @Override
     public List<PlayerState> initializePlayerStates(
-            List<PlayerInfo> lobbyPlayers,
-            List<Treasure> allTreasures,
-            BoardSize boardSize) {
+            List<PlayerInfo> lobbyPlayers, List<Treasure> allTreasures, BoardSize boardSize) {
 
-        log.debug("Initializing player states for {} players with {} treasures",
-                lobbyPlayers.size(), allTreasures.size());
+        log.debug(
+                "Initializing player states for {} players with {} treasures",
+                lobbyPlayers.size(),
+                allTreasures.size());
 
         List<PlayerState> playerStates = new ArrayList<>();
         int treasuresPerPlayer = allTreasures.size() / lobbyPlayers.size();
         int treasureIndex = 0;
 
         for (PlayerInfo lobbyPlayer : lobbyPlayers) {
-            PlayerState playerState = createPlayerState(
-                lobbyPlayer,
-                boardSize,
-                allTreasures,
-                treasureIndex,
-                treasuresPerPlayer
-            );
+            PlayerState playerState =
+                    createPlayerState(
+                            lobbyPlayer,
+                            boardSize,
+                            allTreasures,
+                            treasureIndex,
+                            treasuresPerPlayer);
 
             playerStates.add(playerState);
             treasureIndex += treasuresPerPlayer;
 
-            log.info("Initialized player state for {} at home position {} with {} treasures to find",
-                    playerState.getName(), playerState.getHomePosition(), treasuresPerPlayer);
+            log.info(
+                    "Initialized player state for {} at home position {} with {} treasures to find",
+                    playerState.getName(),
+                    playerState.getHomePosition(),
+                    treasuresPerPlayer);
         }
 
         return playerStates;
@@ -118,8 +121,8 @@ public class PlayerStateManagementServiceImpl implements PlayerStateManagementSe
     @Override
     public boolean hasWon(PlayerState player) {
         return player.getRemainingTreasureCount() == 0
-            && player.getCurrentTreasure() == null
-            && isAtHome(player);
+                && player.getCurrentTreasure() == null
+                && isAtHome(player);
     }
 
     @Override
@@ -129,13 +132,16 @@ public class PlayerStateManagementServiceImpl implements PlayerStateManagementSe
 
     @Override
     public boolean isAtPosition(PlayerState player, Coordinates position) {
-        return player.getCurrentPosition() != null
-            && player.getCurrentPosition().equals(position);
+        return player.getCurrentPosition() != null && player.getCurrentPosition().equals(position);
     }
 
     @Override
-    public void updatePlayerPositionAfterPush(PlayerState player, int affectedRowOrCol,
-                                              Direction pushDirection, int boardRows, int boardCols) {
+    public void updatePlayerPositionAfterPush(
+            PlayerState player,
+            int affectedRowOrCol,
+            Direction pushDirection,
+            int boardRows,
+            int boardCols) {
         Coordinates pos = player.getCurrentPosition();
         if (pos == null) {
             return;
@@ -224,10 +230,7 @@ public class PlayerStateManagementServiceImpl implements PlayerStateManagementSe
      * Distribute treasures to a player state.
      */
     private void distributeTreasures(
-            PlayerState playerState,
-            List<Treasure> allTreasures,
-            int startIndex,
-            int count) {
+            PlayerState playerState, List<Treasure> allTreasures, int startIndex, int count) {
 
         List<Treasure> playerTreasures = new ArrayList<>();
         for (int i = 0; i < count && (startIndex + i) < allTreasures.size(); i++) {
@@ -239,9 +242,9 @@ public class PlayerStateManagementServiceImpl implements PlayerStateManagementSe
         if (!playerTreasures.isEmpty()) {
             playerState.setCurrentTreasure(playerTreasures.getFirst());
             if (playerTreasures.size() > 1) {
-                playerState.setTreasureDeck(new ArrayList<>(playerTreasures.subList(1, playerTreasures.size())));
+                playerState.setTreasureDeck(
+                        new ArrayList<>(playerTreasures.subList(1, playerTreasures.size())));
             }
         }
     }
 }
-

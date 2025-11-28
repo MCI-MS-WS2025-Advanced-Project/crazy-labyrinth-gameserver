@@ -1,11 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import mci.dibse.crazylabyrinth.gameserver.message.event.ConnectAckEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.LobbyStateEvent;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,10 +19,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for LobbyService.addPlayer() method with various scenarios.
  */
@@ -26,14 +26,11 @@ import static org.mockito.Mockito.*;
 @DisplayName("LobbyService - Add Player")
 class AddPlayerTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
     private LobbyService lobbyService;
 
@@ -246,12 +243,14 @@ class AddPlayerTest {
         String newSessionId = "session-2";
 
         // Act
-        String reconnectedPlayerId = lobbyService.addPlayer(newSessionId, username, existingPlayerId);
+        String reconnectedPlayerId =
+                lobbyService.addPlayer(newSessionId, username, existingPlayerId);
 
         // Assert
         assertNotNull(reconnectedPlayerId);
         assertEquals(existingPlayerId, reconnectedPlayerId);
-        verify(sessionManager, atLeastOnce()).associatePlayerWithSession(eq(existingPlayerId), anyString());
+        verify(sessionManager, atLeastOnce())
+                .associatePlayerWithSession(eq(existingPlayerId), anyString());
     }
 
     @Test
@@ -284,9 +283,8 @@ class AddPlayerTest {
         assertNotNull(player3Id);
 
         assertNotEquals(
-            lobbyService.getPlayer(player1Id).getColor(),
-            lobbyService.getPlayer(player2Id).getColor()
-        );
+                lobbyService.getPlayer(player1Id).getColor(),
+                lobbyService.getPlayer(player2Id).getColor());
     }
 
     @Test
@@ -295,7 +293,8 @@ class AddPlayerTest {
         // Arrange
         String sessionId = "session-1";
         String username = "TestPlayer";
-        ArgumentCaptor<LobbyStateEvent> eventCaptor = ArgumentCaptor.forClass(LobbyStateEvent.class);
+        ArgumentCaptor<LobbyStateEvent> eventCaptor =
+                ArgumentCaptor.forClass(LobbyStateEvent.class);
 
         // Act
         lobbyService.addPlayer(sessionId, username, null);
@@ -307,4 +306,3 @@ class AddPlayerTest {
         assertEquals(1, event.getPlayers().size());
     }
 }
-

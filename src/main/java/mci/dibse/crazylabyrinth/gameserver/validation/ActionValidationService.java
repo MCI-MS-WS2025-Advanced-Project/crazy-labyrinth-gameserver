@@ -42,11 +42,7 @@ public interface ActionValidationService {
      * Validate if a path between two coordinates is valid.
      */
     ValidationResult validatePathExists(
-        GameBoard gameBoard,
-        Coordinates from,
-        Coordinates to,
-        PathValidator pathValidator
-    );
+            GameBoard gameBoard, Coordinates from, Coordinates to, PathValidator pathValidator);
 
     /**
      * Functional interface for path validation logic.
@@ -56,4 +52,3 @@ public interface ActionValidationService {
         boolean isPathValid(GameBoard gameBoard, Coordinates from, Coordinates to);
     }
 }
-

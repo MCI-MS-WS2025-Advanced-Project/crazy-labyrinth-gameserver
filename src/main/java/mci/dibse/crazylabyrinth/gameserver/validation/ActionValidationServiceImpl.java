@@ -38,16 +38,15 @@ public class ActionValidationServiceImpl implements ActionValidationService {
         if (!playerState.getAvailableBonuses().contains(bonusType)) {
             log.debug("Player {} does not have {} bonus", playerState.getId(), bonusType);
             return ValidationResult.failure(
-                ErrorCode.BONUS_NOT_AVAILABLE,
-                "Player does not have " + bonusType + " bonus"
-            );
+                    ErrorCode.BONUS_NOT_AVAILABLE, "Player does not have " + bonusType + " bonus");
         }
 
         return ValidationResult.success();
     }
 
     @Override
-    public ValidationResult validateCoordinatesInBounds(GameBoard gameBoard, Coordinates coordinates) {
+    public ValidationResult validateCoordinatesInBounds(
+            GameBoard gameBoard, Coordinates coordinates) {
         if (gameBoard == null) {
             return ValidationResult.failure(ErrorCode.GENERAL, "Game board is null");
         }
@@ -56,10 +55,15 @@ public class ActionValidationServiceImpl implements ActionValidationService {
             return ValidationResult.failure(ErrorCode.GENERAL, "Coordinates are null");
         }
 
-        if (coordinates.getX() < 0 || coordinates.getX() >= gameBoard.getCols() ||
-            coordinates.getY() < 0 || coordinates.getY() >= gameBoard.getRows()) {
-            log.debug("Coordinates {} are out of bounds for board {}x{}",
-                coordinates, gameBoard.getRows(), gameBoard.getCols());
+        if (coordinates.getX() < 0
+                || coordinates.getX() >= gameBoard.getCols()
+                || coordinates.getY() < 0
+                || coordinates.getY() >= gameBoard.getRows()) {
+            log.debug(
+                    "Coordinates {} are out of bounds for board {}x{}",
+                    coordinates,
+                    gameBoard.getRows(),
+                    gameBoard.getCols());
             return ValidationResult.failure(ErrorCode.GENERAL, "Coordinates out of bounds");
         }
 
@@ -91,10 +95,7 @@ public class ActionValidationServiceImpl implements ActionValidationService {
 
     @Override
     public ValidationResult validatePathExists(
-            GameBoard gameBoard,
-            Coordinates from,
-            Coordinates to,
-            PathValidator pathValidator) {
+            GameBoard gameBoard, Coordinates from, Coordinates to, PathValidator pathValidator) {
 
         if (pathValidator == null) {
             return ValidationResult.failure(ErrorCode.GENERAL, "Path validator is null");
@@ -102,10 +103,10 @@ public class ActionValidationServiceImpl implements ActionValidationService {
 
         if (!pathValidator.isPathValid(gameBoard, from, to)) {
             log.debug("No valid path from {} to {}", from, to);
-            return ValidationResult.failure(ErrorCode.INVALID_MOVE, "No valid path to target position");
+            return ValidationResult.failure(
+                    ErrorCode.INVALID_MOVE, "No valid path to target position");
         }
 
         return ValidationResult.success();
     }
 }
-

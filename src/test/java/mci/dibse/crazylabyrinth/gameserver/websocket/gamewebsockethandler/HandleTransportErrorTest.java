@@ -1,6 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.websocket.gamewebsockethandler;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
@@ -14,11 +18,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.socket.WebSocketSession;
 
-import java.io.IOException;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for GameWebSocketHandler.handleTransportError() method with various scenarios.
  */
@@ -26,35 +25,29 @@ import static org.mockito.Mockito.*;
 @DisplayName("GameWebSocketHandler - Handle Transport Error")
 class HandleTransportErrorTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private CommandHandlerService commandHandlerService;
+    @Mock private CommandHandlerService commandHandlerService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private ConnectionLifecycleService connectionLifecycleService;
+    @Mock private ConnectionLifecycleService connectionLifecycleService;
 
-    @Mock
-    private ObjectMapper objectMapper;
+    @Mock private ObjectMapper objectMapper;
 
-    @Mock
-    private WebSocketSession webSocketSession;
+    @Mock private WebSocketSession webSocketSession;
 
     private GameWebSocketHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new GameWebSocketHandler(
-                sessionManager,
-                commandHandlerService,
-                messageService,
-                connectionLifecycleService,
-                objectMapper
-        );
+        handler =
+                new GameWebSocketHandler(
+                        sessionManager,
+                        commandHandlerService,
+                        messageService,
+                        connectionLifecycleService,
+                        objectMapper);
     }
 
     @Test
@@ -143,4 +136,3 @@ class HandleTransportErrorTest {
         assertDoesNotThrow(() -> handler.handleTransportError(webSocketSession, exception));
     }
 }
-

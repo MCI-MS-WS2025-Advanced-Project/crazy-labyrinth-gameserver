@@ -1,5 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.integration.management.service.managementserverlifecycleservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import mci.dibse.crazylabyrinth.gameserver.integration.management.client.ManagementServerClient;
 import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerResponse;
 import mci.dibse.crazylabyrinth.gameserver.integration.management.service.ManagementServerLifecycleService;
@@ -12,10 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for ManagementServerLifecycleService.unregister() method with various scenarios.
  */
@@ -23,14 +23,11 @@ import static org.mockito.Mockito.*;
 @DisplayName("ManagementServerLifecycleService - Unregister")
 class UnregisterTest {
 
-    @Mock
-    private ManagementServerClient client;
+    @Mock private ManagementServerClient client;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
     private ManagementServerLifecycleService lifecycleService;
 
@@ -44,18 +41,18 @@ class UnregisterTest {
 
     @BeforeEach
     void setUp() {
-        lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                AUTO_REGISTER
-        );
+        lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        lobbyService,
+                        gameService,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        AUTO_REGISTER);
     }
 
     @Test
@@ -190,4 +187,3 @@ class UnregisterTest {
         verify(client, times(1)).unregisterServer("server-111");
     }
 }
-

@@ -20,7 +20,10 @@ public interface GameService {
      * @param totalBonusCount the total number of bonuses
      * @param gameDurationInSeconds optional game duration
      */
-    void startGame(BoardSize boardSize, int treasureCardCount, int totalBonusCount,
+    void startGame(
+            BoardSize boardSize,
+            int treasureCardCount,
+            int totalBonusCount,
             Integer gameDurationInSeconds);
 
     /**
@@ -31,8 +34,8 @@ public interface GameService {
      * @param direction the push direction
      * @param tileEntrances the entrances of the tile being pushed
      */
-    void pushTile(String playerId, int rowOrColIndex, Direction direction,
-            List<Direction> tileEntrances);
+    void pushTile(
+            String playerId, int rowOrColIndex, Direction direction, List<Direction> tileEntrances);
 
     /**
      * Handle a move pawn action.
@@ -66,8 +69,8 @@ public interface GameService {
      * @param direction the push direction
      * @param tileEntrances the entrances of the tile being pushed
      */
-    void usePushFixed(String playerId, int rowOrColIndex, Direction direction,
-            List<Direction> tileEntrances);
+    void usePushFixed(
+            String playerId, int rowOrColIndex, Direction direction, List<Direction> tileEntrances);
 
     /**
      * Handle use push twice bonus action.

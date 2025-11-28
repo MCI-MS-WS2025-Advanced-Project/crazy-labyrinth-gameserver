@@ -1,5 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.websocket.gamewebsockethandler;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;
@@ -7,16 +10,13 @@ import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.GameWebSocketHandler;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 /**
  * Tests for WebSocket connection closure in GameWebSocketHandler.
@@ -26,41 +26,36 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AfterConnectionClosedTest {
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
-    @Mock
-    private CommandHandlerService commandHandlerService;
+    @Mock private CommandHandlerService commandHandlerService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private ConnectionLifecycleService connectionLifecycleService;
+    @Mock private ConnectionLifecycleService connectionLifecycleService;
 
-    @Mock
-    private ObjectMapper objectMapper;
+    @Mock private ObjectMapper objectMapper;
 
-    @Mock
-    private WebSocketSession webSocketSession;
+    @Mock private WebSocketSession webSocketSession;
 
     private GameWebSocketHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new GameWebSocketHandler(
-                sessionManager,
-                commandHandlerService,
-                messageService,
-                connectionLifecycleService,
-                objectMapper
-        );
+        handler =
+                new GameWebSocketHandler(
+                        sessionManager,
+                        commandHandlerService,
+                        messageService,
+                        connectionLifecycleService,
+                        objectMapper);
     }
 
     // ==================== Normal Closure Tests ====================
 
     @Test
-    @DisplayName("Should remove session and notify lifecycle service when connection closes normally")
+    @DisplayName(
+            "Should remove session and notify lifecycle service when connection closes normally")
     void afterConnectionClosed_NormalClosure_ShouldCleanup() throws Exception {
         // Arrange
         String sessionId = "test-session-123";
@@ -150,17 +145,20 @@ class AfterConnectionClosedTest {
 
     @Test
     @DisplayName("Should handle exception from ConnectionLifecycleService")
-    void afterConnectionClosed_LifecycleServiceThrowsException_ShouldPropagateException() throws Exception {
+    void afterConnectionClosed_LifecycleServiceThrowsException_ShouldPropagateException()
+            throws Exception {
         // Arrange
         String sessionId = "test-session-exception";
         CloseStatus closeStatus = CloseStatus.NORMAL;
         when(webSocketSession.getId()).thenReturn(sessionId);
         doThrow(new RuntimeException("Disconnection handling failed"))
-                .when(connectionLifecycleService).handleDisconnection(sessionId);
+                .when(connectionLifecycleService)
+                .handleDisconnection(sessionId);
 
         // Act & Assert - exception should propagate
-        assertThrows(RuntimeException.class,
-            () -> handler.afterConnectionClosed(webSocketSession, closeStatus));
+        assertThrows(
+                RuntimeException.class,
+                () -> handler.afterConnectionClosed(webSocketSession, closeStatus));
 
         // Assert - lifecycle service was called
         verify(connectionLifecycleService).handleDisconnection(sessionId);
@@ -201,7 +199,8 @@ class AfterConnectionClosedTest {
 
     @Test
     @DisplayName("Should only interact with ConnectionLifecycleService during connection closure")
-    void afterConnectionClosed_NormalFlow_ShouldOnlyInteractWithExpectedServices() throws Exception {
+    void afterConnectionClosed_NormalFlow_ShouldOnlyInteractWithExpectedServices()
+            throws Exception {
         // Arrange
         String sessionId = "test-session-isolated";
         CloseStatus closeStatus = CloseStatus.NORMAL;
@@ -280,5 +279,3 @@ class AfterConnectionClosedTest {
         verify(connectionLifecycleService).handleDisconnection(sessionId);
     }
 }
-
-

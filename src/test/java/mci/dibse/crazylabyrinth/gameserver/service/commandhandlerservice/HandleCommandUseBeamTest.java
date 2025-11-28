@@ -1,13 +1,16 @@
 package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import mci.dibse.crazylabyrinth.gameserver.message.command.UseBeamCommand;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,36 +19,28 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for CommandHandlerService.handleCommand() method with UseBeamCommand scenarios.
  */
-
 @DisplayName("CommandHandlerService - Handle UseBeam Command")
 @ExtendWith(MockitoExtension.class)
 class HandleCommandUseBeamTest {
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
     private CommandHandlerService commandHandlerService;
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerServiceImpl(
-            lobbyService, gameService, messageService, sessionManager
-        );
+        commandHandlerService =
+                new CommandHandlerServiceImpl(
+                        lobbyService, gameService, messageService, sessionManager);
     }
 
     @Test
@@ -105,4 +100,3 @@ class HandleCommandUseBeamTest {
         verify(gameService, times(2)).useBeam(eq(playerId), any(Coordinates.class));
     }
 }
-

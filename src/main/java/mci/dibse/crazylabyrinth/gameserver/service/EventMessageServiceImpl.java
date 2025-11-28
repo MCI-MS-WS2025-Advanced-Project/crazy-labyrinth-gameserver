@@ -1,10 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mci.dibse.crazylabyrinth.gameserver.message.event.Event;
 import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import mci.dibse.crazylabyrinth.gameserver.message.event.Event;
 import org.springframework.stereotype.Service;
 
 /**
@@ -56,4 +56,3 @@ public class EventMessageServiceImpl implements EventMessageService {
         }
     }
 }
-

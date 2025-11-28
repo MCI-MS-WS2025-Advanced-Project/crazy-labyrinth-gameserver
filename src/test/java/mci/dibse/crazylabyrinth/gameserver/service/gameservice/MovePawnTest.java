@@ -1,18 +1,24 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.ArrayList;
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameOverEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.NextTreasureCardEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.PlayerGameStats;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
-import mci.dibse.crazylabyrinth.gameserver.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.service.*;
 import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,13 +27,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for GameService.movePawn() method with various scenarios.
  */
@@ -35,49 +34,40 @@ import static org.mockito.Mockito.*;
 @DisplayName("GameService - Move Pawn")
 class MovePawnTest {
 
-    @Mock
-    private EventMessageService eventMessageService;
+    @Mock private EventMessageService eventMessageService;
 
-    @Mock
-    private PathfindingService pathfindingService;
+    @Mock private PathfindingService pathfindingService;
 
-    @Mock
-    private UseCaseValidationService useCaseValidationService;
+    @Mock private UseCaseValidationService useCaseValidationService;
 
-    @Mock
-    private GameBoardManagementService gameBoardManagementService;
+    @Mock private GameBoardManagementService gameBoardManagementService;
 
-    @Mock
-    private PlayerStateManagementService playerStateManagementService;
+    @Mock private PlayerStateManagementService playerStateManagementService;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private TurnManagementService turnManagementService;
+    @Mock private TurnManagementService turnManagementService;
 
-    @Mock
-    private RankingService rankingService;
+    @Mock private RankingService rankingService;
 
-    @Mock
-    private GameTimerServiceImpl gameTimerService;
+    @Mock private GameTimerServiceImpl gameTimerService;
 
     private GameService gameService;
     private List<PlayerState> mockPlayerStates;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(
-                eventMessageService,
-                pathfindingService,
-                useCaseValidationService,
-                gameBoardManagementService,
-                playerStateManagementService,
-                lobbyService,
-                turnManagementService,
-                rankingService,
-                gameTimerService
-        );
+        gameService =
+                new GameServiceImpl(
+                        eventMessageService,
+                        pathfindingService,
+                        useCaseValidationService,
+                        gameBoardManagementService,
+                        playerStateManagementService,
+                        lobbyService,
+                        turnManagementService,
+                        rankingService,
+                        gameTimerService);
     }
 
     @Test
@@ -97,12 +87,17 @@ class MovePawnTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateMovePawn(
-                eq(playerId), eq(turnContext), eq(playerState), eq(targetCoordinates),
-                any(GameBoard.class), any(UseCaseValidationService.PathValidator.class)))
+                        eq(playerId),
+                        eq(turnContext),
+                        eq(playerState),
+                        eq(targetCoordinates),
+                        any(GameBoard.class),
+                        any(UseCaseValidationService.PathValidator.class)))
                 .thenReturn(ValidationResult.success());
         when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
                 .thenReturn(targetTile);
-        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile))
+                .thenReturn(null);
         when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
         when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
@@ -111,7 +106,7 @@ class MovePawnTest {
 
         // Assert
         verify(playerStateManagementService).moveTo(playerState, targetCoordinates);
-        assertTrue(turnContext.hasMoved());
+        assertTrue(turnContext.isHasMoved());
         verify(turnManagementService).startNextTurn(anyList(), any(Tile.class));
         verify(eventMessageService, atLeastOnce()).broadcastEvent(any(GameStateUpdateEvent.class));
     }
@@ -127,7 +122,8 @@ class MovePawnTest {
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -149,7 +145,8 @@ class MovePawnTest {
         gameService.movePawn(unknownPlayerId, targetCoordinates);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(unknownPlayerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -178,7 +175,8 @@ class MovePawnTest {
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -220,7 +218,8 @@ class MovePawnTest {
         // Assert
         verify(playerStateManagementService).collectTreasure(playerState, targetTile);
 
-        ArgumentCaptor<NextTreasureCardEvent> treasureEventCaptor = ArgumentCaptor.forClass(NextTreasureCardEvent.class);
+        ArgumentCaptor<NextTreasureCardEvent> treasureEventCaptor =
+                ArgumentCaptor.forClass(NextTreasureCardEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), treasureEventCaptor.capture());
 
         NextTreasureCardEvent treasureEvent = treasureEventCaptor.getValue();
@@ -246,8 +245,10 @@ class MovePawnTest {
                 .thenReturn(ValidationResult.success());
         when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
                 .thenReturn(targetTile);
-        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
-        when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(BonusType.BEAM);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile))
+                .thenReturn(null);
+        when(playerStateManagementService.collectBonus(playerState, targetTile))
+                .thenReturn(BonusType.BEAM);
         when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
         // Act
@@ -277,7 +278,8 @@ class MovePawnTest {
                 .thenReturn(ValidationResult.success());
         when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
                 .thenReturn(targetTile);
-        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile))
+                .thenReturn(null);
         when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
         when(playerStateManagementService.hasWon(playerState)).thenReturn(true);
         when(rankingService.calculateRankings(anyList(), eq(playerId))).thenReturn(mockRankings);
@@ -292,10 +294,11 @@ class MovePawnTest {
         ArgumentCaptor<GameOverEvent> gameOverCaptor = ArgumentCaptor.forClass(GameOverEvent.class);
         verify(eventMessageService, atLeastOnce()).broadcastEvent(gameOverCaptor.capture());
 
-        GameOverEvent gameOverEvent = gameOverCaptor.getAllValues().stream()
-                .filter(event -> event instanceof GameOverEvent)
-                .findFirst()
-                .orElse(null);
+        GameOverEvent gameOverEvent =
+                gameOverCaptor.getAllValues().stream()
+                        .filter(event -> event instanceof GameOverEvent)
+                        .findFirst()
+                        .orElse(null);
 
         assertNotNull(gameOverEvent);
         assertEquals(playerId, gameOverEvent.getWinnerId());
@@ -325,7 +328,8 @@ class MovePawnTest {
                 .thenReturn(ValidationResult.success());
         when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
                 .thenReturn(targetTile);
-        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile))
+                .thenReturn(null);
         when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
         when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
@@ -340,7 +344,7 @@ class MovePawnTest {
     }
 
     @Test
-    @DisplayName("Should set hasMoved flag after move")
+    @DisplayName("Should set.isHasMoved flag after move")
     void movePawn_AfterMove_ShouldSetHasMovedFlag() {
         // Arrange
         startGameWithPlayers(2);
@@ -358,7 +362,8 @@ class MovePawnTest {
                 .thenReturn(ValidationResult.success());
         when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
                 .thenReturn(targetTile);
-        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile))
+                .thenReturn(null);
         when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
         when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
@@ -366,7 +371,7 @@ class MovePawnTest {
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        assertTrue(turnContext.hasMoved());
+        assertTrue(turnContext.isHasMoved());
     }
 
     @Test
@@ -388,7 +393,8 @@ class MovePawnTest {
                 .thenReturn(ValidationResult.success());
         when(gameBoardManagementService.getTileAt(any(GameBoard.class), eq(targetCoordinates)))
                 .thenReturn(targetTile);
-        when(playerStateManagementService.collectTreasure(playerState, targetTile)).thenReturn(null);
+        when(playerStateManagementService.collectTreasure(playerState, targetTile))
+                .thenReturn(null);
         when(playerStateManagementService.collectBonus(playerState, targetTile)).thenReturn(null);
         when(playerStateManagementService.hasWon(playerState)).thenReturn(false);
 
@@ -396,7 +402,8 @@ class MovePawnTest {
         gameService.movePawn(playerId, targetCoordinates);
 
         // Assert
-        verify(eventMessageService, never()).sendEventToPlayer(eq(playerId), any(NextTreasureCardEvent.class));
+        verify(eventMessageService, never())
+                .sendEventToPlayer(eq(playerId), any(NextTreasureCardEvent.class));
     }
 
     // Helper methods
@@ -440,4 +447,3 @@ class MovePawnTest {
         return rankings;
     }
 }
-

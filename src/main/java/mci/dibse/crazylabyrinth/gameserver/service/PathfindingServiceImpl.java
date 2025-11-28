@@ -85,8 +85,8 @@ public class PathfindingServiceImpl implements PathfindingService {
      *
      * @return list of coordinates representing the path, or null if no path exists
      */
-    private List<Coordinates> aStar(Tile[][] tiles, Coordinates start, Coordinates target,
-            int rows, int cols) {
+    private List<Coordinates> aStar(
+            Tile[][] tiles, Coordinates start, Coordinates target, int rows, int cols) {
         // Priority queue ordered by fScore (gScore + heuristic)
         PriorityQueue<Node> openSet = new PriorityQueue<>(Comparator.comparingInt(n -> n.fScore));
         Map<Coordinates, Coordinates> cameFrom = new HashMap<>();
@@ -139,8 +139,8 @@ public class PathfindingServiceImpl implements PathfindingService {
     /**
      * Reconstructs the path from the cameFrom map.
      */
-    private List<Coordinates> reconstructPath(Map<Coordinates, Coordinates> cameFrom,
-            Coordinates target) {
+    private List<Coordinates> reconstructPath(
+            Map<Coordinates, Coordinates> cameFrom, Coordinates target) {
         List<Coordinates> path = new ArrayList<>();
         Coordinates current = target;
 
@@ -157,8 +157,8 @@ public class PathfindingServiceImpl implements PathfindingService {
      * Gets all valid neighboring coordinates that can be reached from the current position.
      * Considers tile entrances to determine if movement is possible.
      */
-    private List<Coordinates> getValidNeighbors(Tile[][] tiles, Coordinates current, int rows,
-            int cols) {
+    private List<Coordinates> getValidNeighbors(
+            Tile[][] tiles, Coordinates current, int rows, int cols) {
         List<Coordinates> neighbors = new ArrayList<>();
         int x = current.getX();
         int y = current.getY();
@@ -174,7 +174,8 @@ public class PathfindingServiceImpl implements PathfindingService {
         if (currentEntrances.contains(Direction.UP) && y > 0) {
             Coordinates neighbor = new Coordinates(x, y - 1);
             Tile neighborTile = tiles[y - 1][x];
-            if (neighborTile != null && neighborTile.getEntrances() != null
+            if (neighborTile != null
+                    && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.DOWN)) {
                 neighbors.add(neighbor);
             }
@@ -183,7 +184,8 @@ public class PathfindingServiceImpl implements PathfindingService {
         if (currentEntrances.contains(Direction.DOWN) && y < rows - 1) {
             Coordinates neighbor = new Coordinates(x, y + 1);
             Tile neighborTile = tiles[y + 1][x];
-            if (neighborTile != null && neighborTile.getEntrances() != null
+            if (neighborTile != null
+                    && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.UP)) {
                 neighbors.add(neighbor);
             }
@@ -192,7 +194,8 @@ public class PathfindingServiceImpl implements PathfindingService {
         if (currentEntrances.contains(Direction.LEFT) && x > 0) {
             Coordinates neighbor = new Coordinates(x - 1, y);
             Tile neighborTile = tiles[y][x - 1];
-            if (neighborTile != null && neighborTile.getEntrances() != null
+            if (neighborTile != null
+                    && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.RIGHT)) {
                 neighbors.add(neighbor);
             }
@@ -201,7 +204,8 @@ public class PathfindingServiceImpl implements PathfindingService {
         if (currentEntrances.contains(Direction.RIGHT) && x < cols - 1) {
             Coordinates neighbor = new Coordinates(x + 1, y);
             Tile neighborTile = tiles[y][x + 1];
-            if (neighborTile != null && neighborTile.getEntrances() != null
+            if (neighborTile != null
+                    && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.LEFT)) {
                 neighbors.add(neighbor);
             }
@@ -214,7 +218,9 @@ public class PathfindingServiceImpl implements PathfindingService {
      * Checks if coordinates are within board bounds.
      */
     private boolean isOutOfBounds(Coordinates coordinates, int rows, int cols) {
-        return coordinates.getX() < 0 || coordinates.getX() >= cols || coordinates.getY() < 0
+        return coordinates.getX() < 0
+                || coordinates.getX() >= cols
+                || coordinates.getY() < 0
                 || coordinates.getY() >= rows;
     }
 
@@ -229,4 +235,3 @@ public class PathfindingServiceImpl implements PathfindingService {
         return Math.abs(a.getX() - b.getX()) + Math.abs(a.getY() - b.getY());
     }
 }
-

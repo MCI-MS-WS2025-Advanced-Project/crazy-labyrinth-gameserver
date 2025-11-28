@@ -1,8 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.validation;
 
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
-import java.util.List;
 
 /**
  * Service for use-case specific validations that combine multiple validation rules.
@@ -14,69 +14,61 @@ public interface UseCaseValidationService {
      * Validate all requirements for pushing a tile.
      */
     ValidationResult validatePushTile(
-        String playerId,
-        TurnContext turnContext,
-        PushActionInfo lastPush,
-        GameBoard gameBoard,
-        int rowOrColIndex,
-        Direction direction,
-        List<Direction> tileEntrances
-    );
+            String playerId,
+            TurnContext turnContext,
+            PushActionInfo lastPush,
+            GameBoard gameBoard,
+            int rowOrColIndex,
+            Direction direction,
+            List<Direction> tileEntrances);
 
     /**
      * Validate all requirements for moving a pawn.
      */
     ValidationResult validateMovePawn(
-        String playerId,
-        TurnContext turnContext,
-        PlayerState playerState,
-        Coordinates targetCoordinates,
-        GameBoard gameBoard,
-        PathValidator pathValidator
-    );
+            String playerId,
+            TurnContext turnContext,
+            PlayerState playerState,
+            Coordinates targetCoordinates,
+            GameBoard gameBoard,
+            PathValidator pathValidator);
 
     /**
      * Validate all requirements for using the BEAM bonus.
      */
     ValidationResult validateUseBeam(
-        String playerId,
-        TurnContext turnContext,
-        PlayerState playerState,
-        Coordinates targetCoordinates,
-        GameBoard gameBoard
-    );
+            String playerId,
+            TurnContext turnContext,
+            PlayerState playerState,
+            Coordinates targetCoordinates,
+            GameBoard gameBoard);
 
     /**
      * Validate all requirements for using the SWAP bonus.
      */
     ValidationResult validateUseSwap(
-        String playerId,
-        TurnContext turnContext,
-        PlayerState playerState,
-        PlayerState targetPlayer
-    );
+            String playerId,
+            TurnContext turnContext,
+            PlayerState playerState,
+            PlayerState targetPlayer);
 
     /**
      * Validate all requirements for using the PUSH_FIXED bonus.
      */
     ValidationResult validateUsePushFixed(
-        String playerId,
-        TurnContext turnContext,
-        PlayerState playerState,
-        GameBoard gameBoard,
-        int rowOrColIndex,
-        Direction direction,
-        List<Direction> tileEntrances
-    );
+            String playerId,
+            TurnContext turnContext,
+            PlayerState playerState,
+            GameBoard gameBoard,
+            int rowOrColIndex,
+            Direction direction,
+            List<Direction> tileEntrances);
 
     /**
      * Validate all requirements for using the PUSH_TWICE bonus.
      */
     ValidationResult validateUsePushTwice(
-        String playerId,
-        TurnContext turnContext,
-        PlayerState playerState
-    );
+            String playerId, TurnContext turnContext, PlayerState playerState);
 
     /**
      * Functional interface for path validation logic.
@@ -86,4 +78,3 @@ public interface UseCaseValidationService {
         boolean isPathValid(GameBoard gameBoard, Coordinates from, Coordinates to);
     }
 }
-

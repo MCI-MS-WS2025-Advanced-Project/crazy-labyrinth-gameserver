@@ -1,15 +1,21 @@
 package mci.dibse.crazylabyrinth.gameserver.service.gameservice;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.ArrayList;
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.service.*;
 import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,13 +24,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 /**
  * Tests for GameService.useBeam() method with various scenarios.
  */
@@ -32,49 +31,40 @@ import static org.mockito.Mockito.*;
 @DisplayName("GameService - Use Beam Bonus")
 class UseBeamTest {
 
-    @Mock
-    private EventMessageService eventMessageService;
+    @Mock private EventMessageService eventMessageService;
 
-    @Mock
-    private PathfindingService pathfindingService;
+    @Mock private PathfindingService pathfindingService;
 
-    @Mock
-    private UseCaseValidationService useCaseValidationService;
+    @Mock private UseCaseValidationService useCaseValidationService;
 
-    @Mock
-    private GameBoardManagementService gameBoardManagementService;
+    @Mock private GameBoardManagementService gameBoardManagementService;
 
-    @Mock
-    private PlayerStateManagementService playerStateManagementService;
+    @Mock private PlayerStateManagementService playerStateManagementService;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private TurnManagementService turnManagementService;
+    @Mock private TurnManagementService turnManagementService;
 
-    @Mock
-    private RankingService rankingService;
+    @Mock private RankingService rankingService;
 
-    @Mock
-    private GameTimerServiceImpl gameTimerService;
+    @Mock private GameTimerServiceImpl gameTimerService;
 
     private GameService gameService;
     private List<PlayerState> mockPlayerStates;
 
     @BeforeEach
     void setUp() {
-        gameService = new GameServiceImpl(
-                eventMessageService,
-                pathfindingService,
-                useCaseValidationService,
-                gameBoardManagementService,
-                playerStateManagementService,
-                lobbyService,
-                turnManagementService,
-                rankingService,
-                gameTimerService
-        );
+        gameService =
+                new GameServiceImpl(
+                        eventMessageService,
+                        pathfindingService,
+                        useCaseValidationService,
+                        gameBoardManagementService,
+                        playerStateManagementService,
+                        lobbyService,
+                        turnManagementService,
+                        rankingService,
+                        gameTimerService);
     }
 
     @Test
@@ -91,7 +81,11 @@ class UseBeamTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUseBeam(
-                eq(playerId), eq(turnContext), eq(playerState), eq(targetCoordinates), any(GameBoard.class)))
+                        eq(playerId),
+                        eq(turnContext),
+                        eq(playerState),
+                        eq(targetCoordinates),
+                        any(GameBoard.class)))
                 .thenReturn(ValidationResult.success());
 
         // Act
@@ -100,8 +94,8 @@ class UseBeamTest {
         // Assert
         verify(playerStateManagementService).moveTo(playerState, targetCoordinates);
         verify(playerStateManagementService).useBonus(playerState, BonusType.BEAM);
-        assertTrue(turnContext.hasUsedBonus());
-        assertTrue(turnContext.hasPushed()); // Bonuses replace push action
+        assertTrue(turnContext.isHasUsedBonus());
+        assertTrue(turnContext.isHasPushed()); // Bonuses replace push action
         assertEquals(TurnState.WAITING_FOR_MOVE, turnContext.getTurnState());
         verify(eventMessageService).broadcastEvent(any(GameStateUpdateEvent.class));
     }
@@ -117,7 +111,8 @@ class UseBeamTest {
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -140,7 +135,8 @@ class UseBeamTest {
         gameService.useBeam(unknownPlayerId, targetCoordinates);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(unknownPlayerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -163,13 +159,16 @@ class UseBeamTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Beam bonus not available"));
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.BONUS_NOT_AVAILABLE, "Beam bonus not available"));
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -193,7 +192,9 @@ class UseBeamTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.BONUS_NOT_AVAILABLE, "Player does not have BEAM bonus"));
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.BONUS_NOT_AVAILABLE, "Player does not have BEAM bonus"));
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
@@ -246,8 +247,8 @@ class UseBeamTest {
 
         // Assert
         assertEquals(TurnState.WAITING_FOR_MOVE, turnContext.getTurnState());
-        assertTrue(turnContext.hasPushed());
-        assertTrue(turnContext.hasUsedBonus());
+        assertTrue(turnContext.isHasPushed());
+        assertTrue(turnContext.isHasUsedBonus());
     }
 
     @Test
@@ -269,7 +270,8 @@ class UseBeamTest {
         gameService.useBeam(playerId, targetCoordinates);
 
         // Assert
-        ArgumentCaptor<ActionErrorEvent> errorCaptor = ArgumentCaptor.forClass(ActionErrorEvent.class);
+        ArgumentCaptor<ActionErrorEvent> errorCaptor =
+                ArgumentCaptor.forClass(ActionErrorEvent.class);
         verify(eventMessageService).sendEventToPlayer(eq(playerId), errorCaptor.capture());
 
         ActionErrorEvent error = errorCaptor.getValue();
@@ -314,7 +316,9 @@ class UseBeamTest {
 
         when(turnManagementService.getCurrentTurnContext()).thenReturn(turnContext);
         when(useCaseValidationService.validateUseBeam(any(), any(), any(), any(), any()))
-                .thenReturn(ValidationResult.failure(ErrorCode.GENERAL, "Bonus already used this turn"));
+                .thenReturn(
+                        ValidationResult.failure(
+                                ErrorCode.GENERAL, "Bonus already used this turn"));
 
         // Act
         gameService.useBeam(playerId, targetCoordinates);
@@ -355,4 +359,3 @@ class UseBeamTest {
         return states;
     }
 }
-

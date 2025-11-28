@@ -28,7 +28,8 @@ class FindPathTest extends PathfindingServiceTestBase {
         Tile[][] tiles = new Tile[1][3];
 
         for (int i = 0; i < 3; i++) {
-            tiles[0][i] = new Tile(Arrays.asList(Direction.LEFT, Direction.RIGHT), null, null, false);
+            tiles[0][i] =
+                    new Tile(Arrays.asList(Direction.LEFT, Direction.RIGHT), null, null, false);
         }
 
         board.setTiles(tiles);
@@ -199,7 +200,8 @@ class FindPathTest extends PathfindingServiceTestBase {
         }
 
         long avgTimeMs = (totalTime / iterations) / 1_000_000;
-        System.out.println("Average pathfinding time over " + iterations + " iterations: " + avgTimeMs + "ms");
+        System.out.println(
+                "Average pathfinding time over " + iterations + " iterations: " + avgTimeMs + "ms");
 
         // Average should be very fast
         assertTrue(avgTimeMs < 5, "Average pathfinding took " + avgTimeMs + "ms, expected < 5ms");
@@ -270,7 +272,9 @@ class FindPathTest extends PathfindingServiceTestBase {
         }
 
         // Even complex mazes should be solved quickly with A*
-        assertTrue(durationMs < 500, "Complex maze pathfinding took " + durationMs + "ms, expected < 500ms");
+        assertTrue(
+                durationMs < 500,
+                "Complex maze pathfinding took " + durationMs + "ms, expected < 500ms");
     }
 
     @Test
@@ -307,4 +311,3 @@ class FindPathTest extends PathfindingServiceTestBase {
         assertTrue(avgMs < 100, "Average pathfinding took " + avgMs + "ms, expected < 100ms");
     }
 }
-

@@ -1,12 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
-import java.util.List;
 
 /**
  * Service responsible for managing all game board operations including initialization,
@@ -53,9 +53,13 @@ public interface GameBoardManagementService {
      * @param playerStateManagementService the service to delegate player position updates
      * @return the new spare tile that was pushed out
      */
-    Tile pushTile(GameBoard board, int rowOrColIndex, Direction direction,
-                  List<Direction> tileEntrances, List<PlayerState> playerStates,
-                  PlayerStateManagementService playerStateManagementService);
+    Tile pushTile(
+            GameBoard board,
+            int rowOrColIndex,
+            Direction direction,
+            List<Direction> tileEntrances,
+            List<PlayerState> playerStates,
+            PlayerStateManagementService playerStateManagementService);
 
     /**
      * Collect all treasures from the game board tiles.
@@ -83,7 +87,8 @@ public interface GameBoardManagementService {
      * @param boardCols number of columns in the board
      * @return true if the push target is valid
      */
-    boolean isValidPushLocation(int rowOrColIndex, Direction direction, int boardRows, int boardCols);
+    boolean isValidPushLocation(
+            int rowOrColIndex, Direction direction, int boardRows, int boardCols);
 
     /**
      * Check if a position has a fixed tile (cannot be pushed).
@@ -94,4 +99,3 @@ public interface GameBoardManagementService {
      */
     boolean isFixedTilePosition(int row, int col);
 }
-

@@ -33,10 +33,16 @@ public abstract class PathfindingServiceTestBase {
         // Create tiles with all directions open
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
-                tiles[i][j] = new Tile(
-                    Arrays.asList(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
-                    null, null, false
-                );
+                tiles[i][j] =
+                        new Tile(
+                                Arrays.asList(
+                                        Direction.UP,
+                                        Direction.DOWN,
+                                        Direction.LEFT,
+                                        Direction.RIGHT),
+                                null,
+                                null,
+                                false);
             }
         }
 
@@ -60,22 +66,32 @@ public abstract class PathfindingServiceTestBase {
                 if ((i + j) % 3 == 0) {
                     // Limited openings (2 directions)
                     if (i % 2 == 0) {
-                        tiles[i][j] = new Tile(
-                            Arrays.asList(Direction.RIGHT, Direction.DOWN),
-                            null, null, false
-                        );
+                        tiles[i][j] =
+                                new Tile(
+                                        Arrays.asList(Direction.RIGHT, Direction.DOWN),
+                                        null,
+                                        null,
+                                        false);
                     } else {
-                        tiles[i][j] = new Tile(
-                            Arrays.asList(Direction.LEFT, Direction.UP),
-                            null, null, false
-                        );
+                        tiles[i][j] =
+                                new Tile(
+                                        Arrays.asList(Direction.LEFT, Direction.UP),
+                                        null,
+                                        null,
+                                        false);
                     }
                 } else {
                     // Full openings
-                    tiles[i][j] = new Tile(
-                        Arrays.asList(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT),
-                        null, null, false
-                    );
+                    tiles[i][j] =
+                            new Tile(
+                                    Arrays.asList(
+                                            Direction.UP,
+                                            Direction.DOWN,
+                                            Direction.LEFT,
+                                            Direction.RIGHT),
+                                    null,
+                                    null,
+                                    false);
                 }
             }
         }
@@ -84,4 +100,3 @@ public abstract class PathfindingServiceTestBase {
         return board;
     }
 }
-

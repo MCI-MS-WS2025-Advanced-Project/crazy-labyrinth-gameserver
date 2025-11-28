@@ -2,12 +2,12 @@ package mci.dibse.crazylabyrinth.gameserver.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
 import mci.dibse.crazylabyrinth.gameserver.model.RankingEntry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 /**
  * Implementation of RankingService for calculating player rankings and scores.
@@ -56,4 +56,3 @@ public class RankingServiceImpl implements RankingService {
         return rankings;
     }
 }
-

@@ -35,19 +35,11 @@ public interface GameRuleValidationService {
      * Validate if a push would reverse the last push.
      */
     ValidationResult validateNotReversePush(
-        PushActionInfo lastPush,
-        int rowOrColIndex,
-        Direction direction
-    );
+            PushActionInfo lastPush, int rowOrColIndex, Direction direction);
 
     /**
      * Validate if a push target (row/col and direction) is valid.
      */
     ValidationResult validatePushTarget(
-        GameBoard gameBoard,
-        int rowOrColIndex,
-        Direction direction,
-        boolean allowFixed
-    );
+            GameBoard gameBoard, int rowOrColIndex, Direction direction, boolean allowFixed);
 }
-

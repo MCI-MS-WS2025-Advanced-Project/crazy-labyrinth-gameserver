@@ -58,7 +58,8 @@ public class ManagementServerLifecycleService {
             @Value("${game.server.websocket.port:9000}") int serverPort,
             @Value("${game.server.websocket.allowed-origins:/game}") String websocketEndpoint,
             @Value("${game.lobby.max-players:4}") int maxPlayers,
-            @Value("${management.server.heartbeat.interval.seconds:30}") long heartbeatIntervalSeconds,
+            @Value("${management.server.heartbeat.interval.seconds:30}")
+                    long heartbeatIntervalSeconds,
             @Value("${management.server.auto-register:false}") boolean autoRegister) {
         this.client = client;
         this.lobbyService = lobbyService;
@@ -114,7 +115,8 @@ public class ManagementServerLifecycleService {
 
         if (response != null && response.getId() != null) {
             registeredServerId = response.getId();
-            log.info("Successfully registered with management server. Server ID: {}",
+            log.info(
+                    "Successfully registered with management server. Server ID: {}",
                     registeredServerId);
             startHeartbeat();
         } else {
@@ -147,11 +149,13 @@ public class ManagementServerLifecycleService {
             return;
         }
 
-        scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread thread = new Thread(r, "management-server-heartbeat");
-            thread.setDaemon(true);
-            return thread;
-        });
+        scheduler =
+                Executors.newSingleThreadScheduledExecutor(
+                        r -> {
+                            Thread thread = new Thread(r, "management-server-heartbeat");
+                            thread.setDaemon(true);
+                            return thread;
+                        });
 
         sendHeartbeat();
 
@@ -248,9 +252,8 @@ public class ManagementServerLifecycleService {
             return null;
         }
 
-        String endpoint = websocketEndpoint.startsWith("/")
-            ? websocketEndpoint
-            : "/" + websocketEndpoint;
+        String endpoint =
+                websocketEndpoint.startsWith("/") ? websocketEndpoint : "/" + websocketEndpoint;
 
         String autoDetectedUri = String.format("ws://%s:%d%s", ipAddress, serverPort, endpoint);
         log.info("Auto-detected server URI: {}", autoDetectedUri);
@@ -304,8 +307,10 @@ public class ManagementServerLifecycleService {
 
             if (bestAddress != null) {
                 String ip = bestAddress.getHostAddress();
-                log.info("Detected server IP address: {} ({})", ip,
-                    bestAddress.isSiteLocalAddress() ? "private" : "public");
+                log.info(
+                        "Detected server IP address: {} ({})",
+                        ip,
+                        bestAddress.isSiteLocalAddress() ? "private" : "public");
                 return ip;
             }
 
@@ -339,4 +344,3 @@ public class ManagementServerLifecycleService {
         return registeredServerId;
     }
 }
-

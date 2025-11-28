@@ -2,48 +2,43 @@ package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 
 import static org.mockito.Mockito.*;
 
-import org.junit.jupiter.api.DisplayName;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.Mock;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
-import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
-import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
-import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
+import mci.dibse.crazylabyrinth.gameserver.message.command.UseSwapCommand;
+import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
-import mci.dibse.crazylabyrinth.gameserver.message.command.UseSwapCommand;
+import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
+import mci.dibse.crazylabyrinth.gameserver.service.GameService;
+import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
+import mci.dibse.crazylabyrinth.gameserver.websocket.SessionManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Tests for CommandHandlerService.handleCommand() method with UseSwapCommand scenarios.
  */
-
 @DisplayName("CommandHandlerService - Handle UseSwap Command")
 @ExtendWith(MockitoExtension.class)
 class HandleCommandUseSwapTest {
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private LobbyService lobbyService;
 
-    @Mock
-    private GameService gameService;
+    @Mock private GameService gameService;
 
-    @Mock
-    private EventMessageService messageService;
+    @Mock private EventMessageService messageService;
 
-    @Mock
-    private SessionManager sessionManager;
+    @Mock private SessionManager sessionManager;
 
     private CommandHandlerService commandHandlerService;
 
     @BeforeEach
     void setUp() {
-        commandHandlerService = new CommandHandlerServiceImpl(
-                lobbyService, gameService, messageService, sessionManager
-        );
+        commandHandlerService =
+                new CommandHandlerServiceImpl(
+                        lobbyService, gameService, messageService, sessionManager);
     }
 
     @Test

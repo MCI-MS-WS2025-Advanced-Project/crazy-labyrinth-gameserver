@@ -30,4 +30,3 @@ public interface EventMessageService {
      */
     void broadcastEvent(Event event);
 }
-

@@ -1,8 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.service;
 
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameOverEvent;
 import mci.dibse.crazylabyrinth.gameserver.message.event.GameStartedEvent;
@@ -18,12 +16,14 @@ import mci.dibse.crazylabyrinth.gameserver.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.model.TurnContext;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -71,10 +71,17 @@ public class GameServiceImpl implements GameService {
     private boolean gameInProgress = false;
 
     @Override
-    public void startGame(BoardSize boardSize, int treasureCardCount, int totalBonusCount,
+    public void startGame(
+            BoardSize boardSize,
+            int treasureCardCount,
+            int totalBonusCount,
             Integer gameDurationInSeconds) {
-        log.info("Starting game with board size {}x{}, {} treasures, {} bonuses",
-                boardSize.getRows(), boardSize.getCols(), treasureCardCount, totalBonusCount);
+        log.info(
+                "Starting game with board size {}x{}, {} treasures, {} bonuses",
+                boardSize.getRows(),
+                boardSize.getCols(),
+                treasureCardCount,
+                totalBonusCount);
 
         if (gameInProgress) {
             log.warn("Game already in progress");
@@ -86,21 +93,19 @@ public class GameServiceImpl implements GameService {
             log.info("Game timer started with {} seconds", gameDurationInSeconds);
         }
 
-        gameBoard = gameBoardManagementService.initializeBoard(
-            boardSize.getRows(),
-            boardSize.getCols(),
-            treasureCardCount,
-            totalBonusCount
-        );
+        gameBoard =
+                gameBoardManagementService.initializeBoard(
+                        boardSize.getRows(),
+                        boardSize.getCols(),
+                        treasureCardCount,
+                        totalBonusCount);
 
         List<Treasure> allTreasures = gameBoardManagementService.getAllTreasures(gameBoard);
         List<PlayerInfo> lobbyPlayers = lobbyService.getAllPlayers();
 
-        playerStates = playerStateManagementService.initializePlayerStates(
-            lobbyPlayers,
-            allTreasures,
-            boardSize
-        );
+        playerStates =
+                playerStateManagementService.initializePlayerStates(
+                        lobbyPlayers, allTreasures, boardSize);
 
         gameInProgress = true;
 
@@ -111,45 +116,60 @@ public class GameServiceImpl implements GameService {
             String firstPlayerId = playerStates.getFirst().getId();
             turnManagementService.initializeTurn(firstPlayerId, gameDurationInSeconds);
 
-            PlayerTurnEvent turnEvent = new PlayerTurnEvent(
-                turnManagementService.getCurrentPlayerId(),
-                gameBoard.getSpareTile(),
-                gameDurationInSeconds
-            );
+            PlayerTurnEvent turnEvent =
+                    new PlayerTurnEvent(
+                            turnManagementService.getCurrentPlayerId(),
+                            gameBoard.getSpareTile(),
+                            gameDurationInSeconds);
             messageService.broadcastEvent(turnEvent);
 
-            log.info("First turn started for player: {}", turnManagementService.getCurrentPlayerId());
+            log.info(
+                    "First turn started for player: {}",
+                    turnManagementService.getCurrentPlayerId());
         }
 
         log.info("Game started successfully");
     }
 
     @Override
-    public void pushTile(String playerId, int rowOrColIndex, Direction direction,
+    public void pushTile(
+            String playerId,
+            int rowOrColIndex,
+            Direction direction,
             List<Direction> tileEntrances) {
-        log.debug("Player {} pushing tile at {} in direction {}", playerId, rowOrColIndex,
-                direction);
+        log.debug(
+                "Player {} pushing tile at {} in direction {}", playerId, rowOrColIndex, direction);
 
         if (sendErrorOnGameNotInProgress(playerId)) {
             return;
         }
 
         TurnContext currentTurnContext = turnManagementService.getCurrentTurnContext();
-        ValidationResult validation = useCaseValidationService.validatePushTile(
-            playerId, currentTurnContext, gameBoard.getLastPush(), gameBoard,
-            rowOrColIndex, direction, tileEntrances);
+        ValidationResult validation =
+                useCaseValidationService.validatePushTile(
+                        playerId,
+                        currentTurnContext,
+                        gameBoard.getLastPush(),
+                        gameBoard,
+                        rowOrColIndex,
+                        direction,
+                        tileEntrances);
 
         if (sendErrorOnValidationFail(playerId, validation)) {
             return;
         }
 
-        gameBoardManagementService.pushTile(gameBoard, rowOrColIndex, direction, tileEntrances,
-                                            playerStates, playerStateManagementService);
+        gameBoardManagementService.pushTile(
+                gameBoard,
+                rowOrColIndex,
+                direction,
+                tileEntrances,
+                playerStates,
+                playerStateManagementService);
 
         currentTurnContext.setHasPushed(true);
         currentTurnContext.incrementPushCount();
         currentTurnContext.setTurnState(TurnState.WAITING_FOR_MOVE);
-
 
         log.info("Player {} pushed tile at {} in direction {}", playerId, rowOrColIndex, direction);
 
@@ -170,9 +190,14 @@ public class GameServiceImpl implements GameService {
         }
 
         TurnContext currentTurnContext = turnManagementService.getCurrentTurnContext();
-        ValidationResult validation = useCaseValidationService.validateMovePawn(
-            playerId, currentTurnContext, playerState, targetCoordinates,
-            gameBoard, pathfindingService::isPathValid);
+        ValidationResult validation =
+                useCaseValidationService.validateMovePawn(
+                        playerId,
+                        currentTurnContext,
+                        playerState,
+                        targetCoordinates,
+                        gameBoard,
+                        pathfindingService::isPathValid);
 
         if (sendErrorOnValidationFail(playerId, validation)) {
             return;
@@ -182,19 +207,26 @@ public class GameServiceImpl implements GameService {
         currentTurnContext.setHasMoved(true);
 
         Tile targetTile = gameBoardManagementService.getTileAt(gameBoard, targetCoordinates);
-        Treasure nextTreasure = playerStateManagementService.collectTreasure(playerState, targetTile);
+        Treasure nextTreasure =
+                playerStateManagementService.collectTreasure(playerState, targetTile);
         if (nextTreasure != null) {
             log.info("Player {} collected treasure at {}", playerId, targetCoordinates);
             NextTreasureCardEvent nextTreasureEvent = new NextTreasureCardEvent(nextTreasure);
             messageService.sendEventToPlayer(playerId, nextTreasureEvent);
             log.info("Sent next treasure card to player {}: {}", playerId, nextTreasure);
-        } else if (playerState.getCurrentTreasure() == null && playerState.getRemainingTreasureCount() == 0) {
+        } else if (playerState.getCurrentTreasure() == null
+                && playerState.getRemainingTreasureCount() == 0) {
             log.info("Player {} collected their last treasure at {}", playerId, targetCoordinates);
         }
 
-        BonusType bonusCollected = playerStateManagementService.collectBonus(playerState, targetTile);
+        BonusType bonusCollected =
+                playerStateManagementService.collectBonus(playerState, targetTile);
         if (bonusCollected != null) {
-            log.info("Player {} collected bonus {} at {}", playerId, bonusCollected, targetCoordinates);
+            log.info(
+                    "Player {} collected bonus {} at {}",
+                    playerId,
+                    bonusCollected,
+                    targetCoordinates);
         }
 
         log.info("Player {} moved to {}", playerId, targetCoordinates);
@@ -225,8 +257,9 @@ public class GameServiceImpl implements GameService {
         }
 
         TurnContext currentTurnContext = turnManagementService.getCurrentTurnContext();
-        ValidationResult validation = useCaseValidationService.validateUseBeam(
-            playerId, currentTurnContext, playerState, targetCoordinates, gameBoard);
+        ValidationResult validation =
+                useCaseValidationService.validateUseBeam(
+                        playerId, currentTurnContext, playerState, targetCoordinates, gameBoard);
 
         if (sendErrorOnValidationFail(playerId, validation)) {
             return;
@@ -259,8 +292,9 @@ public class GameServiceImpl implements GameService {
         }
 
         TurnContext currentTurnContext = turnManagementService.getCurrentTurnContext();
-        ValidationResult validation = useCaseValidationService.validateUseSwap(
-            playerId, currentTurnContext, playerState, targetPlayer);
+        ValidationResult validation =
+                useCaseValidationService.validateUseSwap(
+                        playerId, currentTurnContext, playerState, targetPlayer);
 
         if (sendErrorOnValidationFail(playerId, validation)) {
             return;
@@ -276,7 +310,10 @@ public class GameServiceImpl implements GameService {
     }
 
     @Override
-    public void usePushFixed(String playerId, int rowOrColIndex, Direction direction,
+    public void usePushFixed(
+            String playerId,
+            int rowOrColIndex,
+            Direction direction,
             List<Direction> tileEntrances) {
         log.debug("Player {} using push fixed bonus", playerId);
 
@@ -290,20 +327,34 @@ public class GameServiceImpl implements GameService {
         }
 
         TurnContext currentTurnContext = turnManagementService.getCurrentTurnContext();
-        ValidationResult validation = useCaseValidationService.validateUsePushFixed(
-            playerId, currentTurnContext, playerState, gameBoard,
-            rowOrColIndex, direction, tileEntrances);
+        ValidationResult validation =
+                useCaseValidationService.validateUsePushFixed(
+                        playerId,
+                        currentTurnContext,
+                        playerState,
+                        gameBoard,
+                        rowOrColIndex,
+                        direction,
+                        tileEntrances);
 
         if (sendErrorOnValidationFail(playerId, validation)) {
             return;
         }
 
-        gameBoardManagementService.pushTile(gameBoard, rowOrColIndex, direction, tileEntrances,
-                                            playerStates, playerStateManagementService);
+        gameBoardManagementService.pushTile(
+                gameBoard,
+                rowOrColIndex,
+                direction,
+                tileEntrances,
+                playerStates,
+                playerStateManagementService);
         executeBonusCommon(playerState, BonusType.PUSH_FIXED);
 
-        log.info("Player {} used PUSH_FIXED bonus at {} in direction {}",
-            playerId, rowOrColIndex, direction);
+        log.info(
+                "Player {} used PUSH_FIXED bonus at {} in direction {}",
+                playerId,
+                rowOrColIndex,
+                direction);
 
         broadcastGameStateUpdate();
     }
@@ -322,8 +373,9 @@ public class GameServiceImpl implements GameService {
         }
 
         TurnContext currentTurnContext = turnManagementService.getCurrentTurnContext();
-        ValidationResult validation = useCaseValidationService.validateUsePushTwice(
-            playerId, currentTurnContext, playerState);
+        ValidationResult validation =
+                useCaseValidationService.validateUsePushTwice(
+                        playerId, currentTurnContext, playerState);
 
         if (sendErrorOnValidationFail(playerId, validation)) {
             return;
@@ -334,7 +386,7 @@ public class GameServiceImpl implements GameService {
         playerStateManagementService.useBonus(playerState, BonusType.PUSH_TWICE);
 
         log.info("Player {} activated PUSH_TWICE bonus", playerId);
-        //TODO check if this implementation is correct (params and logic)
+        // TODO check if this implementation is correct (params and logic)
 
         broadcastGameStateUpdate();
     }
@@ -415,12 +467,14 @@ public class GameServiceImpl implements GameService {
      */
     private void broadcastGameStateUpdate() {
         TurnContext currentTurnContext = turnManagementService.getCurrentTurnContext();
-        GameStateUpdateEvent event = new GameStateUpdateEvent(
-            gameBoard,
-            playerStates,
-            currentTurnContext != null ? currentTurnContext.getPlayerId() : null,
-            currentTurnContext != null ? currentTurnContext.getTurnState() : TurnState.WAITING_FOR_PUSH
-        );
+        GameStateUpdateEvent event =
+                new GameStateUpdateEvent(
+                        gameBoard,
+                        playerStates,
+                        currentTurnContext != null ? currentTurnContext.getPlayerId() : null,
+                        currentTurnContext != null
+                                ? currentTurnContext.getTurnState()
+                                : TurnState.WAITING_FOR_PUSH);
         messageService.broadcastEvent(event);
     }
 
