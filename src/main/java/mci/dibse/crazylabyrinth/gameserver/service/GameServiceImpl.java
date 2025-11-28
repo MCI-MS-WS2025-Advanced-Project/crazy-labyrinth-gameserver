@@ -37,8 +37,8 @@ public class GameServiceImpl implements GameService {
     private final EventMessageService messageService;
     private final PathfindingService pathfindingService;
     private final UseCaseValidationService useCaseValidationService;
-    private final BoardInitializationService boardInitializationService;
-    private final PlayerStateInitializationService playerStateInitializationService;
+    private final GameBoardManagementService gameBoardManagementService;
+    private final PlayerStateManagementService playerStateManagementService;
     private final LobbyService lobbyService;
     private final TurnManagementService turnManagementService;
     private final RankingService rankingService;
@@ -48,8 +48,8 @@ public class GameServiceImpl implements GameService {
             EventMessageService messageService,
             PathfindingService pathfindingService,
             UseCaseValidationService useCaseValidationService,
-            BoardInitializationService boardInitializationService,
-            PlayerStateInitializationService playerStateInitializationService,
+            GameBoardManagementService gameBoardManagementService,
+            PlayerStateManagementService playerStateManagementService,
             LobbyService lobbyService,
             TurnManagementService turnManagementService,
             RankingService rankingService,
@@ -57,8 +57,8 @@ public class GameServiceImpl implements GameService {
         this.messageService = messageService;
         this.pathfindingService = pathfindingService;
         this.useCaseValidationService = useCaseValidationService;
-        this.boardInitializationService = boardInitializationService;
-        this.playerStateInitializationService = playerStateInitializationService;
+        this.gameBoardManagementService = gameBoardManagementService;
+        this.playerStateManagementService = playerStateManagementService;
         this.lobbyService = lobbyService;
         this.turnManagementService = turnManagementService;
         this.rankingService = rankingService;
@@ -86,17 +86,17 @@ public class GameServiceImpl implements GameService {
             log.info("Game timer started with {} seconds", gameDurationInSeconds);
         }
 
-        gameBoard = boardInitializationService.initializeBoard(
+        gameBoard = gameBoardManagementService.initializeBoard(
             boardSize.getRows(),
             boardSize.getCols(),
             treasureCardCount,
             totalBonusCount
         );
 
-        List<Treasure> allTreasures = gameBoard.getAllTreasures();
+        List<Treasure> allTreasures = gameBoardManagementService.getAllTreasures(gameBoard);
         List<PlayerInfo> lobbyPlayers = lobbyService.getAllPlayers();
 
-        playerStates = playerStateInitializationService.initializePlayerStates(
+        playerStates = playerStateManagementService.initializePlayerStates(
             lobbyPlayers,
             allTreasures,
             boardSize
@@ -143,7 +143,8 @@ public class GameServiceImpl implements GameService {
             return;
         }
 
-        gameBoard.pushTile(rowOrColIndex, direction, tileEntrances, playerStates);
+        gameBoardManagementService.pushTile(gameBoard, rowOrColIndex, direction, tileEntrances,
+                                            playerStates, playerStateManagementService);
 
         currentTurnContext.setHasPushed(true);
         currentTurnContext.incrementPushCount();
@@ -177,11 +178,11 @@ public class GameServiceImpl implements GameService {
             return;
         }
 
-        playerState.moveTo(targetCoordinates);
+        playerStateManagementService.moveTo(playerState, targetCoordinates);
         currentTurnContext.setHasMoved(true);
 
-        Tile targetTile = gameBoard.getTileAt(targetCoordinates);
-        Treasure nextTreasure = playerState.collectTreasure(targetTile);
+        Tile targetTile = gameBoardManagementService.getTileAt(gameBoard, targetCoordinates);
+        Treasure nextTreasure = playerStateManagementService.collectTreasure(playerState, targetTile);
         if (nextTreasure != null) {
             log.info("Player {} collected treasure at {}", playerId, targetCoordinates);
             NextTreasureCardEvent nextTreasureEvent = new NextTreasureCardEvent(nextTreasure);
@@ -191,15 +192,14 @@ public class GameServiceImpl implements GameService {
             log.info("Player {} collected their last treasure at {}", playerId, targetCoordinates);
         }
 
-        BonusType bonusCollected = playerState.collectBonus(targetTile);
+        BonusType bonusCollected = playerStateManagementService.collectBonus(playerState, targetTile);
         if (bonusCollected != null) {
             log.info("Player {} collected bonus {} at {}", playerId, bonusCollected, targetCoordinates);
         }
 
         log.info("Player {} moved to {}", playerId, targetCoordinates);
 
-        if (playerState.isAtHome() && playerState.getCurrentTreasure() == null
-                && playerState.getRemainingTreasureCount() == 0) {
+        if (playerStateManagementService.hasWon(playerState)) {
             log.info("Player {} has won the game!", playerId);
             broadcastGameStateUpdate();
             triggerGameWin(playerId);
@@ -232,7 +232,7 @@ public class GameServiceImpl implements GameService {
             return;
         }
 
-        playerState.moveTo(targetCoordinates);
+        playerStateManagementService.moveTo(playerState, targetCoordinates);
         executeBonusCommon(playerState, BonusType.BEAM);
 
         log.info("Player {} used BEAM bonus to teleport to {}", playerId, targetCoordinates);
@@ -266,7 +266,7 @@ public class GameServiceImpl implements GameService {
             return;
         }
 
-        playerState.swapPositionWith(targetPlayer);
+        playerStateManagementService.swapPositionWith(playerState, targetPlayer);
 
         executeBonusCommon(playerState, BonusType.SWAP);
 
@@ -298,7 +298,8 @@ public class GameServiceImpl implements GameService {
             return;
         }
 
-        gameBoard.pushTile(rowOrColIndex, direction, tileEntrances, playerStates);
+        gameBoardManagementService.pushTile(gameBoard, rowOrColIndex, direction, tileEntrances,
+                                            playerStates, playerStateManagementService);
         executeBonusCommon(playerState, BonusType.PUSH_FIXED);
 
         log.info("Player {} used PUSH_FIXED bonus at {} in direction {}",
@@ -330,7 +331,7 @@ public class GameServiceImpl implements GameService {
 
         currentTurnContext.setCanPushTwice(true);
         currentTurnContext.setHasUsedBonus(true);
-        playerState.useBonus(BonusType.PUSH_TWICE);
+        playerStateManagementService.useBonus(playerState, BonusType.PUSH_TWICE);
 
         log.info("Player {} activated PUSH_TWICE bonus", playerId);
         //TODO check if this implementation is correct (params and logic)
@@ -453,7 +454,7 @@ public class GameServiceImpl implements GameService {
         currentTurnContext.setHasUsedBonus(true);
         currentTurnContext.setHasPushed(true); // Bonuses replace the push action
         currentTurnContext.setTurnState(TurnState.WAITING_FOR_MOVE);
-        playerState.useBonus(bonusType);
+        playerStateManagementService.useBonus(playerState, bonusType);
     }
 
     /**
