@@ -3,6 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.validation;
 import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.model.PushActionInfo;
 import mci.dibse.crazylabyrinth.gameserver.model.TurnContext;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import org.slf4j.Logger;

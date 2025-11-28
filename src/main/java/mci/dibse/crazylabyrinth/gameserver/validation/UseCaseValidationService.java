@@ -1,11 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.validation;
 
-import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
-import mci.dibse.crazylabyrinth.gameserver.model.PlayerState;
-import mci.dibse.crazylabyrinth.gameserver.model.PushActionInfo;
-import mci.dibse.crazylabyrinth.gameserver.model.TurnContext;
-import mci.dibse.crazylabyrinth.gameserver.model.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.model.*;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import java.util.List;
 

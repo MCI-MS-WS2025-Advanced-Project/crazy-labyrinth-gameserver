@@ -10,7 +10,7 @@ import mci.dibse.crazylabyrinth.gameserver.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.service.*;
 import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
 import mci.dibse.crazylabyrinth.gameserver.validation.UseCaseValidationService;
-import mci.dibse.crazylabyrinth.gameserver.validation.ValidationResult;
+import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
