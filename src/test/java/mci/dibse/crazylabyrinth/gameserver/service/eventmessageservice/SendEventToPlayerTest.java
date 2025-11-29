@@ -4,9 +4,9 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
-import mci.dibse.crazylabyrinth.gameserver.message.event.Event;
-import mci.dibse.crazylabyrinth.gameserver.message.event.LobbyStateEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.Event;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageServiceImpl;

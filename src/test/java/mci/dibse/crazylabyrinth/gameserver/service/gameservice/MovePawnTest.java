@@ -6,10 +6,11 @@ import static org.mockito.Mockito.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
-import mci.dibse.crazylabyrinth.gameserver.message.event.GameOverEvent;
-import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
-import mci.dibse.crazylabyrinth.gameserver.message.event.NextTreasureCardEvent;
+
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.GameOverEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.GameStateUpdateEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.NextTreasureCardEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
@@ -36,7 +37,7 @@ class MovePawnTest {
 
     @Mock private EventMessageService eventMessageService;
 
-    @Mock private PathfindingService pathfindingService;
+    @Mock private PathFindingService pathfindingService;
 
     @Mock private UseCaseValidationService useCaseValidationService;
 

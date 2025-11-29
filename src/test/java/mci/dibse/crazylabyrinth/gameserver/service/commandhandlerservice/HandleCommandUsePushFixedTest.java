@@ -4,8 +4,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Arrays;
-import mci.dibse.crazylabyrinth.gameserver.message.command.UsePushFixedCommand;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.command.UsePushFixedCommand;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;

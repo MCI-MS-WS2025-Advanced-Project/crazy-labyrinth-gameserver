@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerDisconnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;

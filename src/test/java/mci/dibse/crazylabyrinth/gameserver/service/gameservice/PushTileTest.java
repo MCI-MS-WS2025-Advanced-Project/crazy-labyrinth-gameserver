@@ -7,8 +7,9 @@ import static org.mockito.Mockito.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
-import mci.dibse.crazylabyrinth.gameserver.message.event.GameStateUpdateEvent;
+
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.GameStateUpdateEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
 import mci.dibse.crazylabyrinth.gameserver.model.ValidationResult;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.Direction;
@@ -34,7 +35,7 @@ class PushTileTest {
 
     @Mock private EventMessageService eventMessageService;
 
-    @Mock private PathfindingService pathfindingService;
+    @Mock private PathFindingService pathfindingService;
 
     @Mock private UseCaseValidationService useCaseValidationService;
 

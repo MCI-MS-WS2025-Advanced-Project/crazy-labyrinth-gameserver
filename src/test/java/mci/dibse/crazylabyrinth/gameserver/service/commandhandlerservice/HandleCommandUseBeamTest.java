@@ -3,8 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.message.command.UseBeamCommand;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.command.UseBeamCommand;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;

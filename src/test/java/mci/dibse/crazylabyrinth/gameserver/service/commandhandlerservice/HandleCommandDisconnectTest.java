@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.message.command.DisconnectCommand;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.command.DisconnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;

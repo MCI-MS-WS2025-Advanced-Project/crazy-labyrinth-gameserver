@@ -6,7 +6,8 @@ import static org.mockito.Mockito.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import mci.dibse.crazylabyrinth.gameserver.message.event.GameOverEvent;
+
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.GameOverEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.model.PlayerGameStats;
@@ -33,7 +34,7 @@ class EndGameTest {
 
     @Mock private EventMessageService eventMessageService;
 
-    @Mock private PathfindingService pathfindingService;
+    @Mock private PathFindingService pathfindingService;
 
     @Mock private UseCaseValidationService useCaseValidationService;
 

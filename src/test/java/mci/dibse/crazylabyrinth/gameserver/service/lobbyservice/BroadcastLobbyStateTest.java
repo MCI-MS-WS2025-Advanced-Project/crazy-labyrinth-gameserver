@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.service.lobbyservice;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.message.event.LobbyStateEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.GameService;
 import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
