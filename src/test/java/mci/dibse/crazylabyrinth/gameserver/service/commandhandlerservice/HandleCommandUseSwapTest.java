@@ -2,8 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.service.commandhandlerservice;
 
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.message.command.UseSwapCommand;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.command.UseSwapCommand;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerServiceImpl;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;

@@ -4,8 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mci.dibse.crazylabyrinth.gameserver.message.command.*;
-import mci.dibse.crazylabyrinth.gameserver.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.command.Command;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.command.ConnectCommand;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.service.CommandHandlerService;
 import mci.dibse.crazylabyrinth.gameserver.service.ConnectionLifecycleService;

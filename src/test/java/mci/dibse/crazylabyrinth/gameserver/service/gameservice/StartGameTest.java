@@ -6,8 +6,9 @@ import static org.mockito.Mockito.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import mci.dibse.crazylabyrinth.gameserver.message.event.GameStartedEvent;
-import mci.dibse.crazylabyrinth.gameserver.message.event.PlayerTurnEvent;
+
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.GameStartedEvent;
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.PlayerTurnEvent;
 import mci.dibse.crazylabyrinth.gameserver.model.*;
 import mci.dibse.crazylabyrinth.gameserver.service.*;
 import mci.dibse.crazylabyrinth.gameserver.utils.TestDataFactory;
@@ -29,7 +30,7 @@ class StartGameTest {
 
     @Mock private EventMessageService eventMessageService;
 
-    @Mock private PathfindingService pathfindingService;
+    @Mock private PathFindingService pathfindingService;
 
     @Mock private UseCaseValidationService useCaseValidationService;
 

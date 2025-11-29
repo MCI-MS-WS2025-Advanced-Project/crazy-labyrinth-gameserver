@@ -5,7 +5,8 @@ import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Collections;
-import mci.dibse.crazylabyrinth.gameserver.message.event.*;
+
+import mci.dibse.crazylabyrinth.gameserver.idea.application.dto.message.event.*;
 import mci.dibse.crazylabyrinth.gameserver.model.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageService;
 import mci.dibse.crazylabyrinth.gameserver.service.EventMessageServiceImpl;
