@@ -8,6 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.PlayerColor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -25,19 +26,24 @@ public class LobbyService {
     private final GameFactory gameFactory;
     /** Service for sending lobby notifications. */
     private final NotificationService notificationService;
+    /** Maximum number of players allowed in the lobby. */
+    private final Integer maxPlayers;
 
     /**
      * Constructs a LobbyService with required dependencies.
      * @param gameRepository Repository for game state
      * @param gameFactory Factory for game creation
      * @param notificationService Service for lobby notifications
+     * @param maxPlayers Maximum players allowed in lobby
      */
     public LobbyService(GameRepository gameRepository,
                         GameFactory gameFactory,
-                        NotificationService notificationService) {
+                        NotificationService notificationService,
+                        @Value("${game.lobby.max-players:4}") Integer maxPlayers) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.notificationService = notificationService;
+        this.maxPlayers = maxPlayers;
     }
 
     /**
@@ -59,12 +65,8 @@ public class LobbyService {
             throw new GameDomainException.GeneralGameException("Cannot join a game in progress.");
         }
 
-        if (cmd.getPlayerId() != null) {
-            boolean exists = game.getPlayers().stream()
-                    .anyMatch(p -> p.getId().equals(cmd.getPlayerId()));
-            if (exists) {
-                return cmd.getPlayerId();
-            }
+        if (game.getPlayers().size() >= maxPlayers) {
+            throw new GameDomainException.GeneralGameException("Lobby full.");
         }
 
         boolean isAdmin = game.getPlayers().isEmpty();
