@@ -36,6 +36,8 @@ public class GameplayService {
     private final NotificationService notificationService;
     /** Service for AI player decisions. */
     private final AiDecisionService aiService;
+    /** Service for managing player connections. */
+    private final ConnectionService connectionService;
 
     /**
      * Constructs a GameplayService with required dependencies.
@@ -45,19 +47,22 @@ public class GameplayService {
      * @param timerService Service for timers
      * @param notificationService Service for notifications
      * @param aiService Service for AI decisions
+     * @param connectionService Service for managing player connections
      */
     public GameplayService(GameFactory gameFactory,
                            GameRepository gameRepository,
                            PathFindingService pathFinder,
                            GameTimerService timerService,
                            NotificationService notificationService,
-                           AiDecisionService aiService) {
+                           AiDecisionService aiService,
+                           ConnectionService connectionService) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.pathFinder = pathFinder;
         this.timerService = timerService;
         this.notificationService = notificationService;
         this.aiService = aiService;
+        this.connectionService = connectionService;
     }
 
     /**
@@ -243,17 +248,73 @@ public class GameplayService {
     }
 
     /**
+     * Handles player disconnection during the game.
+     * Forces AI control and triggers AI actions if needed.
+     * Cancels the game if AI has replaced all players.
+     * @param playerId ID of the disconnected player
+     */
+    public void handlePlayerDisconnect(String playerId) {
+        Game game = gameRepository.getGame();
+        if (game == null || game.getStatus() != GameStatus.IN_PROGRESS)
+            return;
+
+        Player p = game.getPlayer(playerId);
+        if (p.isAiControlled())
+            return;
+
+        p.setAiControlled(true);
+
+        notificationService.notifyPlayerDisconnected(playerId);
+
+        long humanCount = game.getPlayers().stream().filter(pl -> !pl.isAiControlled()).count();
+        if (humanCount == 0) {
+            game.setStatus(GameStatus.FINISHED);
+            timerService.stopTurnTimer();
+            timerService.stopGameTimer();
+            gameRepository.save(game);
+            return;
+        }
+
+        if (game.isCurrentPlayer(playerId)) {
+            timerService.stopTurnTimer();
+            if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
+                aiService.performFullTurn(game, this);
+            } else {
+                aiService.performMovePawn(game, this);
+            }
+        }
+    }
+
+    /**
      * Handles turn timeout for a player.
      * Forces AI control and triggers AI actions if needed.
+     * Cancels the game if AI has replaced all players.
      * @param playerId ID of the player whose turn timed out
      */
-    public void handleTurnTimeout(String playerId) {
+    public void handlePlayerTurnTimeout(String playerId) {
         Game game = gameRepository.getGame();
-        if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) return;
-        if (!game.getCurrentPlayer().getId().equals(playerId)) return;
+        if (game == null || game.getStatus() != GameStatus.IN_PROGRESS)
+            return;
+
+        if (!game.getCurrentPlayer().getId().equals(playerId))
+            return;
+
         Player p = game.getCurrentPlayer();
         p.setAiControlled(true);
+
+        connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
+
         notificationService.notifyPlayerDisconnected(playerId);
+
+        long humanCount = game.getPlayers().stream().filter(pl -> !pl.isAiControlled()).count();
+        if (humanCount == 0) {
+            game.setStatus(GameStatus.FINISHED);
+            timerService.stopTurnTimer();
+            timerService.stopGameTimer();
+            gameRepository.save(game);
+            return;
+        }
+
         if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
             aiService.performFullTurn(game, this);
         } else if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
@@ -308,6 +369,7 @@ public class GameplayService {
         timerService.stopTurnTimer();
         gameRepository.save(game);
         //TODO create ranking
+        //TODO reset game after some time?
         notificationService.notifyGameOver(winner);
     }
 

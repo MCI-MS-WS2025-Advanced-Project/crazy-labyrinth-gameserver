@@ -86,7 +86,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         sessionManager.removeSession(session.getId());
         if (playerId != null) {
             lobbyService.handleDisconnect(playerId);
-            gameplayService.handleTurnTimeout(playerId); // Treat disconnect as timeout
+            gameplayService.handlePlayerDisconnect(playerId);
         }
     }
 
@@ -160,6 +160,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 case USE_SWAP -> gameplayService.useSwapBonus(playerId, objectMapper.treeToValue(node, UseSwapCommand.class).getTargetPlayerId());
                 case USE_PUSH_FIXED -> gameplayService.usePushFixedBonus(playerId, objectMapper.treeToValue(node, UsePushFixedCommand.class));
                 case USE_PUSH_TWICE -> gameplayService.usePushTwiceBonus(playerId);
+                case DISCONNECT -> sessionManager.closeConnection(playerId, "Disconnected by client request.");
                 default -> throw new IllegalArgumentException("Unknown command: " + type);
             }
         } catch (JsonProcessingException e) {

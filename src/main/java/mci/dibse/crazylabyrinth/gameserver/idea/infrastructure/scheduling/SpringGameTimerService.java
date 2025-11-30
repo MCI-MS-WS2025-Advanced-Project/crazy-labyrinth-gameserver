@@ -67,7 +67,7 @@ public class SpringGameTimerService implements GameTimerService {
     public void startTurnTimer(String playerId) {
         stopTurnTimer();
         turnTask = taskScheduler.schedule(
-                () -> gameplayService.handleTurnTimeout(playerId),
+                () -> gameplayService.handlePlayerTurnTimeout(playerId),
                 Instant.now().plusSeconds(TOTAL_TURN_TIME_SECONDS)
         );
     }
