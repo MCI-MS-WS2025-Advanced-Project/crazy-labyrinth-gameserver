@@ -10,6 +10,7 @@ Das verrückte Labyrinth - A multiplayer WebSocket-based game server built with 
 - [Running the Application](#running-the-application)
 - [Development](#development)
 - [Project Information](#project-information)
+- [Application Properties](#application-properties)
 
 ---
 
@@ -177,23 +178,42 @@ Press `Ctrl+C` in the terminal where the application is running.
 
 ## Development
 
-### Project Structure
+### Architecture & Project Structure
+
+The project follows Clean Architecture principles, separating concerns into strict layers:
 
 ```
 crazy-labyrinth-gameserver/
 ├── src/main/java/mci/dibse/crazylabyrinth/gameserver/
-│   ├── GameServerApplication.java    # Main application entry point
-│   ├── config/                       # Configuration classes
-│   ├── message/                      # WebSocket message models
-│   │   ├── command/                  # Client commands
-│   │   └── event/                    # Server events
-│   ├── model/                        # Game domain models
-│   ├── service/                      # Business logic services
-│   └── websocket/                    # WebSocket handlers
-├── src/main/resources/
-│   └── application.properties        # Application configuration
-├── pom.xml                           # Maven project configuration
-└── mvnw / mvnw.cmd                   # Maven wrapper scripts
+│   ├── GameServerApplication.java    # Main entry point
+│   │
+│   ├── application/                  # [LAYER] Use Cases & Ports (Orchestration)
+│   │   ├── dto/                      # Data Transfer Objects (API Contracts)
+│   │   │   ├── message/              # WebSocket Commands & Events
+│   │   │   └── model/                # API-specific models
+│   │   └── service/                  # Application Services (Gameplay, Lobby, etc.)
+│   │
+│   ├── domain/                       # [LAYER] Business Logic (The Core)
+│   │   ├── exception/                # Domain-specific exceptions
+│   │   ├── factory/                  # Factories for complex object creation
+│   │   ├── model/                    # Rich Entities (Game, Board, Player)
+│   │   ├── repository/               # Repository Interfaces (Ports)
+│   │   └── service/                  # Domain Services (Algorithms like PathFinding)
+│   │
+│   ├── infrastructure/               # [LAYER] Adapters & Implementations
+│   │   ├── ai/                       # AI Bot Implementations
+│   │   ├── config/                   # Spring Configuration (Beans, Wiring)
+│   │   ├── management/               # Management Server Client (HTTP)
+│   │   ├── messaging/                # WebSocket Output Adapters
+│   │   ├── persistence/              # In-Memory Storage Implementation
+│   │   ├── scheduling/               # Timer/TaskScheduler Implementation
+│   │   └── websocket/                # Raw WebSocket Session Management
+│   │
+│   ├── presentation/                 # [LAYER] Entry Points (Controllers)
+│   │   └── GameWebSocketHandler.java # WebSocket Controller & Dispatcher
+│   │
+│   └── shared/                       # [KERNEL] Shared Enums & Value Objects
+│       └── model/                    # Coordinates, Direction, Color, etc.
 ```
 
 ### Code Formatting
@@ -234,33 +254,6 @@ This project uses [Spotless](https://github.com/diffplug/spotless) with Google J
 
 ---
 
-### Configuration
-
-Application settings can be modified in `src/main/resources/application.properties`:
-
-```properties
-# Server port (default: 9000)
-game.server.websocket.port=9000
-
-# Logging level
-logging.level.root=INFO
-logging.level.mci.dibse.crazylabyrinth=DEBUG
-```
-
-To override properties at runtime:
-
-```bash
-java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
-```
-
-Or with Maven:
-
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--game.server.websocket.port=8080"
-```
-
----
-
 ## Project Information
 
 ### Technology Stack
@@ -279,6 +272,7 @@ Or with Maven:
 - `spring-boot-starter-websocket` - WebSocket support
 - `spring-boot-starter-web` - Web and REST functionality
 - `jackson-databind` - JSON serialization/deserialization
+- `lombok` - Reduces boilerplate code for Java classes (getters, setters, constructors, etc.)
 
 **Test Dependencies:**
 - `spring-boot-starter-test` - Testing framework
@@ -360,6 +354,84 @@ java -jar target/gameserver-0.0.1.jar
 
 ---
 
+## Application Properties
+
+The following properties can be configured in `src/main/resources/application.properties` to customize the behavior of the Amazing Labyrinth Game Server:
+
+### Application Name
+```
+spring.application.name=amazing-labyrinth-gameserver
+```
+
+### GameServer Configuration
+```
+game.server.version=1.0.0
+game.server.protocol-version=1.0.0
+game.server.motd=Welcome to The Amazing Labyrinth!
+```
+
+### WebSocket Configuration
+```
+game.server.websocket.endpoint=/game
+game.server.websocket.port=9000
+game.server.websocket.allowed-origins=*
+```
+
+### Spring Boot Configuration
+```
+server.port=${game.server.websocket.port:9000}
+```
+
+### Game Settings
+```
+game.lobby.max-players=4
+game.player-timeout.seconds=30
+game.default.board-size.rows=7
+game.default.board-size.cols=7
+game.default.treasure-count=8
+game.default.bonus-count=3
+game.default.game-duration.seconds=1800
+```
+
+### Logging
+```
+logging.level.mci.dibse.crazylabyrinth=DEBUG
+logging.level.org.springframework.web.socket=DEBUG
+```
+> **Note:** Logging configuration can be adjusted for debugging and monitoring purposes.
+
+### Management Server Configuration
+```
+# Set the URL of the management server (leave empty to disable)
+management.server.url=
+# Auto-register on startup (requires management.server.url to be set)
+management.server.auto-register=true
+# Server name to display in the management server
+management.server.name=Amazing Labyrinth Game Server by Group 5
+management.server.heartbeat.interval.seconds=15
+management.server.request.timeout.milliseconds=5000
+# WebSocket URI that clients should use to connect (e.g., ws://your-server.com:9000/game)
+# If left empty, the server will auto-detect its IP address and construct the URI
+# Auto-detection format: ws://<detected-ip>:<game.server.websocket.port><game.server.websocket.allowed-origins>
+management.server.uri=
+```
+
+Add these properties to your `application.properties` file to configure the server as needed.
+
+To override properties at runtime:
+
+```bash
+java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
+```
+
+Or with Maven:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--game.server.websocket.port=8080"
+```
+
+---
+
 ## License
 
 [TODO]
@@ -367,4 +439,3 @@ java -jar target/gameserver-0.0.1.jar
 ## Contributors
 
 [ATODO]
-
