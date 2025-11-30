@@ -4,12 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import mci.dibse.crazylabyrinth.gameserver.idea.domain.repository.GameRepository;
 import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.client.ManagementServerClient;
 import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerRegistration;
 import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.service.ManagementServerLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.ManagementServerLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,9 +26,8 @@ class RegisterTest {
 
     @Mock private ManagementServerClient client;
 
-    @Mock private LobbyService lobbyService;
 
-    @Mock private GameService gameService;
+    @Mock private GameRepository gameRepository;
 
     private ManagementServerLifecycleService lifecycleService;
 
@@ -46,8 +44,7 @@ class RegisterTest {
         lifecycleService =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
