@@ -1,5 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import lombok.Data;
@@ -22,6 +23,7 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
     @JsonSubTypes.Type(value = UsePushTwiceCommand.class, name = "USE_PUSH_TWICE")
 })
 public abstract class Command {
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private CommandType type;
 
     public Command() {}

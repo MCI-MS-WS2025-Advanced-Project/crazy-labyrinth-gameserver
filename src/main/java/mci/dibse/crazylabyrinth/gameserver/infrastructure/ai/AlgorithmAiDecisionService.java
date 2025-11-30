@@ -3,6 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.infrastructure.ai;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AiDecisionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameplayService;
+import org.springframework.stereotype.Service;
 
 /**
  * Implementation of AI decision logic for the Crazy Labyrinth game.
@@ -10,6 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.GameplayService;
  * Provides methods to calculate and execute AI moves and turns.
  * </p>
  */
+@Service
 public class AlgorithmAiDecisionService implements AiDecisionService {
 
     /**

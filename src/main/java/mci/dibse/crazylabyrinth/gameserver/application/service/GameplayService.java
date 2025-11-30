@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -10,6 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
+import mci.dibse.crazylabyrinth.gameserver.shared.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BonusType;
@@ -19,7 +21,10 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.context.event.EventListener;
+import mci.dibse.crazylabyrinth.gameserver.application.event.TurnTimedOutEvent;
 
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -135,11 +140,14 @@ public class GameplayService {
         );
         initializedGame.start();
         gameRepository.save(initializedGame);
+
+        Tile spareTile = initializedGame.getBoard().getSpareTile();
+
         timerService.startGameTimer(finalGameDurationInSeconds);
         timerService.startTurnTimer(initializedGame.getCurrentPlayer().getId());
         gameRepository.save(initializedGame);
         notificationService.notifyGameStarted(initializedGame);
-        notificationService.notifyPlayerTurn(initializedGame.getCurrentPlayer(), timerService.getTotalTurnTimeSeconds());
+        notificationService.notifyPlayerTurn(initializedGame.getCurrentPlayer(), spareTile, timerService.getTotalTurnTimeSeconds());
     }
 
     /**
@@ -323,6 +331,24 @@ public class GameplayService {
     }
 
     /**
+     * Event listener for turn timeout events.
+     * @param event TurnTimedOutEvent containing player ID
+     */
+    @EventListener
+    public void onTurnTimeout(TurnTimedOutEvent event) {
+        handlePlayerTurnTimeout(event.getPlayerId());
+    }
+
+    /**
+     * Event listener for game timer expiration events.
+     * @param event GameTimerExpiredEvent
+     */
+    @EventListener
+    public void onGameTimerExpired(GameTimerExpiredEvent event) {
+        handleGameTimeEnd();
+    }
+
+    /**
      * Handles turn timeout for a player.
      * Forces AI control and triggers AI actions if needed.
      * Cancels the game if AI has replaced all players.
@@ -360,6 +386,22 @@ public class GameplayService {
     }
 
     /**
+     * Handles game time end event.
+     * Determines the winner based on treasures found and finishes the game.
+     */
+    public void handleGameTimeEnd(){
+        Game game = gameRepository.getGame();
+        if (game == null || game.getStatus() != GameStatus.IN_PROGRESS)
+            return;
+
+        Player winner = game.getPlayers().stream()
+                .max(Comparator.comparingInt(p -> p.getTreasuresFound().size()))
+                .orElse(null);
+
+        finishGame(game, winner);
+    }
+
+    /**
      * Handles tile interaction logic for a player landing on a tile.
      * Manages treasure collection and bonus pickup.
      * @param game Current game instance
@@ -387,7 +429,10 @@ public class GameplayService {
         game.nextTurn();
         timerService.startTurnTimer(game.getCurrentPlayer().getId());
         gameRepository.save(game);
-        notificationService.notifyPlayerTurn(game.getCurrentPlayer(), timerService.getTotalTurnTimeSeconds());
+
+        Tile spareTile = game.getBoard().getSpareTile();
+
+        notificationService.notifyPlayerTurn(game.getCurrentPlayer(), spareTile, timerService.getTotalTurnTimeSeconds());
         if (game.getCurrentPlayer().isAiControlled()) {
             aiService.performFullTurn(game, this);
         }
@@ -407,7 +452,7 @@ public class GameplayService {
         gameRepository.save(game);
         //TODO create ranking
         //TODO reset game after some time?
-        notificationService.notifyGameOver(winner);
+        notificationService.notifyGameOver(winner, List.of());
     }
 
     /**

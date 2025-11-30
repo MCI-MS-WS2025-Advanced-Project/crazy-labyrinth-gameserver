@@ -89,13 +89,15 @@ public class WebSocketNotificationService implements NotificationService {
     /**
      * Broadcasts the current player's turn and time limit to all clients.
      * @param currentPlayer the player whose turn it is
+     * @param extraTile the extra tile that the player can push
      * @param turnTimeLimitSeconds the time limit for the turn in seconds
      */
     @Override
-    public void notifyPlayerTurn(Player currentPlayer, Integer turnTimeLimitSeconds) {
+    public void notifyPlayerTurn(Player currentPlayer, Tile extraTile, Integer turnTimeLimitSeconds) {
         PlayerTurnEvent payload = new PlayerTurnEvent();
         payload.setType(EventType.PLAYER_TURN);
         payload.setPlayerId(currentPlayer.getId());
+        payload.setExtraTile(mapTile(extraTile));
         payload.setTurnTimeLimitSeconds(turnTimeLimitSeconds);
         broadcast(payload);
     }
@@ -150,6 +152,7 @@ public class WebSocketNotificationService implements NotificationService {
         PlayerDisconnectedEvent payload = new PlayerDisconnectedEvent();
         payload.setType(EventType.PLAYER_DISCONNECTED);
         payload.setPlayerId(playerId);
+        broadcast(payload);
     }
 
     /**

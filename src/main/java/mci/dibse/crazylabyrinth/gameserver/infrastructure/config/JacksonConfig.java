@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.config;
+package mci.dibse.crazylabyrinth.gameserver.infrastructure.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;

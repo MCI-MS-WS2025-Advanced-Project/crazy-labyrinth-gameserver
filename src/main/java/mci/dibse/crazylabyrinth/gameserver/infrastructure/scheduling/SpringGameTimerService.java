@@ -1,8 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.scheduling;
 
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.TurnTimedOutEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameTimerService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameplayService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
 import java.util.concurrent.ScheduledFuture;
@@ -20,8 +22,8 @@ public class SpringGameTimerService implements GameTimerService {
 
     /** TaskScheduler for scheduling timer tasks. */
     private final TaskScheduler taskScheduler;
-    /** Reference to GameplayService for handling turn timeouts. */
-    private final GameplayService gameplayService;
+    /** ApplicationEventPublisher for publishing timer events. */
+    private final ApplicationEventPublisher eventPublisher;
 
     /** Scheduled future for the game timer task. */
     private ScheduledFuture<?> gameTask;
@@ -33,29 +35,32 @@ public class SpringGameTimerService implements GameTimerService {
     /**
      * Constructs a SpringGameTimerService with required dependencies.
      * @param taskScheduler the TaskScheduler for scheduling tasks
-     * @param gameplayService the GameplayService for handling turn timeouts
+     * @param eventPublisher the ApplicationEventPublisher for publishing events
      * @param turnTimeoutSeconds the total turn time in seconds from configuration
      */
     public SpringGameTimerService(
             TaskScheduler taskScheduler,
-            GameplayService gameplayService,
+            ApplicationEventPublisher eventPublisher,
             @Value("${game.player-timeout.seconds:30}") Integer turnTimeoutSeconds) {
 
         this.taskScheduler = taskScheduler;
-        this.gameplayService = gameplayService;
+        this.eventPublisher = eventPublisher;
         this.turnTimeoutSeconds = turnTimeoutSeconds;
     }
 
     /**
      * Starts the game timer for the specified duration in seconds.
+     * Schedules a task to end the game after the given duration.
      * @param durationSeconds the duration of the game timer in seconds
      */
     @Override
     public void startGameTimer(long durationSeconds) {
-        // TODO: Implement game timer logic
-        // Example: schedule game end event after durationSeconds
+        stopGameTimer();
+        gameTask = taskScheduler.schedule(
+                () -> eventPublisher.publishEvent(new GameTimerExpiredEvent(this)),
+                Instant.now().plusSeconds(durationSeconds)
+        );
     }
-
     /**
      * Stops the currently running game timer, if any.
      */
@@ -74,7 +79,7 @@ public class SpringGameTimerService implements GameTimerService {
     public void startTurnTimer(String playerId) {
         stopTurnTimer();
         turnTask = taskScheduler.schedule(
-                () -> gameplayService.handlePlayerTurnTimeout(playerId),
+                () -> eventPublisher.publishEvent(new TurnTimedOutEvent(this, playerId)),
                 Instant.now().plusSeconds(turnTimeoutSeconds)
         );
     }
