@@ -82,7 +82,6 @@ public class Player {
 
     /**
      * Constructs a player for lobby initialization.
-     * Used by LobbyService (via GameFactory.createLobby logic).
      * Sets isReady to false by default for new joins.
      * @param id player ID
      * @param name player name
@@ -90,8 +89,18 @@ public class Player {
      * @param color player color
      */
     public Player(String id, String name, boolean isAdmin, PlayerColor color) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Player ID cannot be null or empty");
+        }
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Player name cannot be null or empty");
+        }
+        if (color == null) {
+            throw new IllegalArgumentException("Player color is required");
+        }
+
         this.id = id;
-        this.name = name;
+        this.name = name.trim();
         this.isAdmin = isAdmin;
         this.color = color;
         this.isReady = false;
