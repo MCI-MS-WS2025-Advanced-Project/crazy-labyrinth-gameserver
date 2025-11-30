@@ -12,7 +12,7 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.ErrorCode;
  * </p>
  */
 @Getter
-public abstract class GameDomainException extends RuntimeException {
+public abstract class GameException extends RuntimeException {
     /**
      * The error code associated with this exception.
      * Used to identify the type of error for API responses and error handling.
@@ -24,7 +24,7 @@ public abstract class GameDomainException extends RuntimeException {
      * @param errorCode the error code
      * @param message the error message
      */
-    protected GameDomainException(ErrorCode errorCode, String message) {
+    protected GameException(ErrorCode errorCode, String message) {
         super(message);
         this.errorCode = errorCode;
     }
@@ -32,7 +32,7 @@ public abstract class GameDomainException extends RuntimeException {
     /**
      * Exception for invalid move actions.
      */
-    public static class InvalidMoveException extends GameDomainException {
+    public static class InvalidMoveException extends GameException {
         public InvalidMoveException(String message) {
             super(ErrorCode.INVALID_MOVE, message);
         }
@@ -41,7 +41,7 @@ public abstract class GameDomainException extends RuntimeException {
     /**
      * Exception for actions taken when it's not the player's turn.
      */
-    public static class NotYourTurnException extends GameDomainException {
+    public static class NotYourTurnException extends GameException {
         public NotYourTurnException(String message) {
             super(ErrorCode.NOT_YOUR_TURN, message);
         }
@@ -50,7 +50,7 @@ public abstract class GameDomainException extends RuntimeException {
     /**
      * Exception for invalid push actions.
      */
-    public static class InvalidPushException extends GameDomainException {
+    public static class InvalidPushException extends GameException {
         public InvalidPushException(String message) {
             super(ErrorCode.INVALID_PUSH, message);
         }
@@ -59,7 +59,7 @@ public abstract class GameDomainException extends RuntimeException {
     /**
      * Exception for attempts to use unavailable bonuses.
      */
-    public static class BonusNotAvailableException extends GameDomainException {
+    public static class BonusNotAvailableException extends GameException {
         public BonusNotAvailableException(String message) {
             super(ErrorCode.BONUS_NOT_AVAILABLE, message);
         }
@@ -68,7 +68,7 @@ public abstract class GameDomainException extends RuntimeException {
     /**
      * Exception for general game errors not covered by other types.
      */
-    public static class GeneralGameException extends GameDomainException {
+    public static class GeneralGameException extends GameException {
         public GeneralGameException(String message) {
             super(ErrorCode.GENERAL, message);
         }

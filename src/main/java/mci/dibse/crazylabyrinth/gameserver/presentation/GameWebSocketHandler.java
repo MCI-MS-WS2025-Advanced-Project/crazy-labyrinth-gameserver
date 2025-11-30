@@ -4,12 +4,11 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameplayService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.NotificationService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameDomainException;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket.SessionManager;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.ErrorCode;
@@ -141,7 +140,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             sessionManager.registerPlayerSession(playerId, session.getId());
             notificationService.sendConnectAck(playerId);
             notificationService.sendServerInfo(playerId);
-        } catch (GameDomainException | IllegalStateException e) {
+        } catch (GameException | IllegalStateException e) {
             sendError(session, ErrorCode.GENERAL, e.getMessage());
         }
     }
@@ -175,19 +174,19 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         } catch (JsonProcessingException e) {
             log.error("JSON Error for player {}", playerId, e);
             sendError(session, ErrorCode.GENERAL, "Invalid JSON format for command");
-        } catch (GameDomainException.InvalidMoveException e) {
+        } catch (GameException.InvalidMoveException e) {
             log.warn("Invalid Move by {}: {}", playerId, e.getMessage());
             sendError(session, ErrorCode.INVALID_MOVE, e.getMessage());
-        } catch (GameDomainException.NotYourTurnException e) {
+        } catch (GameException.NotYourTurnException e) {
             log.warn("Turn Violation by {}: {}", playerId, e.getMessage());
             sendError(session, ErrorCode.NOT_YOUR_TURN, e.getMessage());
-        } catch (GameDomainException.InvalidPushException e) {
+        } catch (GameException.InvalidPushException e) {
             log.warn("Invalid Push by {}: {}", playerId, e.getMessage());
             sendError(session, ErrorCode.INVALID_PUSH, e.getMessage());
-        } catch (GameDomainException.BonusNotAvailableException e) {
+        } catch (GameException.BonusNotAvailableException e) {
             log.warn("Bonus Abuse by {}: {}", playerId, e.getMessage());
             sendError(session, ErrorCode.BONUS_NOT_AVAILABLE, e.getMessage());
-        } catch (GameDomainException.GeneralGameException e) {
+        } catch (GameException.GeneralGameException e) {
             log.warn("Game Error by {}: {}", playerId, e.getMessage());
             sendError(session, ErrorCode.GENERAL, e.getMessage());
         } catch (IllegalArgumentException e) {
