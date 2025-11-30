@@ -13,48 +13,62 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * RICH DOMAIN ENTITY
+ * Represents a player in the Crazy Labyrinth game.
+ * <p>
+ * Stores player identity, color, admin status, readiness, AI control, home and current positions,
+ * treasure deck, found treasures, available bonuses, and achievements. Provides domain logic for
+ * board shifts, movement, treasure collection, bonus usage, and win condition.
+ * </p>
  */
 public class Player {
-
+    /** Unique player identifier. */
     @Getter
     private final String id;
+    /** Player display name. */
     @Getter
     private final String name;
-
+    /** Player color. */
     @Getter
     private final PlayerColor color;
-
+    /** Whether the player is the admin. */
     @Getter @Setter
     private boolean isAdmin;
-
+    /** Whether the player is ready to play. */
     @Getter @Setter
     private boolean isReady;
-
+    /** Whether AI controls the player. */
     @Getter @Setter
     private boolean isAiControlled = false;
-
+    /** The home position of the player. */
     @Getter
     private final Coordinates homePosition;
-
-    // Mutable State
+    /** The current position of the player. */
     @Getter
     private Coordinates currentPosition;
-
+    /** The deck of treasures the player must find. */
     @Getter
     private List<Treasure> treasureDeck;
-
+    /** List of treasures found by the player. */
     @Getter
     private final List<Treasure> treasuresFound = new ArrayList<>();
-
+    /** List of bonuses available to the player. */
     @Getter
     private final List<BonusType> availableBonuses = new ArrayList<>();
-
+    /** List of achievements unlocked by the player. */
     @Getter
     private final List<AchievementType> achievements = new ArrayList<>();
 
-    // --- CONSTRUCTOR 1: Full Game Initialization ---
-    // Used by GameFactory.createInitializedGame
+    /**
+     * Constructs a player for full game initialization.
+     * Used by GameFactory.createInitializedGame.
+     * @param id player ID
+     * @param name player name
+     * @param isAdmin admin status
+     * @param color player color
+     * @param isReady readiness status
+     * @param home home position
+     * @param deck treasure deck
+     */
     public Player(String id, String name, boolean isAdmin, PlayerColor color, boolean isReady, Coordinates home, List<Treasure> deck) {
         this.id = id;
         this.name = name;
@@ -66,24 +80,33 @@ public class Player {
         this.treasureDeck = new ArrayList<>(deck);
     }
 
-    // --- CONSTRUCTOR 2: Lobby Initialization ---
-    // Used by LobbyService (via GameFactory.createLobby logic)
-    // Note: We set isReady to false by default for new joins
+    /**
+     * Constructs a player for lobby initialization.
+     * Used by LobbyService (via GameFactory.createLobby logic).
+     * Sets isReady to false by default for new joins.
+     * @param id player ID
+     * @param name player name
+     * @param isAdmin admin status
+     * @param color player color
+     */
     public Player(String id, String name, boolean isAdmin, PlayerColor color) {
         this.id = id;
         this.name = name;
         this.isAdmin = isAdmin;
         this.color = color;
-        this.isReady = false; // Default
-
-        // Null/Empty for game-specific fields
+        this.isReady = false;
         this.homePosition = null;
         this.currentPosition = null;
         this.treasureDeck = new ArrayList<>();
     }
 
-    // --- DOMAIN BEHAVIOR ---
-
+    /**
+     * Updates the player's position after a board shift.
+     * @param movingIndex the row or column index being shifted
+     * @param dir the direction of the shift
+     * @param rows number of rows on the board
+     * @param cols number of columns on the board
+     */
     public void onBoardShift(int movingIndex, Direction dir, int rows, int cols) {
         boolean isHorizontal = (dir == Direction.LEFT || dir == Direction.RIGHT);
 
@@ -103,36 +126,68 @@ public class Player {
         this.currentPosition = new Coordinates(x, y);
     }
 
+    /**
+     * Moves the player to a new position.
+     * @param newPos the new coordinates
+     */
     public void moveTo(Coordinates newPos) {
         this.currentPosition = newPos;
     }
 
+    /**
+     * Checks if the player found their current target treasure on a tile.
+     * If found, removes it from the deck and adds to found treasures.
+     * @param foundOnTile the treasure found on the tile
+     * @return the next target treasure, or null if not found
+     */
     public Treasure checkTreasureOnTile(Treasure foundOnTile) {
         Treasure target = getCurrentTarget();
 
         if (target != null && target.equals(foundOnTile)) {
-            treasuresFound.add(treasureDeck.remove(0)); // Fixed removeFirst -> remove(0) for List compatibility
+            treasuresFound.add(treasureDeck.removeFirst()); // Fixed removeFirst -> remove(0) for List compatibility
             return getCurrentTarget();
         }
         return null;
     }
 
+    /**
+     * Gets the player's current target treasure.
+     * @return the current target treasure, or null if deck is empty
+     */
     public Treasure getCurrentTarget() {
-        return treasureDeck.isEmpty() ? null : treasureDeck.get(0);
+        return treasureDeck.isEmpty() ? null : treasureDeck.getFirst();
     }
 
+    /**
+     * Adds a bonus to the player's available bonuses.
+     * @param bonus the bonus type to add
+     */
     public void addBonus(BonusType bonus) {
         this.availableBonuses.add(bonus);
     }
 
+    /**
+     * Uses and removes a bonus from the player's available bonuses.
+     * @param bonus the bonus type to use
+     * @return true if the bonus was available and used, false otherwise
+     */
     public boolean useBonus(BonusType bonus) {
         return this.availableBonuses.remove(bonus);
     }
 
+    /**
+     * Attempts to use a bonus (alias for useBonus).
+     * @param bonus the bonus type to use
+     * @return true if the bonus was available and used, false otherwise
+     */
     public boolean tryUseBonus(BonusType bonus) {
         return useBonus(bonus);
     }
 
+    /**
+     * Checks if the player has won the game (all treasures found and at home position).
+     * @return true if the player has won, false otherwise
+     */
     public boolean hasWon() {
         return treasureDeck.isEmpty() && currentPosition.equals(homePosition);
     }

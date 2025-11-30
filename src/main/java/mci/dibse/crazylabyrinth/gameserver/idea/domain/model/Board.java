@@ -9,28 +9,32 @@ import mci.dibse.crazylabyrinth.gameserver.idea.shared.model.enums.Direction;
 import java.util.*;
 
 /**
- * RICH DOMAIN ENTITY
- * Contains both state AND behavior.
- * Validation logic is internal.
+ * Represents the game board, containing both state and behavior.
+ * Handles tile shifting, validation, and board state management.
  */
 public class Board {
 
+    /** The tiles on the board. */
     @Getter
     private final Tile[][] tiles;
+    /** Number of rows in the board. */
     @Getter
     private final int rows;
+    /** Number of columns in the board. */
     @Getter
     private final int cols;
-
-    // Getters for State snapshotting (Immutable or copied views ideally)
-    // The Board owns the spare tile
+    /** The spare tile owned by the board. */
     @Getter
     private Tile spareTile;
-
+    /** Information about the last push action performed. */
     @Getter
     private PushActionInfo lastPush;
 
-    // Constructor is package-private or protected; use the Factory to create.
+    /**
+     * Constructs a Board instance with the given tiles and spare tile.
+     * @param tiles the 2D array of tiles representing the board
+     * @param spareTile the spare tile
+     */
     public Board(Tile[][] tiles, Tile spareTile) {
         this.tiles = tiles;
         this.rows = tiles.length;
@@ -38,11 +42,12 @@ public class Board {
         this.spareTile = spareTile;
     }
 
-    // --- DOMAIN BEHAVIOR (The "Business Logic") ---
-
     /**
-     * Executes the standard "Shift" mechanic.
-     * Enforces all game rules (fixed rows, reverse moves).
+     * Executes the standard shift mechanic, enforcing game rules.
+     * @param index the row or column index to shift
+     * @param direction the direction to shift
+     * @param spareTileOrientation the new orientation for the spare tile
+     * @return the overflow tile after the shift
      */
     public Tile shift(int index, Direction direction, List<Direction> spareTileOrientation) {
         validateShift(index, direction);
@@ -50,8 +55,11 @@ public class Board {
     }
 
     /**
-     * Executes the "Push Fixed" Bonus mechanic.
-     * Bypasses the "Fixed Row/Col" check, but still checks array bounds.
+     * Executes the push fixed bonus mechanic, bypassing fixed row/col check.
+     * @param index the row or column index to shift
+     * @param direction the direction to shift
+     * @param spareTileOrientation the new orientation for the spare tile
+     * @return the overflow tile after the shift
      */
     public Tile shiftForce(int index, Direction direction, List<Direction> spareTileOrientation) {
         validateBoundsForShift(index, direction);
@@ -59,8 +67,10 @@ public class Board {
     }
 
     /**
-     * Self-contained validation logic.
-     * Checks if the move is physically possible according to standard rules.
+     * Checks if a shift move is physically possible according to standard rules.
+     * @param index the row or column index
+     * @param direction the direction to shift
+     * @return true if the shift is allowed, false otherwise
      */
     public boolean canShift(int index, Direction direction) {
         boolean isRowMove = (direction == Direction.LEFT || direction == Direction.RIGHT);
@@ -71,13 +81,23 @@ public class Board {
         return false;
     }
 
+    /**
+     * Returns the tile at the given coordinates.
+     * @param cords the coordinates
+     * @return the tile at the specified location
+     */
     public Tile getTileAt(Coordinates cords) {
         validateBounds(cords);
         return tiles[cords.getY()][cords.getX()];
     }
 
-    // --- INTERNAL LOGIC (Private, encapsulated) ---
-
+    /**
+     * Executes the shift operation and updates the board state.
+     * @param index the row or column index
+     * @param direction the direction to shift
+     * @param spareTileOrientation the new orientation for the spare tile
+     * @return the overflow tile
+     */
     private Tile executeShift(int index, Direction direction, List<Direction> spareTileOrientation) {
         this.spareTile.setEntrances(spareTileOrientation);
 
@@ -93,6 +113,11 @@ public class Board {
         return this.spareTile;
     }
 
+    /**
+     * Validates a shift move according to game rules.
+     * @param index the row or column index
+     * @param dir the direction to shift
+     */
     private void validateShift(int index, Direction dir) {
         if (!canShift(index, dir)) {
             throw new GameDomainException.InvalidPushException("This row/column is fixed or out of bounds.");
@@ -102,6 +127,11 @@ public class Board {
         }
     }
 
+    /**
+     * Validates bounds for a shift move, ignoring fixed row/col rules.
+     * @param index the row or column index
+     * @param dir the direction to shift
+     */
     private void validateBoundsForShift(int index, Direction dir) {
         boolean isRowMove = (dir == Direction.LEFT || dir == Direction.RIGHT);
         int max = isRowMove ? rows : cols;
@@ -111,6 +141,11 @@ public class Board {
         }
     }
 
+    /**
+     * Shifts a row to the right.
+     * @param row the row index
+     * @return the overflow tile
+     */
     private Tile shiftRowRight(int row) {
         Tile overflow = tiles[row][cols - 1];
         System.arraycopy(tiles[row], 0, tiles[row], 1, cols - 1);
@@ -118,6 +153,11 @@ public class Board {
         return overflow;
     }
 
+    /**
+     * Shifts a row to the left.
+     * @param row the row index
+     * @return the overflow tile
+     */
     private Tile shiftRowLeft(int row) {
         Tile overflow = tiles[row][0];
         System.arraycopy(tiles[row], 1, tiles[row], 0, cols - 1);
@@ -125,6 +165,11 @@ public class Board {
         return overflow;
     }
 
+    /**
+     * Shifts a column down.
+     * @param col the column index
+     * @return the overflow tile
+     */
     private Tile shiftColDown(int col) {
         Tile overflow = tiles[rows - 1][col];
         for (int r = rows - 1; r > 0; r--) {
@@ -134,6 +179,11 @@ public class Board {
         return overflow;
     }
 
+    /**
+     * Shifts a column up.
+     * @param col the column index
+     * @return the overflow tile
+     */
     private Tile shiftColUp(int col) {
         Tile overflow = tiles[0][col];
         for (int r = 0; r < rows - 1; r++) {
@@ -143,6 +193,10 @@ public class Board {
         return overflow;
     }
 
+    /**
+     * Validates that the given coordinates are within board bounds.
+     * @param c the coordinates
+     */
     private void validateBounds(Coordinates c) {
         if (c.getX() < 0 || c.getX() >= cols || c.getY() < 0 || c.getY() >= rows) {
             throw new IndexOutOfBoundsException("Coordinate off board");

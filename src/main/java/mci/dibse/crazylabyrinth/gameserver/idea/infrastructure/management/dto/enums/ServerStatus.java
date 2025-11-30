@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.integration.management.dto.enums;
+package mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.enums;
 
 import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.RequiredArgsConstructor;

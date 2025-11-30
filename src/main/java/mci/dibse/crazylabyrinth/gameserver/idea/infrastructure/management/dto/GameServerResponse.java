@@ -1,9 +1,9 @@
-package mci.dibse.crazylabyrinth.gameserver.integration.management.dto;
+package mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import lombok.Data;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.enums.ServerStatus;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.enums.ServerStatus;
 
 /**
  * DTO representing a game server response from the management server.

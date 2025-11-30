@@ -1,6 +1,22 @@
-package mci.dibse.crazylabyrinth.gameserver.integration.management.service;
+package mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management;
 
 import jakarta.annotation.PreDestroy;
+import lombok.Getter;
+import mci.dibse.crazylabyrinth.gameserver.idea.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.idea.domain.model.enums.GameStatus;
+import mci.dibse.crazylabyrinth.gameserver.idea.domain.repository.GameRepository;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.client.ManagementServerClient;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerRegistration;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerResponse;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerUpdate;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.enums.ServerStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
@@ -9,61 +25,69 @@ import java.util.Enumeration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.client.ManagementServerClient;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerRegistration;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerUpdate;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.enums.ServerStatus;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Service;
 
 /**
- * Service responsible for managing the lifecycle of the game server's registration with the
- * management server. Handles initial registration, periodic heartbeats, and graceful
- * deregistration.
+ * Service responsible for managing the lifecycle of the game server's registration with the management server.
+ * <p>
+ * Handles initial registration, periodic heartbeats, and graceful deregistration.
+ * Uses GameRepository for the current game state and ManagementServerClient for communication.
+ * </p>
  */
 @Service
 public class ManagementServerLifecycleService {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(ManagementServerLifecycleService.class);
+    /** Logger for lifecycle and heartbeat events. */
+    private static final Logger log = LoggerFactory.getLogger(ManagementServerLifecycleService.class);
 
+    /** Client for communicating with the management server. */
     private final ManagementServerClient client;
-    private final LobbyService lobbyService;
-    private final GameService gameService;
+    /** Repository for accessing current game state. */
+    private final GameRepository gameRepository;
 
+    /** Server name for registration. */
     private final String serverName;
+    /** Server URI for registration. */
     private final String serverUri;
+    /** Server port for WebSocket connections. */
     private final int serverPort;
+    /** WebSocket endpoint path. */
     private final String websocketEndpoint;
+    /** Maximum number of players allowed. */
     private final int maxPlayers;
+    /** Heartbeat interval in seconds. */
     private final long heartbeatIntervalSeconds;
+    /** Whether to auto-register on startup. */
     private final boolean autoRegister;
 
+    /** Registered server ID from management server. */
     private String registeredServerId;
+    /** Scheduler for periodic heartbeat tasks. */
     private ScheduledExecutorService scheduler;
 
+    /**
+     * Constructs the lifecycle service with required dependencies and configuration.
+     * @param client ManagementServerClient for communication
+     * @param gameRepository GameRepository for game state
+     * @param serverName Name of the server
+     * @param serverUri URI of the server
+     * @param serverPort WebSocket port
+     * @param websocketEndpoint WebSocket endpoint path
+     * @param maxPlayers Maximum allowed players
+     * @param heartbeatIntervalSeconds Heartbeat interval in seconds
+     * @param autoRegister Whether to auto-register on startup
+     */
     public ManagementServerLifecycleService(
             ManagementServerClient client,
-            LobbyService lobbyService,
-            GameService gameService,
+            GameRepository gameRepository,
             @Value("${management.server.name:Crazy Labyrinth Game Server}") String serverName,
             @Value("${management.server.uri:}") String serverUri,
             @Value("${game.server.websocket.port:9000}") int serverPort,
             @Value("${game.server.websocket.allowed-origins:/game}") String websocketEndpoint,
             @Value("${game.lobby.max-players:4}") int maxPlayers,
-            @Value("${management.server.heartbeat.interval.seconds:30}")
-                    long heartbeatIntervalSeconds,
+            @Value("${management.server.heartbeat.interval.seconds:30}") long heartbeatIntervalSeconds,
             @Value("${management.server.auto-register:false}") boolean autoRegister) {
         this.client = client;
-        this.lobbyService = lobbyService;
-        this.gameService = gameService;
+        this.gameRepository = gameRepository;
         this.serverName = serverName;
         this.serverUri = serverUri;
         this.serverPort = serverPort;
@@ -74,8 +98,8 @@ public class ManagementServerLifecycleService {
     }
 
     /**
-     * Initialize the service after application context is ready. If auto-register is enabled,
-     * registers with the management server and starts the heartbeat.
+     * Initializes the service after application context is ready.
+     * Registers with the management server if auto-registration is enabled.
      */
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
@@ -83,14 +107,12 @@ public class ManagementServerLifecycleService {
             log.info("Auto-registration enabled, registering with management server");
             register();
         } else {
-            log.info(
-                    "Auto-registration disabled or management server not configured. "
-                            + "Skipping registration.");
+            log.info("Auto-registration disabled or management server not configured. Skipping registration.");
         }
     }
 
     /**
-     * Manually register the server with the management server and start the heartbeat.
+     * Manually registers the server with the management server and starts the heartbeat.
      */
     public void register() {
         if (registeredServerId != null) {
@@ -109,15 +131,12 @@ public class ManagementServerLifecycleService {
             return;
         }
 
-        GameServerRegistration registration =
-                new GameServerRegistration(serverName, uri, maxPlayers);
+        GameServerRegistration registration = new GameServerRegistration(serverName, uri, maxPlayers);
         GameServerResponse response = client.registerServer(registration);
 
         if (response != null && response.getId() != null) {
             registeredServerId = response.getId();
-            log.info(
-                    "Successfully registered with management server. Server ID: {}",
-                    registeredServerId);
+            log.info("Successfully registered with management server. Server ID: {}", registeredServerId);
             startHeartbeat();
         } else {
             log.error("Failed to register with management server");
@@ -125,7 +144,7 @@ public class ManagementServerLifecycleService {
     }
 
     /**
-     * Unregister the server from the management server and stop the heartbeat.
+     * Unregisters the server from the management server and stops the heartbeat.
      */
     @PreDestroy
     public void unregister() {
@@ -141,7 +160,7 @@ public class ManagementServerLifecycleService {
     }
 
     /**
-     * Start the periodic heartbeat to the management server.
+     * Starts the periodic heartbeat scheduler.
      */
     private void startHeartbeat() {
         if (scheduler != null && !scheduler.isShutdown()) {
@@ -149,13 +168,11 @@ public class ManagementServerLifecycleService {
             return;
         }
 
-        scheduler =
-                Executors.newSingleThreadScheduledExecutor(
-                        r -> {
-                            Thread thread = new Thread(r, "management-server-heartbeat");
-                            thread.setDaemon(true);
-                            return thread;
-                        });
+        scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread thread = new Thread(r, "management-server-heartbeat");
+            thread.setDaemon(true);
+            return thread;
+        });
 
         sendHeartbeat();
 
@@ -169,7 +186,7 @@ public class ManagementServerLifecycleService {
     }
 
     /**
-     * Stop the periodic heartbeat.
+     * Stops the heartbeat scheduler.
      */
     private void stopHeartbeat() {
         if (scheduler != null) {
@@ -188,7 +205,7 @@ public class ManagementServerLifecycleService {
     }
 
     /**
-     * Send a heartbeat update to the management server.
+     * Sends a heartbeat update to the management server with current player count and status.
      */
     private void sendHeartbeat() {
         if (registeredServerId == null) {
@@ -197,17 +214,16 @@ public class ManagementServerLifecycleService {
         }
 
         try {
-            int currentPlayers = lobbyService.getPlayerCount();
-            ServerStatus status = determineServerStatus();
+            Game game = gameRepository.getGame();
+
+            int currentPlayers = (game != null) ? game.getPlayers().size() : 0;
+            ServerStatus status = determineServerStatus(game);
 
             GameServerUpdate update = new GameServerUpdate(currentPlayers, status);
             boolean success = client.updateServer(registeredServerId, update);
 
             if (success) {
-                log.debug(
-                        "Heartbeat sent successfully. Players: {}, Status: {}",
-                        currentPlayers,
-                        status);
+                log.debug("Heartbeat sent successfully. Players: {}, Status: {}", currentPlayers, status);
             } else {
                 log.warn("Failed to send heartbeat");
             }
@@ -217,14 +233,18 @@ public class ManagementServerLifecycleService {
     }
 
     /**
-     * Determine the current server status based on game state.
-     *
-     * @return The current server status
+     * Determines the current server status based on the domain game state.
+     * @param game the current game instance
+     * @return the corresponding ServerStatus
      */
-    private ServerStatus determineServerStatus() {
-        if (gameService.isGameInProgress()) {
+    private ServerStatus determineServerStatus(Game game) {
+        if (game == null) {
+            return ServerStatus.LOBBY;
+        }
+
+        if (game.getStatus() == GameStatus.IN_PROGRESS) {
             return ServerStatus.IN_GAME;
-        } else if (lobbyService.getPlayerCount() > 0) {
+        } else if (game.getStatus() == GameStatus.FINISHED) {
             return ServerStatus.LOBBY;
         } else {
             return ServerStatus.LOBBY;
@@ -232,11 +252,8 @@ public class ManagementServerLifecycleService {
     }
 
     /**
-     * Determine the server URI to use for registration.
-     * If management.server.uri is explicitly configured, use that.
-     * Otherwise, auto-detect the server's IP address and construct the WebSocket URI.
-     *
-     * @return The server URI, or null if cannot be determined
+     * Determines the server URI for registration, either from configuration or auto-detection.
+     * @return the server URI as a string
      */
     private String determineServerUri() {
         if (serverUri != null && !serverUri.trim().isEmpty()) {
@@ -252,95 +269,48 @@ public class ManagementServerLifecycleService {
             return null;
         }
 
-        String endpoint =
-                websocketEndpoint.startsWith("/") ? websocketEndpoint : "/" + websocketEndpoint;
-
+        String endpoint = websocketEndpoint.startsWith("/") ? websocketEndpoint : "/" + websocketEndpoint;
         String autoDetectedUri = String.format("ws://%s:%d%s", ipAddress, serverPort, endpoint);
         log.info("Auto-detected server URI: {}", autoDetectedUri);
         return autoDetectedUri;
     }
 
     /**
-     * Detect the server's IP address.
-     * Prioritizes non-loopback, non-link-local addresses.
-     * Falls back to localhost if no suitable address is found.
-     *
-     * @return The detected IP address, or null if detection fails
+     * Detects the best IP address for the server to use in its URI.
+     * @return the detected IP address as a string
      */
     private String detectServerIpAddress() {
         try {
             InetAddress bestAddress = null;
-
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
             while (interfaces.hasMoreElements()) {
                 NetworkInterface networkInterface = interfaces.nextElement();
-
-                // Skip loopback and inactive interfaces
-                if (networkInterface.isLoopback() || !networkInterface.isUp()) {
-                    continue;
-                }
+                if (networkInterface.isLoopback() || !networkInterface.isUp()) continue;
 
                 Enumeration<InetAddress> addresses = networkInterface.getInetAddresses();
                 while (addresses.hasMoreElements()) {
                     InetAddress address = addresses.nextElement();
+                    if (address.getAddress().length != 4) continue; // IPv4 only
+                    if (address.isLoopbackAddress() || address.isLinkLocalAddress()) continue;
 
-                    // Skip IPv6 addresses for simplicity
-                    if (address.getAddress().length != 4) {
-                        continue;
-                    }
-
-                    // Skip loopback and link-local addresses
-                    if (address.isLoopbackAddress() || address.isLinkLocalAddress()) {
-                        continue;
-                    }
-
-                    // Prefer site-local (private network) addresses
                     if (address.isSiteLocalAddress()) {
                         bestAddress = address;
-                        // Continue looking for non-site-local (public) address
                     } else if (bestAddress == null || !bestAddress.isSiteLocalAddress()) {
-                        // Prefer public addresses over private
                         bestAddress = address;
                     }
                 }
             }
 
             if (bestAddress != null) {
-                String ip = bestAddress.getHostAddress();
-                log.info(
-                        "Detected server IP address: {} ({})",
-                        ip,
-                        bestAddress.isSiteLocalAddress() ? "private" : "public");
-                return ip;
+                return bestAddress.getHostAddress();
             }
 
             log.warn("No suitable network interface found, using localhost fallback");
-            InetAddress localhost = InetAddress.getLocalHost();
-            String ip = localhost.getHostAddress();
-            log.info("Using fallback IP address: {}", ip);
-            return ip;
+            return InetAddress.getLocalHost().getHostAddress();
 
         } catch (SocketException | UnknownHostException e) {
             log.error("Failed to detect server IP address", e);
             return null;
         }
-    }
-
-    /**
-     * Check if the server is currently registered with the management server.
-     *
-     * @return true if registered, false otherwise
-     */
-    public boolean isRegistered() {
-        return registeredServerId != null;
-    }
-
-    /**
-     * Get the registered server ID.
-     *
-     * @return The server ID, or null if not registered
-     */
-    public String getRegisteredServerId() {
-        return registeredServerId;
     }
 }

@@ -1,5 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.idea.domain.model.enums;
 
+/**
+ * Represents the status of a Crazy Labyrinth game instance.
+ * <p>
+ * Indicates whether the game is in the lobby phase, actively running, or finished.
+ * Used to control allowed commands and game flow.
+ * </p>
+ */
 public enum GameStatus {
     /**
      * Players are connecting. The game exists but hasn't started.
