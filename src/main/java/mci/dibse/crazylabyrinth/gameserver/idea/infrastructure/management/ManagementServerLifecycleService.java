@@ -60,6 +60,7 @@ public class ManagementServerLifecycleService {
     private final boolean autoRegister;
 
     /** Registered server ID from management server. */
+    @Getter
     private String registeredServerId;
     /** Scheduler for periodic heartbeat tasks. */
     private ScheduledExecutorService scheduler;
@@ -157,6 +158,14 @@ public class ManagementServerLifecycleService {
                 registeredServerId = null;
             }
         }
+    }
+
+    /**
+     * Checks if the server is currently registered with the management server.
+     * @return true if registered, false otherwise
+     */
+    public boolean isRegistered() {
+        return registeredServerId != null;
     }
 
     /**

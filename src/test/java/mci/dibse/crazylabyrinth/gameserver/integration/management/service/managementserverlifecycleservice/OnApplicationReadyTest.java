@@ -4,11 +4,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import mci.dibse.crazylabyrinth.gameserver.idea.domain.repository.GameRepository;
 import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.client.ManagementServerClient;
 import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.service.ManagementServerLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.ManagementServerLifecycleService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,9 +23,8 @@ class OnApplicationReadyTest {
 
     @Mock private ManagementServerClient client;
 
-    @Mock private LobbyService lobbyService;
+    @Mock private GameRepository gameRepository;
 
-    @Mock private GameService gameService;
 
     private static final String SERVER_NAME = "Test Server";
     private static final String SERVER_URI = "ws://localhost:9000/game";
@@ -47,8 +45,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService lifecycleService =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
@@ -73,8 +70,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService lifecycleService =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
@@ -102,8 +98,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService lifecycleService =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
@@ -132,8 +127,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService lifecycleService =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
@@ -160,8 +154,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService lifecycleService =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
@@ -187,8 +180,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService lifecycleService =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
@@ -221,8 +213,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService service1 =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
@@ -237,8 +228,7 @@ class OnApplicationReadyTest {
         ManagementServerLifecycleService service2 =
                 new ManagementServerLifecycleService(
                         client,
-                        lobbyService,
-                        gameService,
+                        gameRepository,
                         SERVER_NAME,
                         SERVER_URI,
                         SERVER_PORT,
