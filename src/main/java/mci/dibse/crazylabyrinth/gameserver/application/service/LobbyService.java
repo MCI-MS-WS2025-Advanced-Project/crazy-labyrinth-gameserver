@@ -11,6 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.PlayerColor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -65,22 +66,30 @@ public class LobbyService {
             throw new GameException.GeneralGameException("Cannot join a game in progress.");
         }
 
-        if (game.getPlayers().size() >= maxPlayers) {
+        List<Player> players = game.getPlayers();
+        if (players.size() >= maxPlayers) {
             throw new GameException.GeneralGameException("Lobby full.");
         }
 
-        boolean isAdmin = game.getPlayers().isEmpty();
+        String username = cmd.getUsername() == null ? null : cmd.getUsername().trim();
+        boolean usernameTaken = players.stream()
+                .anyMatch(p -> p.getName() != null && p.getName().equalsIgnoreCase(username));
+        if (usernameTaken) {
+            throw new GameException.GeneralGameException("Username already taken.");
+        }
+
+        boolean isAdmin = players.isEmpty();
         String newPlayerId = UUID.randomUUID().toString();
         PlayerColor assignedColor = assignNextAvailableColor(game);
 
         Player newPlayer = new Player(
                 newPlayerId,
-                cmd.getUsername(),
+                username,
                 isAdmin,
                 assignedColor
         );
 
-        game.getPlayers().add(newPlayer);
+        players.add(newPlayer);
 
         notificationService.notifyLobbyState(game);
 
