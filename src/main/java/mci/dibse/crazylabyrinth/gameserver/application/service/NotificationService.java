@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.AchievementType;
@@ -39,9 +40,10 @@ public interface NotificationService {
     /**
      * Broadcasts whose turn it is and the current spare tile to all clients.
      * @param currentPlayer the player whose turn it is
+     * @param extraTile the extra tile that the player can push
      * @param turnTimeLimitSeconds the time limit for the turn in seconds
      */
-    void notifyPlayerTurn(Player currentPlayer, Integer turnTimeLimitSeconds);
+    void notifyPlayerTurn(Player currentPlayer, Tile extraTile, Integer turnTimeLimitSeconds);
 
     /**
      * Sends a unicast notification to a specific player about their next target treasure card.

@@ -19,7 +19,6 @@ public class PlayerStateDTO extends PlayerInfo {
     private List<Treasure> treasuresFound = new ArrayList<>();
     private Treasure currentTreasure;
     private int remainingTreasureCount;
-    private List<Treasure> treasureDeck = new ArrayList<>();
     private List<AchievementType> achievements = new ArrayList<>();
     private List<BonusType> availableBonuses = new ArrayList<>();
 }

@@ -128,12 +128,19 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @throws Exception if deserialization or connection fails
      */
     private void handleConnect(WebSocketSession session, JsonNode node) throws Exception {
+        String existingPlayerId = sessionManager.getPlayerId(session.getId());
+        if (existingPlayerId != null) {
+            sendError(session, ErrorCode.GENERAL, "Already connected. Please send DISCONNECT first.");
+            return;
+        }
+
         try {
             ConnectCommand cmd = objectMapper.treeToValue(node, ConnectCommand.class);
             String playerId = lobbyService.handleConnect(cmd);
+
             sessionManager.registerPlayerSession(playerId, session.getId());
             notificationService.sendConnectAck(playerId);
-        } catch (IllegalStateException e) {
+        } catch (GameDomainException | IllegalStateException e) {
             sendError(session, ErrorCode.GENERAL, e.getMessage());
         }
     }

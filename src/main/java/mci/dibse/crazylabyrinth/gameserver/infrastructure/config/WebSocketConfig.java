@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket;
+package mci.dibse.crazylabyrinth.gameserver.infrastructure.config;
 
 import mci.dibse.crazylabyrinth.gameserver.presentation.GameWebSocketHandler;
 import org.springframework.beans.factory.annotation.Value;

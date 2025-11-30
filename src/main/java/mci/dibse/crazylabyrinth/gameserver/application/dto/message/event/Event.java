@@ -1,17 +1,14 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.event;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.EventType;
 
 @Data
 @EqualsAndHashCode
-@AllArgsConstructor
-@NoArgsConstructor
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", visible = true)
 @JsonSubTypes({
     @JsonSubTypes.Type(value = ServerInfoEvent.class, name = "SERVER_INFO"),
@@ -27,5 +24,12 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.EventType;
     @JsonSubTypes.Type(value = NextTreasureCardEvent.class, name = "NEXT_TREASURE")
 })
 public abstract class Event {
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private EventType type;
+
+    public Event() {}
+
+    public Event(EventType type) {
+        this.type = type;
+    }
 }
