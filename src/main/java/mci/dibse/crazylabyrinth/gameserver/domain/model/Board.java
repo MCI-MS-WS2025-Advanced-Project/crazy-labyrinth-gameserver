@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
 import lombok.Getter;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameDomainException;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.PushActionInfo;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
@@ -120,10 +120,10 @@ public class Board {
      */
     private void validateShift(int index, Direction dir) {
         if (!canShift(index, dir)) {
-            throw new GameDomainException.InvalidPushException("This row/column is fixed or out of bounds.");
+            throw new GameException.InvalidPushException("This row/column is fixed or out of bounds.");
         }
         if (lastPush != null && lastPush.isReverseOf(index, dir)) {
-            throw new GameDomainException.InvalidPushException("Cannot immediately reverse the previous move.");
+            throw new GameException.InvalidPushException("Cannot immediately reverse the previous move.");
         }
     }
 
@@ -137,7 +137,7 @@ public class Board {
         int max = isRowMove ? rows : cols;
 
         if (index < 0 || index >= max) {
-            throw new GameDomainException.InvalidPushException("Index out of bounds");
+            throw new GameException.InvalidPushException("Index out of bounds");
         }
     }
 

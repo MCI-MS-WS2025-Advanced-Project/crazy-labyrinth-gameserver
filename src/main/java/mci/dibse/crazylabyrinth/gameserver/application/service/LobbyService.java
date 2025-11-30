@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.ConnectCommand;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameDomainException;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -51,7 +51,7 @@ public class LobbyService {
      * Creates a new lobby if none exists, assigns admin and color, and notifies clients.
      * @param cmd The connect command containing player info
      * @return The new or existing Player ID
-     * @throws GameDomainException.GeneralGameException if joining a game in progress
+     * @throws GameException.GeneralGameException if joining a game in progress
      */
     public String handleConnect(ConnectCommand cmd) {
         Game game = gameRepository.getGame();
@@ -62,11 +62,11 @@ public class LobbyService {
         }
 
         if (game.getStatus() != GameStatus.LOBBY) {
-            throw new GameDomainException.GeneralGameException("Cannot join a game in progress.");
+            throw new GameException.GeneralGameException("Cannot join a game in progress.");
         }
 
         if (game.getPlayers().size() >= maxPlayers) {
-            throw new GameDomainException.GeneralGameException("Lobby full.");
+            throw new GameException.GeneralGameException("Lobby full.");
         }
 
         boolean isAdmin = game.getPlayers().isEmpty();

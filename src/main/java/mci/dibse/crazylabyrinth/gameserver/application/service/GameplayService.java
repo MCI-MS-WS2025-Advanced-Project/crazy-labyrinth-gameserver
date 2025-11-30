@@ -5,7 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEve
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameDomainException;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -106,17 +106,17 @@ public class GameplayService {
     public void startGame(String adminId, StartGameCommand config) {
         Game lobbyGame = gameRepository.getGame();
         if (lobbyGame == null) {
-            throw new GameDomainException.GeneralGameException("No lobby found. Connect players first.");
+            throw new GameException.GeneralGameException("No lobby found. Connect players first.");
         }
         if (lobbyGame.getStatus() != GameStatus.LOBBY) {
-            throw new GameDomainException.GeneralGameException("Game has already started or finished.");
+            throw new GameException.GeneralGameException("Game has already started or finished.");
         }
         Player admin = lobbyGame.getPlayer(adminId);
         if (!admin.isAdmin()) {
-            throw new GameDomainException.GeneralGameException("Only the admin can start the game.");
+            throw new GameException.GeneralGameException("Only the admin can start the game.");
         }
         if (lobbyGame.getPlayers().size() < 2) {
-            throw new GameDomainException.GeneralGameException("Need at least 2 players to start.");
+            throw new GameException.GeneralGameException("Need at least 2 players to start.");
         }
         List<PlayerInfo> currentInfos = lobbyGame.getPlayers().stream()
                 .map(p -> new PlayerInfo(p.getId(), p.getName(), p.getColor(), p.isAdmin(), p.isReady()))
@@ -195,7 +195,7 @@ public class GameplayService {
         Coordinates target = cmd.getTargetCoordinates();
         if (!player.getCurrentPosition().equals(target)) {
             if (!pathFinder.isPathValid(game.getBoard(), player.getCurrentPosition(), target)) {
-                throw new GameDomainException.InvalidMoveException("Path is blocked or invalid.");
+                throw new GameException.InvalidMoveException("Path is blocked or invalid.");
             }
         }
         player.moveTo(target);
@@ -218,7 +218,7 @@ public class GameplayService {
         validateTurn(game, playerId, TurnState.WAITING_FOR_MOVE);
         Player player = game.getCurrentPlayer();
         if (!player.useBonus(BonusType.BEAM)) {
-            throw new GameDomainException.BonusNotAvailableException("You do not have a Beam bonus.");
+            throw new GameException.BonusNotAvailableException("You do not have a Beam bonus.");
         }
         Coordinates target = cmd.getTargetCoordinates();
         game.getBoard().getTileAt(target);
@@ -243,7 +243,7 @@ public class GameplayService {
         validateTurn(game, playerId, TurnState.WAITING_FOR_PUSH);
         Player actor = game.getCurrentPlayer();
         if (!actor.useBonus(BonusType.SWAP)) {
-            throw new GameDomainException.BonusNotAvailableException("No Swap bonus available.");
+            throw new GameException.BonusNotAvailableException("No Swap bonus available.");
         }
         game.executeSwap(playerId, targetPlayerId);
         gameRepository.save(game);
@@ -261,7 +261,7 @@ public class GameplayService {
         validateTurn(game, playerId, TurnState.WAITING_FOR_PUSH);
         Player p = game.getCurrentPlayer();
         if (!p.useBonus(BonusType.PUSH_FIXED)) {
-            throw new GameDomainException.BonusNotAvailableException("No Push Fixed bonus.");
+            throw new GameException.BonusNotAvailableException("No Push Fixed bonus.");
         }
         game.getBoard().shiftForce(cmd.getRowOrColIndex(), cmd.getDirection(), cmd.getTileEntrances());
         for (Player player : game.getPlayers()) {
@@ -282,7 +282,7 @@ public class GameplayService {
         validateTurn(game, playerId, TurnState.WAITING_FOR_MOVE);
         Player p = game.getCurrentPlayer();
         if (!p.tryUseBonus(BonusType.PUSH_TWICE)) {
-            throw new GameDomainException.BonusNotAvailableException("No Push Twice bonus.");
+            throw new GameException.BonusNotAvailableException("No Push Twice bonus.");
         }
         game.setTurnState(TurnState.WAITING_FOR_PUSH);
         gameRepository.save(game);
@@ -460,13 +460,13 @@ public class GameplayService {
     private Game getGameAndValidateRunning() {
         Game game = gameRepository.getGame();
         if (game == null) {
-            throw new GameDomainException.GeneralGameException("Game not initialized.");
+            throw new GameException.GeneralGameException("Game not initialized.");
         }
         if (game.getStatus() == GameStatus.LOBBY) {
-            throw new GameDomainException.GeneralGameException("Game has not started yet. Please wait for the admin.");
+            throw new GameException.GeneralGameException("Game has not started yet. Please wait for the admin.");
         }
         if (game.getStatus() == GameStatus.FINISHED) {
-            throw new GameDomainException.GeneralGameException("Game is finished.");
+            throw new GameException.GeneralGameException("Game is finished.");
         }
         return game;
     }
@@ -483,7 +483,7 @@ public class GameplayService {
             throw new IllegalArgumentException("It is not your turn!");
         }
         if (requiredPhase != null && game.getTurnState() != requiredPhase) {
-            throw new GameDomainException.GeneralGameException("Wrong phase. Expected: " + requiredPhase);
+            throw new GameException.GeneralGameException("Wrong phase. Expected: " + requiredPhase);
         }
     }
 }

@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
 import lombok.Getter;
 import lombok.Setter;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameDomainException;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
@@ -102,13 +102,13 @@ public class Game {
      * Finds and returns the player with the given ID.
      * @param playerId the player ID to look up
      * @return the Player with the specified ID
-     * @throws GameDomainException.GeneralGameException if not found
+     * @throws GameException.GeneralGameException if not found
      */
     public Player getPlayer(String playerId) {
         return players.stream()
                 .filter(p -> p.getId().equals(playerId))
                 .findFirst()
-                .orElseThrow(() -> new GameDomainException.GeneralGameException("Player not found: " + playerId));
+                .orElseThrow(() -> new GameException.GeneralGameException("Player not found: " + playerId));
     }
 
     /**

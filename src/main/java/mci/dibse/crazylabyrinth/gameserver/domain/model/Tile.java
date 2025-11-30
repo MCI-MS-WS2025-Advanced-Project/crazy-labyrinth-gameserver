@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
 import lombok.Getter;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameDomainException;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TileShape;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
@@ -49,11 +49,11 @@ public class Tile {
     /**
      * Sets the entrances for the tile, validating against the tile's shape.
      * @param newEntrances the new entrances (directions)
-     * @throws GameDomainException.InvalidPushException if entrances do not match the shape
+     * @throws GameException.InvalidPushException if entrances do not match the shape
      */
     public void setEntrances(List<Direction> newEntrances) {
         if (!shape.isValidOrientation(newEntrances)) {
-            throw new GameDomainException.InvalidPushException("These entrances do not match the tile's shape!");
+            throw new GameException.InvalidPushException("These entrances do not match the tile's shape!");
         }
         this.entrances = new HashSet<>(newEntrances);
     }
