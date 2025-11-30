@@ -5,13 +5,10 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEve
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameDomainException;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BonusType;
@@ -412,7 +409,7 @@ public class GameplayService {
         Tile tile = game.getBoard().getTileAt(target);
         Treasure nextTarget = player.checkTreasureOnTile(tile.getTreasure());
         if (nextTarget != null) {
-            notificationService.notifyNextTreasure(player.getId(), nextTarget);
+            notificationService.sendNextTreasure(player.getId(), nextTarget);
         }
         if (tile.getBonus() != null) {
             player.addBonus(tile.getBonus().getType());

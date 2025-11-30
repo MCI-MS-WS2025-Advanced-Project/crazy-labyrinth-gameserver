@@ -140,6 +140,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
             sessionManager.registerPlayerSession(playerId, session.getId());
             notificationService.sendConnectAck(playerId);
+            notificationService.sendServerInfo(playerId);
         } catch (GameDomainException | IllegalStateException e) {
             sendError(session, ErrorCode.GENERAL, e.getMessage());
         }

@@ -18,6 +18,7 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.EventType;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket.SessionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -31,19 +32,43 @@ import java.util.stream.Collectors;
 @Service
 public class WebSocketNotificationService implements NotificationService {
 
+    /** Logger for logging error and debug messages. */
     private static final Logger log = LoggerFactory.getLogger(WebSocketNotificationService.class);
 
+    /** Manages WebSocket sessions and message delivery to clients. */
     private final SessionManager sessionManager;
+
+    /** Serializes objects to JSON for WebSocket transmission. */
     private final ObjectMapper objectMapper;
+
+    /** The current version of the game server. */
+    private final String serverVersion;
+
+    /** The protocol version used for client-server communication. */
+    private final String protocolVersion;
+
+    /** The message of the day displayed to clients.*/
+    private final String motd;
 
     /**
      * Constructs a WebSocketNotificationService with required dependencies.
      * @param sessionManager the session manager for WebSocket connections
      * @param objectMapper the object mapper for JSON serialization
+     * @param serverVersion the server version
+     * @param protocolVersion the protocol version
+     * @param motd the message of the day
      */
-    public WebSocketNotificationService(SessionManager sessionManager, ObjectMapper objectMapper) {
+    public WebSocketNotificationService(
+            SessionManager sessionManager,
+            ObjectMapper objectMapper,
+            @Value("${game.server.version:1.0.0}") String serverVersion,
+            @Value("${game.server.protocol-version:1.0.0}") String protocolVersion,
+            @Value("${game.server.motd:Welcome!}") String motd) {
         this.sessionManager = sessionManager;
         this.objectMapper = objectMapper;
+        this.serverVersion = serverVersion;
+        this.protocolVersion = protocolVersion;
+        this.motd = motd;
     }
 
     /**
@@ -103,19 +128,6 @@ public class WebSocketNotificationService implements NotificationService {
     }
 
     /**
-     * Sends the next treasure card notification to a specific player.
-     * @param playerId the ID of the player
-     * @param treasure the next treasure card
-     */
-    @Override
-    public void notifyNextTreasure(String playerId, Treasure treasure) {
-        NextTreasureCardEvent payload = new NextTreasureCardEvent();
-        payload.setType(EventType.NEXT_TREASURE);
-        payload.setTreasure(treasure);
-        sendToUser(playerId, payload);
-    }
-
-    /**
      * Broadcasts an achievement unlocked event for a player to all clients.
      * @param playerId the ID of the player
      * @param achievementType the type of achievement unlocked
@@ -156,6 +168,19 @@ public class WebSocketNotificationService implements NotificationService {
     }
 
     /**
+     * Sends the next treasure card notification to a specific player.
+     * @param playerId the ID of the player
+     * @param treasure the next treasure card
+     */
+    @Override
+    public void sendNextTreasure(String playerId, Treasure treasure) {
+        NextTreasureCardEvent payload = new NextTreasureCardEvent();
+        payload.setType(EventType.NEXT_TREASURE);
+        payload.setTreasure(treasure);
+        sendToUser(playerId, payload);
+    }
+
+    /**
      * Sends a connection acknowledgement to a specific player.
      * @param playerId the ID of the player to acknowledge
      */
@@ -164,6 +189,21 @@ public class WebSocketNotificationService implements NotificationService {
         ConnectAckEvent payload = new ConnectAckEvent();
         payload.setType(EventType.CONNECT_ACK);
         payload.setPlayerId(playerId);
+        sendToUser(playerId, payload);
+    }
+
+    /**
+     * Sends server information to a specific player.
+     * @param playerId the ID of the player to notify
+     */
+    @Override
+    public void sendServerInfo(String playerId){
+        ServerInfoEvent payload = new ServerInfoEvent();
+        payload.setType(EventType.SERVER_INFO);
+        payload.setServerVersion(serverVersion);
+        payload.setProtocolVersion(protocolVersion);
+        payload.setMotd(motd);
+        payload.setServerTime(java.time.Instant.now().toString());
         sendToUser(playerId, payload);
     }
 

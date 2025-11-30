@@ -45,12 +45,6 @@ public interface NotificationService {
      */
     void notifyPlayerTurn(Player currentPlayer, Tile extraTile, Integer turnTimeLimitSeconds);
 
-    /**
-     * Sends a unicast notification to a specific player about their next target treasure card.
-     * @param playerId the ID of the player to notify
-     * @param treasure the next treasure card for the player
-     */
-    void notifyNextTreasure(String playerId, Treasure treasure);
 
     /**
      * Broadcasts that a player has unlocked an achievement to all clients.
@@ -73,8 +67,21 @@ public interface NotificationService {
     void notifyPlayerDisconnected(String playerId);
 
     /**
+     * Sends a unicast notification to a specific player about their next target treasure card.
+     * @param playerId the ID of the player to notify
+     * @param treasure the next treasure card for the player
+     */
+    void sendNextTreasure(String playerId, Treasure treasure);
+
+    /**
      * Sends a unicast acknowledgement to a player for a successful connection, including their assigned Player ID.
      * @param playerId the ID of the player to acknowledge
      */
     void sendConnectAck(String playerId);
+
+    /**
+     * Sends a unicast notification to a player with their current game information.
+     * @param playerId the ID of the player to notify
+     */
+    void sendServerInfo(String playerId);
 }
