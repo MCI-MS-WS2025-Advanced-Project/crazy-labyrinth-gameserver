@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.infrastructure.scheduling;
 
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameTimerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameplayService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
 import java.util.concurrent.ScheduledFuture;
@@ -27,16 +28,22 @@ public class SpringGameTimerService implements GameTimerService {
     /** Scheduled future for the turn timer task. */
     private ScheduledFuture<?> turnTask;
     /** Stores the total turn time in seconds. */
-    private static final int TOTAL_TURN_TIME_SECONDS = 30;
+    private final Integer turnTimeoutSeconds;
 
     /**
      * Constructs a SpringGameTimerService with required dependencies.
      * @param taskScheduler the TaskScheduler for scheduling tasks
      * @param gameplayService the GameplayService for handling turn timeouts
+     * @param turnTimeoutSeconds the total turn time in seconds from configuration
      */
-    public SpringGameTimerService(TaskScheduler taskScheduler, GameplayService gameplayService) {
+    public SpringGameTimerService(
+            TaskScheduler taskScheduler,
+            GameplayService gameplayService,
+            @Value("${game.player-timeout.seconds:30}") Integer turnTimeoutSeconds) {
+
         this.taskScheduler = taskScheduler;
         this.gameplayService = gameplayService;
+        this.turnTimeoutSeconds = turnTimeoutSeconds;
     }
 
     /**
@@ -68,7 +75,7 @@ public class SpringGameTimerService implements GameTimerService {
         stopTurnTimer();
         turnTask = taskScheduler.schedule(
                 () -> gameplayService.handlePlayerTurnTimeout(playerId),
-                Instant.now().plusSeconds(TOTAL_TURN_TIME_SECONDS)
+                Instant.now().plusSeconds(turnTimeoutSeconds)
         );
     }
 
@@ -88,6 +95,6 @@ public class SpringGameTimerService implements GameTimerService {
      */
     @Override
     public Integer getTotalTurnTimeSeconds() {
-        return TOTAL_TURN_TIME_SECONDS;
+        return turnTimeoutSeconds;
     }
 }

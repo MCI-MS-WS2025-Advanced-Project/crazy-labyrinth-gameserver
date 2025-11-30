@@ -9,8 +9,8 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 @EqualsAndHashCode(callSuper = true)
 public class StartGameCommand extends Command {
     private BoardSize boardSize;
-    private int treasureCardCount = 24;
-    private int totalBonusCount = 0;
+    private Integer treasureCardCount;
+    private Integer totalBonusCount;
     private Integer gameDurationInSeconds;
 
     public StartGameCommand() {

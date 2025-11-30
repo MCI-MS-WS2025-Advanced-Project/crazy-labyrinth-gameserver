@@ -17,6 +17,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
 import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -42,6 +43,16 @@ public class GameplayService {
     private final AiDecisionService aiService;
     /** Service for managing player connections. */
     private final ConnectionService connectionService;
+    /** Default board size rows. */
+    private final Integer defaultBoardSizeRows;
+    /** Default board size columns. */
+    private final Integer defaultBoardSizeCols;
+    /** Default treasure card count. */
+    private final Integer defaultTreasureCardCount;
+    /** Default total bonus count. */
+    private final Integer defaultTotalBonusCount;
+    /** Default game duration in seconds. */
+    private final Integer defaultGameDurationInSeconds;
 
     /**
      * Constructs a GameplayService with required dependencies.
@@ -52,6 +63,11 @@ public class GameplayService {
      * @param notificationService Service for notifications
      * @param aiService Service for AI decisions
      * @param connectionService Service for managing player connections
+     * @param defaultBoardSizeRows Default board rows
+     * @param defaultBoardSizeCols Default board columns
+     * @param defaultTreasureCardCount Default treasure card count
+     * @param defaultTotalBonusCount Default total bonus count
+     * @param defaultGameDurationInSeconds Default game duration in seconds
      */
     public GameplayService(GameFactory gameFactory,
                            GameRepository gameRepository,
@@ -59,7 +75,12 @@ public class GameplayService {
                            GameTimerService timerService,
                            NotificationService notificationService,
                            AiDecisionService aiService,
-                           ConnectionService connectionService) {
+                           ConnectionService connectionService,
+                           @Value("${game.default.board-size.rows:7}") Integer defaultBoardSizeRows,
+                           @Value("${game.default.board-size.cols:7}") Integer defaultBoardSizeCols,
+                           @Value("${game.default.treasure-count:3}") Integer defaultTreasureCardCount,
+                           @Value("${game.default.bonus-count:2}") Integer defaultTotalBonusCount,
+                           @Value("${game.default.game-duration.seconds:1800}") Integer defaultGameDurationInSeconds) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.pathFinder = pathFinder;
@@ -67,6 +88,11 @@ public class GameplayService {
         this.notificationService = notificationService;
         this.aiService = aiService;
         this.connectionService = connectionService;
+        this.defaultBoardSizeRows = defaultBoardSizeRows;
+        this.defaultBoardSizeCols = defaultBoardSizeCols;
+        this.defaultTreasureCardCount = defaultTreasureCardCount;
+        this.defaultTotalBonusCount = defaultTotalBonusCount;
+        this.defaultGameDurationInSeconds = defaultGameDurationInSeconds;
     }
 
     /**
@@ -93,16 +119,23 @@ public class GameplayService {
         List<PlayerInfo> currentInfos = lobbyGame.getPlayers().stream()
                 .map(p -> new PlayerInfo(p.getId(), p.getName(), p.getColor(), p.isAdmin(), p.isReady()))
                 .toList();
+
+        int finalBoardSizeRows = config.getBoardSize() != null ? config.getBoardSize().getRows() : defaultBoardSizeRows;
+        int finalBoardSizeCols = config.getBoardSize() != null ? config.getBoardSize().getCols() : defaultBoardSizeCols;
+        int finalTreasureCardCount = config.getTreasureCardCount() != null ? config.getTreasureCardCount() : defaultTreasureCardCount;
+        int finalTotalBonusCount = config.getTotalBonusCount() != null ? config.getTotalBonusCount() : defaultTotalBonusCount;
+        int finalGameDurationInSeconds = config.getGameDurationInSeconds() != null ? config.getGameDurationInSeconds() : defaultGameDurationInSeconds;
+
         Game initializedGame = gameFactory.createInitializedGame(
                 currentInfos,
-                config.getBoardSize().getRows(),
-                config.getBoardSize().getCols(),
-                config.getTreasureCardCount(),
-                config.getTotalBonusCount()
+                finalBoardSizeRows,
+                finalBoardSizeCols,
+                finalTreasureCardCount,
+                finalTotalBonusCount
         );
         initializedGame.start();
         gameRepository.save(initializedGame);
-        timerService.startGameTimer(config.getGameDurationInSeconds());
+        timerService.startGameTimer(finalGameDurationInSeconds);
         timerService.startTurnTimer(initializedGame.getCurrentPlayer().getId());
         gameRepository.save(initializedGame);
         notificationService.notifyGameStarted(initializedGame);
