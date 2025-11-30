@@ -12,13 +12,26 @@ import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+/**
+ * Service for managing the game lobby, including player connections and disconnections.
+ * Handles player assignment, admin designation, and lobby state notifications.
+ */
 @Service
 public class LobbyService {
 
+    /** Repository for game state management. */
     private final GameRepository gameRepository;
+    /** Factory for creating new game instances. */
     private final GameFactory gameFactory;
+    /** Service for sending lobby notifications. */
     private final NotificationService notificationService;
 
+    /**
+     * Constructs a LobbyService with required dependencies.
+     * @param gameRepository Repository for game state
+     * @param gameFactory Factory for game creation
+     * @param notificationService Service for lobby notifications
+     */
     public LobbyService(GameRepository gameRepository,
                         GameFactory gameFactory,
                         NotificationService notificationService) {
@@ -28,8 +41,11 @@ public class LobbyService {
     }
 
     /**
-     * Handles a player trying to join the game.
-     * @return The new or existing Player ID.
+     * Handles a player trying to join the game lobby.
+     * Creates a new lobby if none exists, assigns admin and color, and notifies clients.
+     * @param cmd The connect command containing player info
+     * @return The new or existing Player ID
+     * @throws GameDomainException.GeneralGameException if joining a game in progress
      */
     public String handleConnect(ConnectCommand cmd) {
         Game game = gameRepository.getGame();
@@ -69,6 +85,11 @@ public class LobbyService {
         return newPlayerId;
     }
 
+    /**
+     * Handles a player disconnecting from the lobby.
+     * Removes the player, reassigns admin if needed, and notifies clients.
+     * @param playerId The ID of the disconnecting player
+     */
     public void handleDisconnect(String playerId) {
         Game game = gameRepository.getGame();
         if (game == null || game.getStatus() != GameStatus.LOBBY) {
@@ -77,7 +98,6 @@ public class LobbyService {
             return;
         }
 
-        // Remove the player
         boolean removed = game.getPlayers().removeIf(p -> p.getId().equals(playerId));
 
         if (removed) {
@@ -97,6 +117,11 @@ public class LobbyService {
         }
     }
 
+    /**
+     * Assigns the next available player color based on the current lobby state.
+     * @param game The current game lobby
+     * @return The assigned PlayerColor
+     */
     private PlayerColor assignNextAvailableColor(Game game) {
         int count = game.getPlayers().size();
         PlayerColor[] colors = PlayerColor.values();

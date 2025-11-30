@@ -8,37 +8,51 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * INFRASTRUCTURE
- * Manages raw WebSocket sessions.
- * Acts as the bridge between "Player IDs" and "Network Connections".
+ * Manages WebSocket sessions and player-session associations for the game server.
+ * <p>
+ * Provides methods to add/remove sessions, bind player IDs to sessions, broadcast messages,
+ * and send messages to specific players. Acts as the bridge between player IDs and network connections.
+ * </p>
  */
 @Component
 public class SessionManager {
 
-    // Map<SessionID, WebSocketSession>
+    /** Stores active WebSocket sessions by session ID. */
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
-
-    // Map<PlayerID, SessionID> (Reverse lookup for sending messages to specific players)
+    /** Maps player IDs to session IDs for reverse lookup. */
     private final Map<String, String> playerSessionMap = new ConcurrentHashMap<>();
 
+    /**
+     * Adds a new WebSocket session to the manager.
+     * @param session the WebSocketSession to add
+     */
     public void addSession(WebSocketSession session) {
         sessions.put(session.getId(), session);
     }
 
+    /**
+     * Removes a WebSocket session by its session ID and updates player-session mapping.
+     * @param sessionId the ID of the session to remove
+     */
     public void removeSession(String sessionId) {
         sessions.remove(sessionId);
-        // Also remove from player map if it exists
         playerSessionMap.values().removeIf(val -> val.equals(sessionId));
     }
 
     /**
-     * Binds a Player ID (from the Game Logic) to a WebSocket Session.
-     * Call this after a successful CONNECT command.
+     * Binds a player ID to a WebSocket session ID after a successful connection.
+     * @param playerId the player ID
+     * @param sessionId the session ID
      */
     public void registerPlayerSession(String playerId, String sessionId) {
         playerSessionMap.put(playerId, sessionId);
     }
 
+    /**
+     * Retrieves the player ID associated with a given session ID.
+     * @param sessionId the session ID
+     * @return the player ID, or null if not found
+     */
     public String getPlayerId(String sessionId) {
         return playerSessionMap.entrySet().stream()
                 .filter(entry -> entry.getValue().equals(sessionId))
@@ -47,16 +61,30 @@ public class SessionManager {
                 .orElse(null);
     }
 
+    /**
+     * Retrieves the WebSocket session associated with a given player ID.
+     * @param playerId the player ID
+     * @return the WebSocketSession, or null if not found
+     */
     public WebSocketSession getSessionByPlayerId(String playerId) {
         String sessionId = playerSessionMap.get(playerId);
         if (sessionId == null) return null;
         return sessions.get(sessionId);
     }
 
+    /**
+     * Broadcasts a message to all active WebSocket sessions.
+     * @param message the message to broadcast
+     */
     public void broadcast(String message) {
         sessions.values().forEach(session -> sendToSession(session, message));
     }
 
+    /**
+     * Sends a message to a specific player by their player ID.
+     * @param playerId the player ID
+     * @param message the message to send
+     */
     public void sendToPlayer(String playerId, String message) {
         WebSocketSession session = getSessionByPlayerId(playerId);
         if (session != null) {
@@ -64,13 +92,18 @@ public class SessionManager {
         }
     }
 
+    /**
+     * Sends a message to a specific WebSocket session.
+     * @param session the WebSocketSession
+     * @param message the message to send
+     */
     private void sendToSession(WebSocketSession session, String message) {
         try {
             if (session.isOpen()) {
                 session.sendMessage(new org.springframework.web.socket.TextMessage(message));
             }
         } catch (IOException e) {
-            // Log error, maybe remove session
+            // TODO: Log error and consider removing session if necessary
         }
     }
 }

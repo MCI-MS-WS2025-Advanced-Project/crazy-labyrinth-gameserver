@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.integration.management.client;
+package mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -7,28 +7,42 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerRegistration;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerUpdate;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerRegistration;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerResponse;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerUpdate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * HTTP client for communicating with the Management Server API. Handles registration, updates, and
- * deregistration of game servers.
+ * HTTP client for communicating with the Management Server API.
+ *
+ * <p>Handles registration, updates, and deregistration of game servers. Provides methods for
+ * server registration, heartbeat updates, and unregistration.</p>
  */
 @Component
 public class ManagementServerClient {
 
+    /** Logger for client operations and errors. */
     private static final Logger log = LoggerFactory.getLogger(ManagementServerClient.class);
 
+    /** Base URL of the management server. */
     private final String managementServerUrl;
+    /** HTTP client for making requests. */
     private final HttpClient httpClient;
+    /** ObjectMapper for JSON serialization/deserialization. */
     private final ObjectMapper objectMapper;
+    /** Timeout for HTTP requests. */
     private final Duration requestTimeout;
 
+    /**
+     * Constructs a ManagementServerClient with configuration and dependencies.
+     *
+     * @param managementServerUrl Base URL of the management server
+     * @param timeoutMillis Request timeout in milliseconds
+     * @param objectMapper ObjectMapper for JSON serialization/deserialization
+     */
     public ManagementServerClient(
             @Value("${management.server.url:}") String managementServerUrl,
             @Value("${management.server.request.timeout.milliseconds:5000}") long timeoutMillis,
@@ -44,7 +58,7 @@ public class ManagementServerClient {
     }
 
     /**
-     * Register a new game server with the management server.
+     * Registers a new game server with the management server.
      *
      * @param registration The registration data
      * @return The server response with assigned ID, or null if registration failed
@@ -91,7 +105,7 @@ public class ManagementServerClient {
     }
 
     /**
-     * Send a heartbeat update to the management server.
+     * Sends a heartbeat update to the management server.
      *
      * @param serverId The server ID
      * @param update The update data
@@ -142,7 +156,7 @@ public class ManagementServerClient {
     }
 
     /**
-     * Unregister a game server from the management server.
+     * Unregisters a game server from the management server.
      *
      * @param serverId The server ID
      * @return true if unregistration was successful, false otherwise
@@ -190,7 +204,7 @@ public class ManagementServerClient {
     }
 
     /**
-     * Check if the management server is configured.
+     * Checks if the management server is configured.
      *
      * @return true if configured, false otherwise
      */

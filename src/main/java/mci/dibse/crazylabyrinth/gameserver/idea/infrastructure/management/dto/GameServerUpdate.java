@@ -1,10 +1,10 @@
-package mci.dibse.crazylabyrinth.gameserver.integration.management.dto;
+package mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.enums.ServerStatus;
+import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.enums.ServerStatus;
 
 /**
  * DTO for updating game server status (heartbeat).

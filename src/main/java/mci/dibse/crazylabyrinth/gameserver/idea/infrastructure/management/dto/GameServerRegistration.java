@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.integration.management.dto;
+package mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
