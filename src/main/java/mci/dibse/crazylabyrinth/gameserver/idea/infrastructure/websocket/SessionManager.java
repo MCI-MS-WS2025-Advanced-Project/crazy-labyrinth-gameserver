@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.websocket;
 
+import mci.dibse.crazylabyrinth.gameserver.idea.application.service.ConnectionService;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
@@ -15,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * </p>
  */
 @Component
-public class SessionManager {
+public class SessionManager implements ConnectionService {
 
     /** Stores active WebSocket sessions by session ID. */
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
@@ -104,6 +106,18 @@ public class SessionManager {
             }
         } catch (IOException e) {
             // TODO: Log error and consider removing session if necessary
+        }
+    }
+
+    @Override
+    public void closeConnection(String playerId, String reason){
+        WebSocketSession session = getSessionByPlayerId(playerId);
+        if (session != null && session.isOpen()) {
+            try {
+                session.close(CloseStatus.POLICY_VIOLATION.withReason(reason));
+            } catch (IOException e) {
+                //TODO: Log error
+            }
         }
     }
 }

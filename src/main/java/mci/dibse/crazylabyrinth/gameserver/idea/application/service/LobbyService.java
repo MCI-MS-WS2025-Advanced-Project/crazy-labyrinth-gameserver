@@ -93,8 +93,6 @@ public class LobbyService {
     public void handleDisconnect(String playerId) {
         Game game = gameRepository.getGame();
         if (game == null || game.getStatus() != GameStatus.LOBBY) {
-            // If game is running, disconnection is handled differently (GameTimerService / AFK logic)
-            // This method is primarily for leaving the LOBBY.
             return;
         }
 
