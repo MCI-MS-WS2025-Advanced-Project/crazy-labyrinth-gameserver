@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.idea.domain.repository.GameRepository;
-import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.client.ManagementServerClient;
-import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerRegistration;
-import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.idea.infrastructure.management.ManagementServerLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.client.ManagementServerClient;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerRegistration;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerResponse;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.ManagementServerLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
