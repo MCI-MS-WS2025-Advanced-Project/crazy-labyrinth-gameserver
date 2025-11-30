@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.config;
 
-import mci.dibse.crazylabyrinth.gameserver.idea.presentation.GameWebSocketHandler;
+import mci.dibse.crazylabyrinth.gameserver.presentation.GameWebSocketHandler;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
