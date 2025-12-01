@@ -1,6 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.exception;
 
-import lombok.Getter;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.ErrorCode;
 
 /**
@@ -11,7 +10,6 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.ErrorCode;
  * invalid pushes, unavailable bonuses, and general game errors.
  * </p>
  */
-@Getter
 public abstract class GameException extends RuntimeException {
     /**
      * The error code associated with this exception.
@@ -27,6 +25,14 @@ public abstract class GameException extends RuntimeException {
     protected GameException(ErrorCode errorCode, String message) {
         super(message);
         this.errorCode = errorCode;
+    }
+
+    /**
+     * Gets the error code associated with this exception.
+     * @return the error code
+     */
+    public ErrorCode getErrorCode() {
+        return errorCode;
     }
 
     /**

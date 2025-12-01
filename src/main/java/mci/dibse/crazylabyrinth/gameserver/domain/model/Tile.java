@@ -1,11 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
-import lombok.Getter;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TileShape;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -15,9 +15,9 @@ import java.util.Set;
  * <p>
  * Stores tile shape, fixed status, treasure, entrances, and bonus. Provides logic for
  * validating entrances, removing bonuses, and checking exits in a given direction.
+ * Returns unmodifiable collections to protect internal state.
  * </p>
  */
-@Getter
 public class Tile {
     /** The shape of the tile (L, I, T, etc.). */
     private final TileShape shape;
@@ -43,15 +43,16 @@ public class Tile {
         this.treasure = treasure;
         this.bonus = bonus;
         this.isFixed = isFixed;
-        setEntrances(initialEntrances);
+        rotateToOrientation(initialEntrances);
     }
 
     /**
-     * Sets the entrances for the tile, validating against the tile's shape.
-     * @param newEntrances the new entrances (directions)
+     * Rotates the tile to a new orientation by setting its entrances.
+     * This is a domain operation used when pushing the spare tile into the board.
+     * @param newEntrances the new entrances (directions) for the rotated tile
      * @throws GameException.InvalidPushException if entrances do not match the shape
      */
-    public void setEntrances(List<Direction> newEntrances) {
+    public void rotateToOrientation(List<Direction> newEntrances) {
         if (!shape.isValidOrientation(newEntrances)) {
             throw new GameException.InvalidPushException("These entrances do not match the tile's shape!");
         }
@@ -63,6 +64,32 @@ public class Tile {
      */
     public void removeBonus() {
         this.bonus = null;
+    }
+
+    // Getters
+
+    public TileShape getShape() {
+        return shape;
+    }
+
+    public boolean isFixed() {
+        return isFixed;
+    }
+
+    public Treasure getTreasure() {
+        return treasure;
+    }
+
+    /**
+     * Gets an unmodifiable view of the tile's entrances.
+     * @return unmodifiable set of directions
+     */
+    public Set<Direction> getEntrances() {
+        return Collections.unmodifiableSet(entrances);
+    }
+
+    public Bonus getBonus() {
+        return bonus;
     }
 
     /**

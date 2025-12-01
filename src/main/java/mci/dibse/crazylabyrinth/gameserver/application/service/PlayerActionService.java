@@ -20,6 +20,8 @@ public class PlayerActionService {
     private final PathFindingService pathFinder;
     private final NotificationService notificationService;
     private final TurnManagementService turnManagementService;
+    private final mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher;
+    private final GameStateDTOMapper dtoMapper;
 
     /**
      * Constructs a PlayerActionService with required dependencies.
@@ -28,11 +30,15 @@ public class PlayerActionService {
             GameRepository gameRepository,
             PathFindingService pathFinder,
             NotificationService notificationService,
-            TurnManagementService turnManagementService) {
+            TurnManagementService turnManagementService,
+            mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher,
+            GameStateDTOMapper dtoMapper) {
         this.gameRepository = gameRepository;
         this.pathFinder = pathFinder;
         this.notificationService = notificationService;
         this.turnManagementService = turnManagementService;
+        this.eventPublisher = eventPublisher;
+        this.dtoMapper = dtoMapper;
     }
 
     /**
@@ -47,7 +53,8 @@ public class PlayerActionService {
         game.executePush(playerId, cmd.getRowOrColIndex(), cmd.getDirection(), cmd.getTileEntrances());
 
         gameRepository.save(game);
-        notificationService.notifyGameStateUpdate(game);
+        eventPublisher.publishEventsFrom(game);
+        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
     }
 
     /**
@@ -63,7 +70,8 @@ public class PlayerActionService {
         Treasure nextTreasure = game.executeMove(playerId, target, pathFinder::isPathValid);
 
         gameRepository.save(game);
-        notificationService.notifyGameStateUpdate(game);
+        eventPublisher.publishEventsFrom(game);
+        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
 
         turnManagementService.handleMoveCompletion(game, nextTreasure);
     }
@@ -80,7 +88,8 @@ public class PlayerActionService {
         Treasure nextTreasure = game.executeBeamBonus(playerId, cmd.getTargetCoordinates());
 
         gameRepository.save(game);
-        notificationService.notifyGameStateUpdate(game);
+        eventPublisher.publishEventsFrom(game);
+        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
 
         turnManagementService.handleMoveCompletion(game, nextTreasure);
     }
@@ -97,7 +106,8 @@ public class PlayerActionService {
         game.executeSwapBonus(playerId, targetPlayerId);
 
         gameRepository.save(game);
-        notificationService.notifyGameStateUpdate(game);
+        eventPublisher.publishEventsFrom(game);
+        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
     }
 
     /**
@@ -112,7 +122,8 @@ public class PlayerActionService {
         game.executePushFixedBonus(playerId, cmd.getRowOrColIndex(), cmd.getDirection(), cmd.getTileEntrances());
 
         gameRepository.save(game);
-        notificationService.notifyGameStateUpdate(game);
+        eventPublisher.publishEventsFrom(game);
+        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
     }
 
     /**
@@ -126,7 +137,8 @@ public class PlayerActionService {
         game.executePushTwiceBonus(playerId);
 
         gameRepository.save(game);
-        notificationService.notifyGameStateUpdate(game);
+        eventPublisher.publishEventsFrom(game);
+        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
     }
 
     /**

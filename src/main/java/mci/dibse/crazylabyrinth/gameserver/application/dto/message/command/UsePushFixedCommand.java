@@ -1,27 +1,21 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
 import java.util.List;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class UsePushFixedCommand extends Command {
-    private int rowOrColIndex;
-    private Direction direction;
-    private List<Direction> tileEntrances;
+/**
+ * Command for using the Push Fixed bonus to push a normally fixed row/column.
+ * Immutable record implementing Command interface.
+ */
+public record UsePushFixedCommand(
+    int rowOrColIndex,
+    Direction direction,
+    List<Direction> tileEntrances
+) implements Command {
 
-    public UsePushFixedCommand() {
-        super(CommandType.USE_PUSH_FIXED);
-    }
-
-    public UsePushFixedCommand(
-            int rowOrColIndex, Direction direction, List<Direction> tileEntrances) {
-        super(CommandType.USE_PUSH_FIXED);
-        this.rowOrColIndex = rowOrColIndex;
-        this.direction = direction;
-        this.tileEntrances = tileEntrances;
+    @Override
+    public CommandType getType() {
+        return CommandType.USE_PUSH_FIXED;
     }
 }

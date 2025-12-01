@@ -29,6 +29,8 @@ public class LobbyService {
     private final NotificationService notificationService;
     /** Maximum number of players allowed in the lobby. */
     private final Integer maxPlayers;
+    /** Mapper for converting domain models to DTOs. */
+    private final GameStateDTOMapper dtoMapper;
 
     /**
      * Constructs a LobbyService with required dependencies.
@@ -36,15 +38,18 @@ public class LobbyService {
      * @param gameFactory Factory for game creation
      * @param notificationService Service for lobby notifications
      * @param maxPlayers Maximum players allowed in lobby
+     * @param dtoMapper Mapper for DTOs
      */
     public LobbyService(GameRepository gameRepository,
                         GameFactory gameFactory,
                         NotificationService notificationService,
-                        @Value("${game.lobby.max-players:4}") Integer maxPlayers) {
+                        @Value("${game.lobby.max-players:4}") Integer maxPlayers,
+                        GameStateDTOMapper dtoMapper) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.notificationService = notificationService;
         this.maxPlayers = maxPlayers;
+        this.dtoMapper = dtoMapper;
     }
 
     /**
@@ -91,7 +96,7 @@ public class LobbyService {
 
         players.add(newPlayer);
 
-        notificationService.notifyLobbyState(game);
+        notificationService.notifyLobbyState(dtoMapper.mapToPlayerInfoList(game));
 
         return newPlayerId;
     }
@@ -121,7 +126,7 @@ public class LobbyService {
             }
 
             if (gameRepository.getGame() != null) {
-                notificationService.notifyLobbyState(game);
+                notificationService.notifyLobbyState(dtoMapper.mapToPlayerInfoList(game));
             }
         }
     }

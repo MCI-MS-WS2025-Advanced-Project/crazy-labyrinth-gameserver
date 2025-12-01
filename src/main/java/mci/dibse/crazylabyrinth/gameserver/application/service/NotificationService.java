@@ -1,9 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameOverDTO;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameStateDTO;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.model.PlayerTurnDTO;
+import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.AchievementType;
 
@@ -12,39 +12,40 @@ import java.util.List;
 /**
  * NotificationService provides methods for broadcasting game events and updates to clients.
  * <p>
- * Implementations should deliver notifications for lobby state, game start, game state updates,
- * player turns, achievements, game over, player disconnections, and connection acknowledgements.
+ * Uses DTOs at the interface boundary to prevent infrastructure layer from depending
+ * on domain models, following Clean Architecture principles.
+ * </p>
+ * <p>
+ * Addresses Issue #27: No Clear Application Boundary
+ * Addresses Issue #13: Notification Service Interface Uses Domain Models
  * </p>
  */
 public interface NotificationService {
 
     /**
      * Broadcasts the current list of players in the lobby to all clients.
-     * @param game the current game lobby state
+     * @param players the list of player information in the lobby
      */
-    void notifyLobbyState(Game game);
+    void notifyLobbyState(List<PlayerInfo> players);
 
     /**
      * Broadcasts that the game has officially started, including the initial board state.
-     * @param game the game instance that has started
+     * @param gameState the initial game state
      */
-    void notifyGameStarted(Game game);
+    void notifyGameStarted(GameStateDTO gameState);
 
     /**
      * Broadcasts the full current state of the game (board and players) to all clients.
      * Should be called after every move or push.
-     * @param game the current game state
+     * @param gameState the current game state as DTO
      */
-    void notifyGameStateUpdate(Game game);
+    void notifyGameStateUpdate(GameStateDTO gameState);
 
     /**
      * Broadcasts whose turn it is and the current spare tile to all clients.
-     * @param currentPlayer the player whose turn it is
-     * @param extraTile the extra tile that the player can push
-     * @param turnTimeLimitSeconds the time limit for the turn in seconds
+     * @param playerTurn the player turn information as DTO
      */
-    void notifyPlayerTurn(Player currentPlayer, Tile extraTile, Integer turnTimeLimitSeconds);
-
+    void notifyPlayerTurn(PlayerTurnDTO playerTurn);
 
     /**
      * Broadcasts that a player has unlocked an achievement to all clients.
@@ -55,10 +56,9 @@ public interface NotificationService {
 
     /**
      * Broadcasts the final results of the game, including the winner and ranking.
-     * @param winner the winning player
-     * @param ranking the final ranking of all players
+     * @param gameOver the game over information as DTO
      */
-    void notifyGameOver(Player winner, List<RankingEntry> ranking);
+    void notifyGameOver(GameOverDTO gameOver);
 
     /**
      * Broadcasts that a player has disconnected from the game to all clients.

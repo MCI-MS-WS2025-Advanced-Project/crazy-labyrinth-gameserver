@@ -1,22 +1,27 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class ConnectCommand extends Command {
-    private String username;
-    private String playerId;
+/**
+ * Command for a player connecting to the game.
+ * Immutable record implementing Command interface.
+ */
+public record ConnectCommand(
+    String username,
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    String playerId
+) implements Command {
 
-    public ConnectCommand() {
-        super(CommandType.CONNECT);
+    /**
+     * Constructor for deserialization (username only).
+     */
+    public ConnectCommand(String username) {
+        this(username, null);
     }
 
-    public ConnectCommand(String username, String playerId) {
-        super(CommandType.CONNECT);
-        this.username = username;
-        this.playerId = playerId;
+    @Override
+    public CommandType getType() {
+        return CommandType.CONNECT;
     }
 }

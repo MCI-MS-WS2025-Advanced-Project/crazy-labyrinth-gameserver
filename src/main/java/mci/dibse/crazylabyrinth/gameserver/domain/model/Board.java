@@ -15,19 +15,14 @@ import java.util.*;
 public class Board {
 
     /** The tiles on the board. */
-    @Getter
     private final Tile[][] tiles;
     /** Number of rows in the board. */
-    @Getter
     private final int rows;
     /** Number of columns in the board. */
-    @Getter
     private final int cols;
     /** The spare tile owned by the board. */
-    @Getter
     private Tile spareTile;
     /** Information about the last push action performed. */
-    @Getter
     private PushActionInfo lastPush;
 
     /**
@@ -40,6 +35,28 @@ public class Board {
         this.rows = tiles.length;
         this.cols = tiles[0].length;
         this.spareTile = spareTile;
+    }
+
+    // Getters
+
+    public Tile[][] getTiles() {
+        return tiles;
+    }
+
+    public int getRows() {
+        return rows;
+    }
+
+    public int getCols() {
+        return cols;
+    }
+
+    public Tile getSpareTile() {
+        return spareTile;
+    }
+
+    public PushActionInfo getLastPush() {
+        return lastPush;
     }
 
     /**
@@ -88,7 +105,7 @@ public class Board {
      */
     public Tile getTileAt(Coordinates cords) {
         validateBounds(cords);
-        return tiles[cords.getY()][cords.getX()];
+        return tiles[cords.y()][cords.x()];
     }
 
     /**
@@ -99,7 +116,7 @@ public class Board {
      * @return the overflow tile
      */
     private Tile executeShift(int index, Direction direction, List<Direction> spareTileOrientation) {
-        this.spareTile.setEntrances(spareTileOrientation);
+        this.spareTile.rotateToOrientation(spareTileOrientation);
 
         this.spareTile = switch (direction) {
             case RIGHT -> shiftRowRight(index);
@@ -198,7 +215,7 @@ public class Board {
      * @param c the coordinates
      */
     private void validateBounds(Coordinates c) {
-        if (c.getX() < 0 || c.getX() >= cols || c.getY() < 0 || c.getY() >= rows) {
+        if (c.x() < 0 || c.x() >= cols || c.y() < 0 || c.y() >= rows) {
             throw new IndexOutOfBoundsException("Coordinate off board");
         }
     }

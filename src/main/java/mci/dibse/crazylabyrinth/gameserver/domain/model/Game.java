@@ -1,14 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
-import lombok.Getter;
+import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -23,31 +24,28 @@ import java.util.UUID;
 public class Game {
 
     /** Unique identifier for the game instance. */
-    @Getter
     private final String id = UUID.randomUUID().toString();
 
     /** The game board. */
-    @Getter
     private final Board board;
 
     /** List of players in the game. */
-    @Getter
     private final List<Player> players;
 
     /** Current game status (LOBBY, IN_PROGRESS, FINISHED). */
-    @Getter
     private GameStatus status = GameStatus.LOBBY;
 
     /** Current turn phase (WAITING_FOR_PUSH, WAITING_FOR_MOVE, etc.). */
-    @Getter
     private TurnState turnState = TurnState.WAITING_FOR_PUSH;
 
     /** The winning player, if the game is finished. */
-    @Getter
     private Player winner;
 
     /** Index of the current player in the players list. */
     private int currentPlayerIndex = 0;
+
+    /** Domain events that have occurred during this aggregate's operations. */
+    private final List<DomainEvent> domainEvents = new ArrayList<>();
 
     /**
      * Constructs a Game instance with the given board and players.
@@ -57,6 +55,55 @@ public class Game {
     public Game(Board board, List<Player> players) {
         this.board = board;
         this.players = players;
+    }
+
+    // Getters
+
+    public String getId() {
+        return id;
+    }
+
+    public Board getBoard() {
+        return board;
+    }
+
+    public List<Player> getPlayers() {
+        return Collections.unmodifiableList(players);
+    }
+
+    public GameStatus getStatus() {
+        return status;
+    }
+
+    public TurnState getTurnState() {
+        return turnState;
+    }
+
+    public Player getWinner() {
+        return winner;
+    }
+
+    /**
+     * Returns all domain events that have occurred and clears the list.
+     * @return list of domain events
+     */
+    public List<DomainEvent> getDomainEvents() {
+        return new ArrayList<>(domainEvents);
+    }
+
+    /**
+     * Clears all domain events from the aggregate.
+     */
+    public void clearDomainEvents() {
+        domainEvents.clear();
+    }
+
+    /**
+     * Registers a domain event.
+     * @param event the domain event to register
+     */
+    private void registerEvent(DomainEvent event) {
+        domainEvents.add(event);
     }
 
     /**
@@ -69,17 +116,24 @@ public class Game {
         this.currentPlayerIndex = 0;
         this.status = GameStatus.IN_PROGRESS;
         this.turnState = TurnState.WAITING_FOR_PUSH;
+
+        registerEvent(new GameStartedEvent(id));
     }
 
     /**
      * Advances to the next player's turn and resets the turn phase.
      */
     public void nextTurn() {
+        String previousPlayerId = getCurrentPlayer() != null ? getCurrentPlayer().getId() : null;
+
         // Cycle to next player
         this.currentPlayerIndex = (this.currentPlayerIndex + 1) % players.size();
 
         // Reset phase for the new player
         this.turnState = TurnState.WAITING_FOR_PUSH;
+
+        String currentPlayerId = getCurrentPlayer() != null ? getCurrentPlayer().getId() : null;
+        registerEvent(new TurnAdvancedEvent(id, previousPlayerId, currentPlayerId));
     }
 
     /**
@@ -143,11 +197,11 @@ public class Game {
     /**
      * Validates that it's the specified player's turn.
      * @param playerId the player ID to validate
-     * @throws GameException.NotYourTurnException if it's not the player's turn
+     * @throws mci.dibse.crazylabyrinth.gameserver.domain.exception.NotYourTurnException if it's not the player's turn
      */
     public void ensureIsPlayerTurn(String playerId) {
         if (!isCurrentPlayer(playerId)) {
-            throw new GameException.NotYourTurnException("It is not your turn!");
+            throw new mci.dibse.crazylabyrinth.gameserver.domain.exception.NotYourTurnException("It is not your turn!");
         }
     }
 
@@ -211,10 +265,12 @@ public class Game {
         board.shift(rowOrColIndex, direction, tileEntrances);
 
         for (Player player : players) {
-            player.onBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
+            player.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
         }
 
         turnState = TurnState.WAITING_FOR_MOVE;
+
+        registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
     }
 
     /**
@@ -233,14 +289,17 @@ public class Game {
         ensureTurnState(TurnState.WAITING_FOR_MOVE);
 
         Player player = getCurrentPlayer();
+        Coordinates fromPosition = player.getCurrentPosition();
 
-        if (!player.getCurrentPosition().equals(targetCoordinates)) {
-            if (!pathValidator.isPathValid(board, player.getCurrentPosition(), targetCoordinates)) {
+        if (!fromPosition.equals(targetCoordinates)) {
+            if (!pathValidator.isPathValid(board, fromPosition, targetCoordinates)) {
                 throw new GameException.InvalidMoveException("Path is blocked or invalid.");
             }
         }
 
         player.moveTo(targetCoordinates);
+        registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, targetCoordinates));
+
         return handleTileInteraction(player, targetCoordinates);
     }
 
@@ -257,13 +316,18 @@ public class Game {
         ensureTurnState(TurnState.WAITING_FOR_MOVE);
 
         Player player = getCurrentPlayer();
+        Coordinates fromPosition = player.getCurrentPosition();
 
         if (!player.useBonus(BonusType.BEAM)) {
             throw new GameException.BonusNotAvailableException("You do not have a Beam bonus.");
         }
 
+        registerEvent(new BonusUsedEvent(id, playerId, BonusType.BEAM));
+
         board.getTileAt(targetCoordinates); // Validates coordinates
         player.moveTo(targetCoordinates);
+        registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, targetCoordinates));
+
         return handleTileInteraction(player, targetCoordinates);
     }
 
@@ -283,6 +347,8 @@ public class Game {
         if (!actor.useBonus(BonusType.SWAP)) {
             throw new GameException.BonusNotAvailableException("No Swap bonus available.");
         }
+
+        registerEvent(new BonusUsedEvent(id, playerId, BonusType.SWAP));
 
         executeSwap(playerId, targetPlayerId);
     }
@@ -306,13 +372,17 @@ public class Game {
             throw new GameException.BonusNotAvailableException("No Push Fixed bonus.");
         }
 
+        registerEvent(new BonusUsedEvent(id, playerId, BonusType.PUSH_FIXED));
+
         board.shiftForce(rowOrColIndex, direction, tileEntrances);
 
         for (Player p : players) {
-            p.onBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
+            p.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
         }
 
         turnState = TurnState.WAITING_FOR_MOVE;
+
+        registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
     }
 
     /**
@@ -331,6 +401,8 @@ public class Game {
             throw new GameException.BonusNotAvailableException("No Push Twice bonus.");
         }
 
+        registerEvent(new BonusUsedEvent(id, playerId, BonusType.PUSH_TWICE));
+
         turnState = TurnState.WAITING_FOR_PUSH;
     }
 
@@ -344,11 +416,19 @@ public class Game {
     private Treasure handleTileInteraction(Player player, Coordinates coordinates) {
         Tile tile = board.getTileAt(coordinates);
 
-        Treasure nextTarget = player.checkTreasureOnTile(tile.getTreasure());
+        Treasure foundTreasure = tile.getTreasure();
+        Treasure nextTarget = player.checkTreasureOnTile(foundTreasure);
+
+        // If nextTarget is not null, it means a treasure was collected
+        if (nextTarget != null || (foundTreasure != null && player.getTreasuresFound().contains(foundTreasure))) {
+            registerEvent(new TreasureCollectedEvent(id, player.getId(), foundTreasure));
+        }
 
         if (tile.getBonus() != null) {
-            player.addBonus(tile.getBonus().getType());
+            BonusType bonusType = tile.getBonus().getType();
+            player.addBonus(bonusType);
             tile.removeBonus();
+            registerEvent(new BonusCollectedEvent(id, player.getId(), bonusType));
         }
 
         return nextTarget;
@@ -370,6 +450,7 @@ public class Game {
     public void finish(Player winner) {
         this.status = GameStatus.FINISHED;
         this.winner = winner;
+        registerEvent(new GameFinishedEvent(id, winner != null ? winner.getId() : null));
     }
 
     /**

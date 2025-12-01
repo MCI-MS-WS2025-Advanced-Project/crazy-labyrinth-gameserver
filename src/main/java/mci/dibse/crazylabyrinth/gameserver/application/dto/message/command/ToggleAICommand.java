@@ -1,20 +1,17 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class ToggleAICommand extends Command {
-    private boolean enabled;
+/**
+ * Command for toggling AI control for a player.
+ * Immutable record implementing Command interface.
+ */
+public record ToggleAICommand(
+    boolean enabled
+) implements Command {
 
-    public ToggleAICommand() {
-        super(CommandType.TOGGLE_AI);
-    }
-
-    public ToggleAICommand(boolean enabled) {
-        super(CommandType.TOGGLE_AI);
-        this.enabled = enabled;
+    @Override
+    public CommandType getType() {
+        return CommandType.TOGGLE_AI;
     }
 }

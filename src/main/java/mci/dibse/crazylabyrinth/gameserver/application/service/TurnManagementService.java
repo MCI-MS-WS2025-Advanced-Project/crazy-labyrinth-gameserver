@@ -2,10 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +21,9 @@ public class TurnManagementService {
     private final GameTimerService timerService;
     private final NotificationService notificationService;
     private final AiDecisionService aiService;
+    private final PlayerActionService playerActionService;
+    private final mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher;
+    private final GameStateDTOMapper dtoMapper;
 
     /**
      * Constructs a TurnManagementService with required dependencies.
@@ -31,11 +32,17 @@ public class TurnManagementService {
             GameRepository gameRepository,
             GameTimerService timerService,
             NotificationService notificationService,
-            AiDecisionService aiService) {
+            AiDecisionService aiService,
+            PlayerActionService playerActionService,
+            mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher,
+            GameStateDTOMapper dtoMapper) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.notificationService = notificationService;
         this.aiService = aiService;
+        this.playerActionService = playerActionService;
+        this.eventPublisher = eventPublisher;
+        this.dtoMapper = dtoMapper;
     }
 
     /**
@@ -47,16 +54,18 @@ public class TurnManagementService {
         game.nextTurn();
         timerService.startTurnTimer(game.getCurrentPlayer().getId());
         gameRepository.save(game);
+        eventPublisher.publishEventsFrom(game);
 
-        Tile spareTile = game.getBoard().getSpareTile();
         notificationService.notifyPlayerTurn(
-                game.getCurrentPlayer(),
-                spareTile,
-                timerService.getTotalTurnTimeSeconds()
+                dtoMapper.mapToPlayerTurnDTO(
+                        game.getCurrentPlayer(),
+                        game.getBoard().getSpareTile(),
+                        timerService.getTotalTurnTimeSeconds()
+                )
         );
 
         if (game.getCurrentPlayer().isAiControlled()) {
-            aiService.performFullTurn(game);
+            aiService.calculateFullTurn(game);
         }
     }
 
@@ -90,9 +99,12 @@ public class TurnManagementService {
         timerService.stopGameTimer();
         timerService.stopTurnTimer();
         gameRepository.save(game);
+        eventPublisher.publishEventsFrom(game);
 
         //TODO create ranking
-        notificationService.notifyGameOver(winner, List.of());
+        notificationService.notifyGameOver(
+                dtoMapper.mapToGameOverDTO(winner, List.of())
+        );
     }
 
     /**

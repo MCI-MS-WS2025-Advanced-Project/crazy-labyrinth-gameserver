@@ -1,21 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class MovePawnCommand extends Command {
-    private Coordinates targetCoordinates;
+/**
+ * Command for moving a player's pawn to a target position.
+ * Immutable record implementing Command interface.
+ */
+public record MovePawnCommand(
+    Coordinates targetCoordinates
+) implements Command {
 
-    public MovePawnCommand() {
-        super(CommandType.MOVE_PAWN);
-    }
-
-    public MovePawnCommand(Coordinates targetCoordinates) {
-        super(CommandType.MOVE_PAWN);
-        this.targetCoordinates = targetCoordinates;
+    @Override
+    public CommandType getType() {
+        return CommandType.MOVE_PAWN;
     }
 }

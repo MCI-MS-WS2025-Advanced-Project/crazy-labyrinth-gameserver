@@ -1,6 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket;
 
-import mci.dibse.crazylabyrinth.gameserver.application.service.ConnectionService;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
@@ -14,10 +13,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * Provides methods to add/remove sessions, bind player IDs to sessions, broadcast messages,
  * and send messages to specific players. Acts as the bridge between player IDs and network connections.
+ * Pure infrastructure concern - does not implement application interfaces directly.
  * </p>
  */
 @Component
-public class SessionManager implements ConnectionService {
+public class SessionManager {
 
     /** Stores active WebSocket sessions by session ID. */
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
@@ -109,7 +109,11 @@ public class SessionManager implements ConnectionService {
         }
     }
 
-    @Override
+    /**
+     * Closes the connection for a specific player.
+     * @param playerId the player ID
+     * @param reason the reason for closing the connection
+     */
     public void closeConnection(String playerId, String reason){
         WebSocketSession session = getSessionByPlayerId(playerId);
         if (session != null && session.isOpen()) {
