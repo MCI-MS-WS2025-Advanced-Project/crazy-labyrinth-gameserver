@@ -1,21 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class UseBeamCommand extends Command {
-    private Coordinates targetCoordinates;
+/**
+ * Command for using the Beam bonus to teleport to any tile.
+ * Immutable record implementing Command interface.
+ */
+public record UseBeamCommand(
+    Coordinates targetCoordinates
+) implements Command {
 
-    public UseBeamCommand() {
-        super(CommandType.USE_BEAM);
-    }
-
-    public UseBeamCommand(Coordinates targetCoordinates) {
-        super(CommandType.USE_BEAM);
-        this.targetCoordinates = targetCoordinates;
+    @Override
+    public CommandType getType() {
+        return CommandType.USE_BEAM;
     }
 }

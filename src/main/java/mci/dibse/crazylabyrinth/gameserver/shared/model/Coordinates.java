@@ -1,11 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.shared.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-
-@Data
-@AllArgsConstructor
-public class Coordinates {
-    private int x;
-    private int y;
+/**
+ * Immutable value object representing coordinates on the game board.
+ * <p>
+ * Using Java record to ensure immutability and proper value semantics.
+ * </p>
+ * @param x the x-coordinate (column)
+ * @param y the y-coordinate (row)
+ */
+public record Coordinates(int x, int y) {
 }

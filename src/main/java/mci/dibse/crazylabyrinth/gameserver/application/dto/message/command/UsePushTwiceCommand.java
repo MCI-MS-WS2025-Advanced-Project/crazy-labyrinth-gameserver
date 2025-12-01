@@ -1,14 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class UsePushTwiceCommand extends Command {
+/**
+ * Command for using the Push Twice bonus to push again.
+ * Immutable record implementing Command interface (no parameters needed).
+ */
+public record UsePushTwiceCommand() implements Command {
 
-    public UsePushTwiceCommand() {
-        super(CommandType.USE_PUSH_TWICE);
+    @Override
+    public CommandType getType() {
+        return CommandType.USE_PUSH_TWICE;
     }
 }

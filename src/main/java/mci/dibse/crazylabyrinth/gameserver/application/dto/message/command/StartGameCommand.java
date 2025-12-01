@@ -1,31 +1,21 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BoardSize;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class StartGameCommand extends Command {
-    private BoardSize boardSize;
-    private Integer treasureCardCount;
-    private Integer totalBonusCount;
-    private Integer gameDurationInSeconds;
+/**
+ * Command for starting a game with specified configuration.
+ * Immutable record implementing Command interface.
+ */
+public record StartGameCommand(
+    BoardSize boardSize,
+    Integer treasureCardCount,
+    Integer totalBonusCount,
+    Integer gameDurationInSeconds
+) implements Command {
 
-    public StartGameCommand() {
-        super(CommandType.START_GAME);
-    }
-
-    public StartGameCommand(
-            BoardSize boardSize,
-            int treasureCardCount,
-            int totalBonusCount,
-            Integer gameDurationInSeconds) {
-        super(CommandType.START_GAME);
-        this.boardSize = boardSize;
-        this.treasureCardCount = treasureCardCount;
-        this.totalBonusCount = totalBonusCount;
-        this.gameDurationInSeconds = gameDurationInSeconds;
+    @Override
+    public CommandType getType() {
+        return CommandType.START_GAME;
     }
 }

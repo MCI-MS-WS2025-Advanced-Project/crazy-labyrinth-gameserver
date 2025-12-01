@@ -2,14 +2,12 @@ package mci.dibse.crazylabyrinth.gameserver.infrastructure.management;
 
 import jakarta.annotation.PreDestroy;
 import lombok.Getter;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.model.ServerRegistrationInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.model.ServerStatusInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.service.ManagementServerPort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.client.ManagementServerClient;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerRegistration;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerUpdate;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.enums.ServerStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,7 +28,8 @@ import java.util.concurrent.TimeUnit;
  * Service responsible for managing the lifecycle of the game server's registration with the management server.
  * <p>
  * Handles initial registration, periodic heartbeats, and graceful deregistration.
- * Uses GameRepository for the current game state and ManagementServerClient for communication.
+ * Uses GameRepository for the current game state and ManagementServerPort for communication.
+ * Uses the anti-corruption layer to protect from external API changes (Issue #23).
  * </p>
  */
 @Service
@@ -39,8 +38,8 @@ public class ManagementServerLifecycleService {
     /** Logger for lifecycle and heartbeat events. */
     private static final Logger log = LoggerFactory.getLogger(ManagementServerLifecycleService.class);
 
-    /** Client for communicating with the management server. */
-    private final ManagementServerClient client;
+    /** Port for communicating with the management server (anti-corruption layer). */
+    private final ManagementServerPort managementServerPort;
     /** Repository for accessing current game state. */
     private final GameRepository gameRepository;
 
@@ -67,7 +66,7 @@ public class ManagementServerLifecycleService {
 
     /**
      * Constructs the lifecycle service with required dependencies and configuration.
-     * @param client ManagementServerClient for communication
+     * @param managementServerPort Port for management server communication (anti-corruption layer)
      * @param gameRepository GameRepository for game state
      * @param serverName Name of the server
      * @param serverUri URI of the server
@@ -78,7 +77,7 @@ public class ManagementServerLifecycleService {
      * @param autoRegister Whether to auto-register on startup
      */
     public ManagementServerLifecycleService(
-            ManagementServerClient client,
+            ManagementServerPort managementServerPort,
             GameRepository gameRepository,
             @Value("${management.server.name:Crazy Labyrinth Game Server}") String serverName,
             @Value("${management.server.uri:}") String serverUri,
@@ -87,7 +86,7 @@ public class ManagementServerLifecycleService {
             @Value("${game.lobby.max-players:4}") int maxPlayers,
             @Value("${management.server.heartbeat.interval.seconds:30}") long heartbeatIntervalSeconds,
             @Value("${management.server.auto-register:false}") boolean autoRegister) {
-        this.client = client;
+        this.managementServerPort = managementServerPort;
         this.gameRepository = gameRepository;
         this.serverName = serverName;
         this.serverUri = serverUri;
@@ -104,7 +103,7 @@ public class ManagementServerLifecycleService {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        if (autoRegister && client.isConfigured()) {
+        if (autoRegister && managementServerPort.isAvailable()) {
             log.info("Auto-registration enabled, registering with management server");
             register();
         } else {
@@ -121,7 +120,7 @@ public class ManagementServerLifecycleService {
             return;
         }
 
-        if (!client.isConfigured()) {
+        if (!managementServerPort.isAvailable()) {
             log.error("Cannot register: Management server is not configured");
             return;
         }
@@ -132,11 +131,15 @@ public class ManagementServerLifecycleService {
             return;
         }
 
-        GameServerRegistration registration = new GameServerRegistration(serverName, uri, maxPlayers);
-        GameServerResponse response = client.registerServer(registration);
+        // Use internal model (anti-corruption layer)
+        ServerRegistrationInfo registrationInfo = new ServerRegistrationInfo(
+                serverName, null, null, null, uri
+        );
 
-        if (response != null && response.getId() != null) {
-            registeredServerId = response.getId();
+        String serverId = managementServerPort.registerServer(registrationInfo);
+
+        if (serverId != null) {
+            registeredServerId = serverId;
             log.info("Successfully registered with management server. Server ID: {}", registeredServerId);
             startHeartbeat();
         } else {
@@ -153,7 +156,7 @@ public class ManagementServerLifecycleService {
 
         if (registeredServerId != null) {
             log.info("Unregistering server from management server");
-            boolean success = client.unregisterServer(registeredServerId);
+            boolean success = managementServerPort.unregisterServer(registeredServerId);
             if (success) {
                 registeredServerId = null;
             }
@@ -226,13 +229,15 @@ public class ManagementServerLifecycleService {
             Game game = gameRepository.getGame();
 
             int currentPlayers = (game != null) ? game.getPlayers().size() : 0;
-            ServerStatus status = determineServerStatus(game);
+            boolean gameInProgress = game != null && game.getStatus() == GameStatus.IN_PROGRESS;
 
-            GameServerUpdate update = new GameServerUpdate(currentPlayers, status);
-            boolean success = client.updateServer(registeredServerId, update);
+            // Use internal model (anti-corruption layer)
+            ServerStatusInfo statusInfo = new ServerStatusInfo(currentPlayers, maxPlayers, gameInProgress);
+            boolean success = managementServerPort.updateServerStatus(registeredServerId, statusInfo);
 
             if (success) {
-                log.debug("Heartbeat sent successfully. Players: {}, Status: {}", currentPlayers, status);
+                log.debug("Heartbeat sent successfully. Players: {}, Game in progress: {}",
+                        currentPlayers, gameInProgress);
             } else {
                 log.warn("Failed to send heartbeat");
             }
@@ -241,24 +246,6 @@ public class ManagementServerLifecycleService {
         }
     }
 
-    /**
-     * Determines the current server status based on the domain game state.
-     * @param game the current game instance
-     * @return the corresponding ServerStatus
-     */
-    private ServerStatus determineServerStatus(Game game) {
-        if (game == null) {
-            return ServerStatus.LOBBY;
-        }
-
-        if (game.getStatus() == GameStatus.IN_PROGRESS) {
-            return ServerStatus.IN_GAME;
-        } else if (game.getStatus() == GameStatus.FINISHED) {
-            return ServerStatus.LOBBY;
-        } else {
-            return ServerStatus.LOBBY;
-        }
-    }
 
     /**
      * Determines the server URI for registration, either from configuration or auto-detection.

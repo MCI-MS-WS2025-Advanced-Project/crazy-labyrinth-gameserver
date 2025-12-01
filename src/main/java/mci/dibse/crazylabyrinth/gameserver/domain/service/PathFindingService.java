@@ -7,16 +7,18 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 /**
- * Service for pathfinding on the game board using the A* algorithm.
+ * Domain service for pathfinding on the game board using the A* algorithm.
  * <p>
  * Considers tile entrances to determine valid moves between tiles.
  * Uses Manhattan distance heuristic for optimal performance on larger boards.
  * </p>
+ * <p>
+ * This is a pure domain service with no framework dependencies.
+ * It is registered as a Spring bean in DomainServiceConfiguration.
+ * </p>
  */
-@Service
 public class PathFindingService {
 
     /** Logger for debugging and error reporting. */
@@ -56,7 +58,7 @@ public class PathFindingService {
         Tile[][] tiles = board.getTiles();
         int rows = board.getRows();
         int cols = board.getCols();
-        if (isOutOfBounds(start, rows, cols) || isOutOfBounds(target, rows, cols)) {
+        if (isValidPosition(start, rows, cols) || isValidPosition(target, rows, cols)) {
             log.debug("Coordinates out of bounds: start={}, target={}", start, target);
             return false;
         }
@@ -80,7 +82,7 @@ public class PathFindingService {
         Tile[][] tiles = board.getTiles();
         int rows = board.getRows();
         int cols = board.getCols();
-        if (isOutOfBounds(start, rows, cols) || isOutOfBounds(target, rows, cols)) {
+        if (isValidPosition(start, rows, cols) || isValidPosition(target, rows, cols)) {
             return Collections.emptyList();
         }
         List<Coordinates> path = aStar(tiles, start, target, rows, cols);
@@ -103,7 +105,7 @@ public class PathFindingService {
         Map<Coordinates, Coordinates> cameFrom = new HashMap<>();
         Map<Coordinates, Integer> gScore = new HashMap<>();
         Set<Coordinates> closedSet = new HashSet<>();
-        int h = getManhattanDistance(start, target);
+        int h = manhattanDistance(start, target);
         openSet.offer(new Node(start, 0, h));
         gScore.put(start, 0);
         while (!openSet.isEmpty()) {
@@ -126,7 +128,7 @@ public class PathFindingService {
                 if (tentativeGScore < neighborGScore) {
                     cameFrom.put(neighbor, currentcoordinates);
                     gScore.put(neighbor, tentativeGScore);
-                    int fScore = tentativeGScore + getManhattanDistance(neighbor, target);
+                    int fScore = tentativeGScore + manhattanDistance(neighbor, target);
                     openSet.offer(new Node(neighbor, tentativeGScore, fScore));
                 }
             }
@@ -164,8 +166,8 @@ public class PathFindingService {
     private List<Coordinates> getValidNeighbors(
             Tile[][] tiles, Coordinates current, int rows, int cols) {
         List<Coordinates> neighbors = new ArrayList<>();
-        int x = current.getX();
-        int y = current.getY();
+        int x = current.x();
+        int y = current.y();
         Tile currentTile = tiles[y][x];
         if (currentTile == null || currentTile.getEntrances() == null) {
             return neighbors;
@@ -217,11 +219,11 @@ public class PathFindingService {
      * @param cols number of columns in the board
      * @return true if out of bounds, false otherwise
      */
-    private boolean isOutOfBounds(Coordinates coordinates, int rows, int cols) {
-        return coordinates.getX() < 0
-                || coordinates.getX() >= cols
-                || coordinates.getY() < 0
-                || coordinates.getY() >= rows;
+    private boolean isValidPosition(Coordinates coordinates, int rows, int cols) {
+        return coordinates.x() < 0
+                || coordinates.x() >= cols
+                || coordinates.y() < 0
+                || coordinates.y() >= rows;
     }
 
     /**
@@ -230,7 +232,7 @@ public class PathFindingService {
      * @param b second coordinate
      * @return Manhattan distance (sum of absolute differences in x and y)
      */
-    private int getManhattanDistance(Coordinates a, Coordinates b) {
-        return Math.abs(a.getX() - b.getX()) + Math.abs(a.getY() - b.getY());
+    private int manhattanDistance(Coordinates a, Coordinates b) {
+        return Math.abs(a.x() - b.x()) + Math.abs(a.y() - b.y());
     }
 }

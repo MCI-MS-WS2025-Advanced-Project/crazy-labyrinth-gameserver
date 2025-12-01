@@ -1,18 +1,29 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
+import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.MovePawnCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.PushTileCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.TurnTimedOutEvent;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Application service responsible for handling player disconnections, timeouts, and AI control.
  * Coordinates with AI service and manages game state when players become unavailable.
+ * <p>
+ * Executes AI decisions by converting them to commands and using PlayerActionService.
+ * Addresses Issue #21: AI Service Interface Violates Dependency Inversion
+ * </p>
  */
 @Service
 public class PlayerConnectionService {
@@ -23,6 +34,7 @@ public class PlayerConnectionService {
     private final ConnectionService connectionService;
     private final AiDecisionService aiService;
     private final TurnManagementService turnManagementService;
+    private final PlayerActionService playerActionService;
 
     /**
      * Constructs a PlayerConnectionService with required dependencies.
@@ -33,13 +45,15 @@ public class PlayerConnectionService {
             NotificationService notificationService,
             ConnectionService connectionService,
             AiDecisionService aiService,
-            TurnManagementService turnManagementService) {
+            TurnManagementService turnManagementService,
+            PlayerActionService playerActionService) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.notificationService = notificationService;
         this.connectionService = connectionService;
         this.aiService = aiService;
         this.turnManagementService = turnManagementService;
+        this.playerActionService = playerActionService;
     }
 
     /**
@@ -57,7 +71,7 @@ public class PlayerConnectionService {
         notificationService.notifyGameStateUpdate(game);
 
         if (game.getStatus() == GameStatus.IN_PROGRESS && enabled && game.isCurrentPlayer(playerId)) {
-            aiService.performFullTurn(game);
+            executeAiFullTurn(game, playerId);
         }
     }
 
@@ -97,9 +111,9 @@ public class PlayerConnectionService {
             timerService.stopTurnTimer();
 
             if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-                aiService.performFullTurn(game);
+                executeAiFullTurn(game, playerId);
             } else {
-                aiService.performMovePawn(game);
+                executeAiMove(game, playerId);
             }
         }
     }
@@ -156,10 +170,65 @@ public class PlayerConnectionService {
 
         // Let AI complete the turn
         if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-            aiService.performFullTurn(game);
+            executeAiFullTurn(game, playerId);
         } else if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
-            aiService.performMovePawn(game);
+            executeAiMove(game, playerId);
         }
+    }
+
+    /**
+     * Executes a full AI turn (push + move) by calculating decision and converting to commands.
+     * @param game the current game state
+     * @param playerId the AI player's ID
+     */
+    private void executeAiFullTurn(Game game, String playerId) {
+        AiDecision decision = aiService.calculateFullTurn(game);
+
+        if (decision.isFullTurn()) {
+            // Execute push
+            AiDecision.PushDecision pushDecision = decision.getPushDecision();
+            List<Direction> entrances = calculateTileEntrances(pushDecision.getRotations());
+            PushTileCommand pushCmd = new PushTileCommand(
+                    pushDecision.getPushIndex(),
+                    pushDecision.getPushDirection(),
+                    entrances
+            );
+            playerActionService.pushTile(playerId, pushCmd);
+
+            // Execute move
+            AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
+            MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
+            playerActionService.movePawn(playerId, moveCmd);
+        }
+    }
+
+    /**
+     * Executes an AI move (move only) by calculating decision and converting to command.
+     * @param game the current game state
+     * @param playerId the AI player's ID
+     */
+    private void executeAiMove(Game game, String playerId) {
+        AiDecision decision = aiService.calculateMove(game);
+
+        AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
+        MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
+        playerActionService.movePawn(playerId, moveCmd);
+    }
+
+    /**
+     * Calculates tile entrances based on number of rotations.
+     * This is a simplified version - in a real implementation, this would consider
+     * the actual spare tile's current entrances and rotate them.
+     * @param rotations number of 90-degree clockwise rotations
+     * @return list of directions representing entrances after rotation
+     */
+    private List<Direction> calculateTileEntrances(int rotations) {
+        // TODO: Get actual spare tile entrances and rotate them
+        // For now, return a default orientation
+        List<Direction> entrances = new ArrayList<>();
+        entrances.add(Direction.UP);
+        entrances.add(Direction.RIGHT);
+        return entrances;
     }
 }
 

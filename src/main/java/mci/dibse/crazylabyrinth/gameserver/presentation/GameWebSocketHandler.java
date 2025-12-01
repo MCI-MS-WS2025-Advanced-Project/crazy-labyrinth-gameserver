@@ -5,10 +5,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ExceptionMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameplayService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.LobbyService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.NotificationService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket.SessionManager;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.ErrorCode;
@@ -43,6 +44,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final LobbyService lobbyService;
     /** ObjectMapper for JSON serialization/deserialization. */
     private final ObjectMapper objectMapper;
+    /** Maps exceptions to application exceptions. */
+    private final ExceptionMapper exceptionMapper;
 
     /**
      * Constructs a GameWebSocketHandler with required dependencies.
@@ -51,17 +54,20 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @param gameplayService handles gameplay commands
      * @param lobbyService handles lobby commands
      * @param objectMapper for JSON serialization/deserialization
+     * @param exceptionMapper maps exceptions to application exceptions
      */
     public GameWebSocketHandler(SessionManager sessionManager,
                                 NotificationService notificationService,
                                 GameplayService gameplayService,
                                 LobbyService lobbyService,
-                                ObjectMapper objectMapper) {
+                                ObjectMapper objectMapper,
+                                ExceptionMapper exceptionMapper) {
         this.sessionManager = sessionManager;
         this.notificationService = notificationService;
         this.gameplayService = gameplayService;
         this.lobbyService = lobbyService;
         this.objectMapper = objectMapper;
+        this.exceptionMapper = exceptionMapper;
     }
 
     /**
@@ -140,8 +146,9 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             sessionManager.registerPlayerSession(playerId, session.getId());
             notificationService.sendConnectAck(playerId);
             notificationService.sendServerInfo(playerId);
-        } catch (GameException | IllegalStateException e) {
-            sendError(session, ErrorCode.GENERAL, e.getMessage());
+        } catch (Exception e) {
+            ApplicationException appException = exceptionMapper.mapToApplicationException(e);
+            sendError(session, appException.getErrorCode(), appException.getMessage());
         }
     }
 
@@ -174,30 +181,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         } catch (JsonProcessingException e) {
             log.error("JSON Error for player {}", playerId, e);
             sendError(session, ErrorCode.GENERAL, "Invalid JSON format for command");
-        } catch (GameException.InvalidMoveException e) {
-            log.warn("Invalid Move by {}: {}", playerId, e.getMessage());
-            sendError(session, ErrorCode.INVALID_MOVE, e.getMessage());
-        } catch (GameException.NotYourTurnException e) {
-            log.warn("Turn Violation by {}: {}", playerId, e.getMessage());
-            sendError(session, ErrorCode.NOT_YOUR_TURN, e.getMessage());
-        } catch (GameException.InvalidPushException e) {
-            log.warn("Invalid Push by {}: {}", playerId, e.getMessage());
-            sendError(session, ErrorCode.INVALID_PUSH, e.getMessage());
-        } catch (GameException.BonusNotAvailableException e) {
-            log.warn("Bonus Abuse by {}: {}", playerId, e.getMessage());
-            sendError(session, ErrorCode.BONUS_NOT_AVAILABLE, e.getMessage());
-        } catch (GameException.GeneralGameException e) {
-            log.warn("Game Error by {}: {}", playerId, e.getMessage());
-            sendError(session, ErrorCode.GENERAL, e.getMessage());
-        } catch (IllegalArgumentException e) {
-            log.warn("Bad Argument by {}: {}", playerId, e.getMessage());
-            sendError(session, ErrorCode.GENERAL, e.getMessage());
-        } catch (IllegalStateException e) {
-            log.warn("Bad State by {}: {}", playerId, e.getMessage());
-            sendError(session, ErrorCode.GENERAL, e.getMessage());
         } catch (Exception e) {
-            log.error("Unexpected error executing command for player {}", playerId, e);
-            sendError(session, ErrorCode.GENERAL, "An unexpected error occurred.");
+            ApplicationException appException = exceptionMapper.mapToApplicationException(e);
+            log.warn("Command execution error for player {}: {} - {}",
+                playerId, appException.getErrorCode(), appException.getMessage());
+            sendError(session, appException.getErrorCode(), appException.getMessage());
         }
     }
 

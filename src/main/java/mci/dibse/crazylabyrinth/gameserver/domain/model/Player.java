@@ -1,8 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
-import lombok.Getter;
-import lombok.Setter;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.PlayerColor;
@@ -22,40 +20,28 @@ import java.util.List;
  */
 public class Player {
     /** Unique player identifier. */
-    @Getter
     private final String id;
     /** Player display name. */
-    @Getter
     private final String name;
     /** Player color. */
-    @Getter
     private final PlayerColor color;
     /** Whether the player is the admin. */
-    @Getter @Setter
     private boolean isAdmin;
     /** Whether the player is ready to play. */
-    @Getter @Setter
     private boolean isReady;
     /** Whether AI controls the player. */
-    @Getter @Setter
     private boolean isAiControlled = false;
     /** The home position of the player. */
-    @Getter
     private final Coordinates homePosition;
     /** The current position of the player. */
-    @Getter
     private Coordinates currentPosition;
     /** The deck of treasures the player must find. */
-    @Getter
     private List<Treasure> treasureDeck;
     /** List of treasures found by the player. */
-    @Getter
     private final List<Treasure> treasuresFound = new ArrayList<>();
     /** List of bonuses available to the player. */
-    @Getter
     private final List<BonusType> availableBonuses = new ArrayList<>();
     /** List of achievements unlocked by the player. */
-    @Getter
     private final List<AchievementType> achievements = new ArrayList<>();
 
     /**
@@ -111,19 +97,20 @@ public class Player {
 
     /**
      * Updates the player's position after a board shift.
+     * Domain method that recalculates player position when board tiles are shifted.
      * @param movingIndex the row or column index being shifted
      * @param dir the direction of the shift
      * @param rows number of rows on the board
      * @param cols number of columns on the board
      */
-    public void onBoardShift(int movingIndex, Direction dir, int rows, int cols) {
+    public void updatePositionAfterBoardShift(int movingIndex, Direction dir, int rows, int cols) {
         boolean isHorizontal = (dir == Direction.LEFT || dir == Direction.RIGHT);
 
-        if (isHorizontal && currentPosition.getY() != movingIndex) return;
-        if (!isHorizontal && currentPosition.getX() != movingIndex) return;
+        if (isHorizontal && currentPosition.y() != movingIndex) return;
+        if (!isHorizontal && currentPosition.x() != movingIndex) return;
 
-        int x = currentPosition.getX();
-        int y = currentPosition.getY();
+        int x = currentPosition.x();
+        int y = currentPosition.y();
 
         switch (dir) {
             case RIGHT -> x = (x + 1) % cols;
@@ -199,5 +186,67 @@ public class Player {
      */
     public boolean hasWon() {
         return treasureDeck.isEmpty() && currentPosition.equals(homePosition);
+    }
+
+    // Getters and Setters
+
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public PlayerColor getColor() {
+        return color;
+    }
+
+    public boolean isAdmin() {
+        return isAdmin;
+    }
+
+    public void setAdmin(boolean admin) {
+        isAdmin = admin;
+    }
+
+    public boolean isReady() {
+        return isReady;
+    }
+
+    public void setReady(boolean ready) {
+        isReady = ready;
+    }
+
+    public boolean isAiControlled() {
+        return isAiControlled;
+    }
+
+    public void setAiControlled(boolean aiControlled) {
+        isAiControlled = aiControlled;
+    }
+
+    public Coordinates getHomePosition() {
+        return homePosition;
+    }
+
+    public Coordinates getCurrentPosition() {
+        return currentPosition;
+    }
+
+    public List<Treasure> getTreasureDeck() {
+        return treasureDeck;
+    }
+
+    public List<Treasure> getTreasuresFound() {
+        return treasuresFound;
+    }
+
+    public List<BonusType> getAvailableBonuses() {
+        return availableBonuses;
+    }
+
+    public List<AchievementType> getAchievements() {
+        return achievements;
     }
 }

@@ -1,11 +1,16 @@
 package mci.dibse.crazylabyrinth.gameserver.shared.model.enums;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-
-@Data
-@AllArgsConstructor
-public class BoardSize {
-    private int rows = 7;
-    private int cols = 7;
+/**
+ * Immutable value object representing board dimensions.
+ * Used in DTOs and commands.
+ * @param rows Number of rows in the board
+ * @param cols Number of columns in the board
+ */
+public record BoardSize(int rows, int cols) {
+    /**
+     * Default constructor with standard board size.
+     */
+    public BoardSize() {
+        this(7, 7);
+    }
 }

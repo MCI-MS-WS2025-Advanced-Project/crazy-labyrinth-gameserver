@@ -1,14 +1,19 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.message.command;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
 
-@Data
-@EqualsAndHashCode
+/**
+ * Base interface for all game commands.
+ * <p>
+ * Commands are immutable data structures representing player intentions.
+ * All implementations use Java Records for guaranteed immutability.
+ * </p>
+ * <p>
+ * Addresses Issue #14: Command DTOs Have Behavior - Now using Records
+ * </p>
+ */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", visible = true)
 @JsonSubTypes({
     @JsonSubTypes.Type(value = ConnectCommand.class, name = "CONNECT"),
@@ -22,13 +27,10 @@ import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.CommandType;
     @JsonSubTypes.Type(value = UsePushFixedCommand.class, name = "USE_PUSH_FIXED"),
     @JsonSubTypes.Type(value = UsePushTwiceCommand.class, name = "USE_PUSH_TWICE")
 })
-public abstract class Command {
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private CommandType type;
-
-    public Command() {}
-
-    public Command(CommandType type) {
-        this.type = type;
-    }
+public interface Command {
+    /**
+     * Gets the command type.
+     * @return the command type
+     */
+    CommandType getType();
 }
