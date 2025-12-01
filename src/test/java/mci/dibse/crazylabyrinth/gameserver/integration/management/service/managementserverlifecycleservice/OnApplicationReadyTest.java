@@ -1,19 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.integration.management.service.managementserverlifecycleservice;
 
-import mci.dibse.crazylabyrinth.gameserver.integration.management.client.ManagementServerClient;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.service.ManagementServerLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.client.ManagementServerClient;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerResponse;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.ManagementServerLifecycleService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 /**
  * Tests for ManagementServerLifecycleService.onApplicationReady() method with various scenarios.
@@ -22,14 +21,10 @@ import static org.mockito.Mockito.*;
 @DisplayName("ManagementServerLifecycleService - On Application Ready")
 class OnApplicationReadyTest {
 
-    @Mock
-    private ManagementServerClient client;
+    @Mock private ManagementServerClient client;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private GameRepository gameRepository;
 
-    @Mock
-    private GameService gameService;
 
     private static final String SERVER_NAME = "Test Server";
     private static final String SERVER_URI = "ws://localhost:9000/game";
@@ -47,18 +42,17 @@ class OnApplicationReadyTest {
         response.setId("server-123");
         when(client.registerServer(any())).thenReturn(response);
 
-        ManagementServerLifecycleService lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                true
-        );
+        ManagementServerLifecycleService lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        true);
 
         // Act
         lifecycleService.onApplicationReady();
@@ -73,18 +67,18 @@ class OnApplicationReadyTest {
     @DisplayName("Should not register when auto-register is disabled")
     void onApplicationReady_AutoRegisterDisabled_ShouldNotRegister() {
         // Arrange
-        ManagementServerLifecycleService lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                false  // auto-register disabled
-        );
+        ManagementServerLifecycleService lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        false // auto-register disabled
+                        );
 
         // Act
         lifecycleService.onApplicationReady();
@@ -101,18 +95,18 @@ class OnApplicationReadyTest {
         // Arrange
         when(client.isConfigured()).thenReturn(false);
 
-        ManagementServerLifecycleService lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                true  // auto-register enabled but client not configured
-        );
+        ManagementServerLifecycleService lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        true // auto-register enabled but client not configured
+                        );
 
         // Act
         lifecycleService.onApplicationReady();
@@ -130,18 +124,17 @@ class OnApplicationReadyTest {
         when(client.isConfigured()).thenReturn(true);
         when(client.registerServer(any())).thenReturn(null);
 
-        ManagementServerLifecycleService lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                true
-        );
+        ManagementServerLifecycleService lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        true);
 
         // Act
         lifecycleService.onApplicationReady();
@@ -158,18 +151,17 @@ class OnApplicationReadyTest {
         when(client.isConfigured()).thenReturn(true);
         when(client.registerServer(any())).thenThrow(new RuntimeException("Connection failed"));
 
-        ManagementServerLifecycleService lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                true
-        );
+        ManagementServerLifecycleService lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        true);
 
         // Act & Assert - should throw
         assertThrows(RuntimeException.class, lifecycleService::onApplicationReady);
@@ -185,25 +177,25 @@ class OnApplicationReadyTest {
         response.setId("server-456");
         when(client.registerServer(any())).thenReturn(response);
 
-        ManagementServerLifecycleService lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                true
-        );
+        ManagementServerLifecycleService lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        true);
 
         // Act
         lifecycleService.onApplicationReady();
         lifecycleService.onApplicationReady();
         lifecycleService.onApplicationReady();
 
-        // Assert - should only call register once (first call registers, subsequent calls see it's already registered)
+        // Assert - should only call register once (first call registers, subsequent calls see it's
+        // already registered)
         verify(client, times(1)).registerServer(any());
         assertTrue(lifecycleService.isRegistered());
         assertEquals("server-456", lifecycleService.getRegisteredServerId());
@@ -218,20 +210,33 @@ class OnApplicationReadyTest {
         response.setId("server-789");
         when(client.registerServer(any())).thenReturn(response);
 
-        ManagementServerLifecycleService service1 = new ManagementServerLifecycleService(
-                client, lobbyService, gameService, SERVER_NAME, SERVER_URI,
-                SERVER_PORT, WEBSOCKET_ENDPOINT, MAX_PLAYERS, HEARTBEAT_INTERVAL, true
-        );
+        ManagementServerLifecycleService service1 =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        true);
         service1.onApplicationReady();
         assertTrue(service1.isRegistered());
 
         // Test with auto-register false
-        ManagementServerLifecycleService service2 = new ManagementServerLifecycleService(
-                client, lobbyService, gameService, SERVER_NAME, SERVER_URI,
-                SERVER_PORT, WEBSOCKET_ENDPOINT, MAX_PLAYERS, HEARTBEAT_INTERVAL, false
-        );
+        ManagementServerLifecycleService service2 =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        false);
         service2.onApplicationReady();
         assertFalse(service2.isRegistered());
     }
 }
-

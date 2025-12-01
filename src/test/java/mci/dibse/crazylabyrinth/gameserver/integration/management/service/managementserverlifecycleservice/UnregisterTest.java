@@ -1,20 +1,19 @@
 package mci.dibse.crazylabyrinth.gameserver.integration.management.service.managementserverlifecycleservice;
 
-import mci.dibse.crazylabyrinth.gameserver.integration.management.client.ManagementServerClient;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.dto.GameServerResponse;
-import mci.dibse.crazylabyrinth.gameserver.integration.management.service.ManagementServerLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.service.GameService;
-import mci.dibse.crazylabyrinth.gameserver.service.LobbyService;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.client.ManagementServerClient;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerResponse;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.ManagementServerLifecycleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 /**
  * Tests for ManagementServerLifecycleService.unregister() method with various scenarios.
@@ -23,14 +22,10 @@ import static org.mockito.Mockito.*;
 @DisplayName("ManagementServerLifecycleService - Unregister")
 class UnregisterTest {
 
-    @Mock
-    private ManagementServerClient client;
+    @Mock private ManagementServerClient client;
 
-    @Mock
-    private LobbyService lobbyService;
+    @Mock private GameRepository gameRepository;
 
-    @Mock
-    private GameService gameService;
 
     private ManagementServerLifecycleService lifecycleService;
 
@@ -44,18 +39,17 @@ class UnregisterTest {
 
     @BeforeEach
     void setUp() {
-        lifecycleService = new ManagementServerLifecycleService(
-                client,
-                lobbyService,
-                gameService,
-                SERVER_NAME,
-                SERVER_URI,
-                SERVER_PORT,
-                WEBSOCKET_ENDPOINT,
-                MAX_PLAYERS,
-                HEARTBEAT_INTERVAL,
-                AUTO_REGISTER
-        );
+        lifecycleService =
+                new ManagementServerLifecycleService(
+                        client,
+                        gameRepository,
+                        SERVER_NAME,
+                        SERVER_URI,
+                        SERVER_PORT,
+                        WEBSOCKET_ENDPOINT,
+                        MAX_PLAYERS,
+                        HEARTBEAT_INTERVAL,
+                        AUTO_REGISTER);
     }
 
     @Test
@@ -190,4 +184,3 @@ class UnregisterTest {
         verify(client, times(1)).unregisterServer("server-111");
     }
 }
-
