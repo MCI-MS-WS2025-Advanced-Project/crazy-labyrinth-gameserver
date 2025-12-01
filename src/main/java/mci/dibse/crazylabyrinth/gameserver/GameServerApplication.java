@@ -10,4 +10,3 @@ public class GameServerApplication {
         SpringApplication.run(GameServerApplication.class, args);
     }
 }
-
