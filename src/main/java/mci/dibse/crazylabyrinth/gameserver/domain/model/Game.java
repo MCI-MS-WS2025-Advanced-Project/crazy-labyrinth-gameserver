@@ -1,11 +1,13 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
 import lombok.Getter;
-import lombok.Setter;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 
 import java.util.Collections;
 import java.util.List;
@@ -14,8 +16,8 @@ import java.util.UUID;
 /**
  * Represents a Crazy Labyrinth game instance, including board, players, and game state.
  * <p>
+ * This is a rich domain entity that encapsulates all game logic and enforces business rules.
  * Manages turn order, player actions, game status, and winner determination.
- * Provides methods for starting the game, advancing turns, player lookup, and swapping positions.
  * </p>
  */
 public class Game {
@@ -33,15 +35,15 @@ public class Game {
     private final List<Player> players;
 
     /** Current game status (LOBBY, IN_PROGRESS, FINISHED). */
-    @Getter @Setter
+    @Getter
     private GameStatus status = GameStatus.LOBBY;
 
     /** Current turn phase (WAITING_FOR_PUSH, WAITING_FOR_MOVE, etc.). */
-    @Getter @Setter
+    @Getter
     private TurnState turnState = TurnState.WAITING_FOR_PUSH;
 
     /** The winning player, if the game is finished. */
-    @Getter @Setter
+    @Getter
     private Player winner;
 
     /** Index of the current player in the players list. */
@@ -123,5 +125,267 @@ public class Game {
         Coordinates temp = p1.getCurrentPosition();
         p1.moveTo(p2.getCurrentPosition());
         p2.moveTo(temp);
+    }
+
+    /**
+     * Validates that the game is in a running state.
+     * @throws GameException if game is not initialized, not started, or finished
+     */
+    public void ensureGameIsRunning() {
+        if (status == GameStatus.LOBBY) {
+            throw new GameException.GeneralGameException("Game has not started yet. Please wait for the admin.");
+        }
+        if (status == GameStatus.FINISHED) {
+            throw new GameException.GeneralGameException("Game is finished.");
+        }
+    }
+
+    /**
+     * Validates that it's the specified player's turn.
+     * @param playerId the player ID to validate
+     * @throws GameException.NotYourTurnException if it's not the player's turn
+     */
+    public void ensureIsPlayerTurn(String playerId) {
+        if (!isCurrentPlayer(playerId)) {
+            throw new GameException.NotYourTurnException("It is not your turn!");
+        }
+    }
+
+    /**
+     * Validates that the game is in the required turn state.
+     * @param requiredState the required turn state
+     * @throws GameException if the game is in the wrong phase
+     */
+    public void ensureTurnState(TurnState requiredState) {
+        if (requiredState != null && turnState != requiredState) {
+            throw new GameException.GeneralGameException("Wrong phase. Expected: " + requiredState);
+        }
+    }
+
+    /**
+     * Validates that the game is in the lobby state.
+     * @throws GameException if game has already started or finished
+     */
+    public void ensureInLobby() {
+        if (status != GameStatus.LOBBY) {
+            throw new GameException.GeneralGameException("Game has already started or finished.");
+        }
+    }
+
+    /**
+     * Validates that the player is the admin.
+     * @param playerId the player ID to check
+     * @throws GameException if the player is not the admin
+     */
+    public void ensurePlayerIsAdmin(String playerId) {
+        Player player = getPlayer(playerId);
+        if (!player.isAdmin()) {
+            throw new GameException.GeneralGameException("Only the admin can start the game.");
+        }
+    }
+
+    /**
+     * Validates that there are enough players to start the game.
+     * @throws GameException if there are fewer than 2 players
+     */
+    public void ensureMinimumPlayers() {
+        if (players.size() < 2) {
+            throw new GameException.GeneralGameException("Need at least 2 players to start.");
+        }
+    }
+
+    /**
+     * Executes a tile push action for the current player.
+     * Updates board state and all player positions affected by the shift.
+     * @param playerId the ID of the player performing the push
+     * @param rowOrColIndex the row or column index to push
+     * @param direction the direction to push
+     * @param tileEntrances the new entrance configuration for the spare tile
+     * @throws GameException if validation fails
+     */
+    public void executePush(String playerId, int rowOrColIndex, Direction direction, List<Direction> tileEntrances) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        ensureTurnState(TurnState.WAITING_FOR_PUSH);
+
+        board.shift(rowOrColIndex, direction, tileEntrances);
+
+        for (Player player : players) {
+            player.onBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
+        }
+
+        turnState = TurnState.WAITING_FOR_MOVE;
+    }
+
+    /**
+     * Executes a pawn move action for the current player.
+     * Handles tile interaction (treasure collection and bonus pickup).
+     * Returns the next treasure target if a treasure was found, or null otherwise.
+     * @param playerId the ID of the player performing the move
+     * @param targetCoordinates the target coordinates to move to
+     * @param pathValidator function to validate the path (injected to avoid infrastructure dependency)
+     * @return the next treasure the player should find, or null
+     * @throws GameException if validation fails
+     */
+    public Treasure executeMove(String playerId, Coordinates targetCoordinates, PathValidator pathValidator) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        ensureTurnState(TurnState.WAITING_FOR_MOVE);
+
+        Player player = getCurrentPlayer();
+
+        if (!player.getCurrentPosition().equals(targetCoordinates)) {
+            if (!pathValidator.isPathValid(board, player.getCurrentPosition(), targetCoordinates)) {
+                throw new GameException.InvalidMoveException("Path is blocked or invalid.");
+            }
+        }
+
+        player.moveTo(targetCoordinates);
+        return handleTileInteraction(player, targetCoordinates);
+    }
+
+    /**
+     * Executes the Beam bonus, allowing the player to teleport to any tile.
+     * @param playerId the ID of the player using the bonus
+     * @param targetCoordinates the target coordinates to beam to
+     * @return the next treasure the player should find, or null
+     * @throws GameException if validation fails or bonus not available
+     */
+    public Treasure executeBeamBonus(String playerId, Coordinates targetCoordinates) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        ensureTurnState(TurnState.WAITING_FOR_MOVE);
+
+        Player player = getCurrentPlayer();
+
+        if (!player.useBonus(BonusType.BEAM)) {
+            throw new GameException.BonusNotAvailableException("You do not have a Beam bonus.");
+        }
+
+        board.getTileAt(targetCoordinates); // Validates coordinates
+        player.moveTo(targetCoordinates);
+        return handleTileInteraction(player, targetCoordinates);
+    }
+
+    /**
+     * Executes the Swap bonus, swapping positions with another player.
+     * @param playerId the ID of the player using the bonus
+     * @param targetPlayerId the ID of the player to swap with
+     * @throws GameException if validation fails or bonus not available
+     */
+    public void executeSwapBonus(String playerId, String targetPlayerId) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        ensureTurnState(TurnState.WAITING_FOR_PUSH);
+
+        Player actor = getCurrentPlayer();
+
+        if (!actor.useBonus(BonusType.SWAP)) {
+            throw new GameException.BonusNotAvailableException("No Swap bonus available.");
+        }
+
+        executeSwap(playerId, targetPlayerId);
+    }
+
+    /**
+     * Executes the Push Fixed bonus, allowing pushing a normally fixed row/column.
+     * @param playerId the ID of the player using the bonus
+     * @param rowOrColIndex the row or column index to push
+     * @param direction the direction to push
+     * @param tileEntrances the new entrance configuration for the spare tile
+     * @throws GameException if validation fails or bonus not available
+     */
+    public void executePushFixedBonus(String playerId, int rowOrColIndex, Direction direction, List<Direction> tileEntrances) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        ensureTurnState(TurnState.WAITING_FOR_PUSH);
+
+        Player player = getCurrentPlayer();
+
+        if (!player.useBonus(BonusType.PUSH_FIXED)) {
+            throw new GameException.BonusNotAvailableException("No Push Fixed bonus.");
+        }
+
+        board.shiftForce(rowOrColIndex, direction, tileEntrances);
+
+        for (Player p : players) {
+            p.onBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
+        }
+
+        turnState = TurnState.WAITING_FOR_MOVE;
+    }
+
+    /**
+     * Executes the Push Twice bonus, allowing the player to push again.
+     * @param playerId the ID of the player using the bonus
+     * @throws GameException if validation fails or bonus not available
+     */
+    public void executePushTwiceBonus(String playerId) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        ensureTurnState(TurnState.WAITING_FOR_MOVE);
+
+        Player player = getCurrentPlayer();
+
+        if (!player.tryUseBonus(BonusType.PUSH_TWICE)) {
+            throw new GameException.BonusNotAvailableException("No Push Twice bonus.");
+        }
+
+        turnState = TurnState.WAITING_FOR_PUSH;
+    }
+
+    /**
+     * Handles tile interaction when a player lands on a tile.
+     * Manages treasure collection and bonus pickup.
+     * @param player the player landing on the tile
+     * @param coordinates the coordinates of the tile
+     * @return the next treasure the player should find, or null
+     */
+    private Treasure handleTileInteraction(Player player, Coordinates coordinates) {
+        Tile tile = board.getTileAt(coordinates);
+
+        Treasure nextTarget = player.checkTreasureOnTile(tile.getTreasure());
+
+        if (tile.getBonus() != null) {
+            player.addBonus(tile.getBonus().getType());
+            tile.removeBonus();
+        }
+
+        return nextTarget;
+    }
+
+    /**
+     * Checks if the current player has won the game.
+     * @return true if the current player has won, false otherwise
+     */
+    public boolean hasCurrentPlayerWon() {
+        return getCurrentPlayer() != null && getCurrentPlayer().hasWon();
+    }
+
+    /**
+     * Finishes the game with the specified winner.
+     * Sets the game status to FINISHED and records the winner.
+     * @param winner the winning player
+     */
+    public void finish(Player winner) {
+        this.status = GameStatus.FINISHED;
+        this.winner = winner;
+    }
+
+    /**
+     * Checks if all players are AI-controlled.
+     * @return true if all players are AI-controlled, false otherwise
+     */
+    public boolean areAllPlayersAiControlled() {
+        return players.stream().allMatch(Player::isAiControlled);
+    }
+
+    /**
+     * Functional interface for path validation.
+     * Allows injecting path validation logic without coupling to infrastructure.
+     */
+    @FunctionalInterface
+    public interface PathValidator {
+        boolean isPathValid(Board board, Coordinates from, Coordinates to);
     }
 }
