@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.MovePawnCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.PushTileCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.TurnTimedOutEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.AiDecision;
@@ -24,17 +25,21 @@ import java.util.List;
  * Executes AI decisions by converting them to commands and using PlayerActionService.
  * Addresses Issue #21: AI Service Interface Violates Dependency Inversion
  * </p>
+ * <p>
+ * Uses domain events for notifications following DDD principles - does not depend on NotificationService directly.
+ * Domain events are published and handled by DomainEventHandler which triggers appropriate notifications.
+ * </p>
  */
 @Service
 public class PlayerConnectionService {
 
     private final GameRepository gameRepository;
     private final GameTimerService timerService;
-    private final NotificationService notificationService;
     private final ConnectionService connectionService;
     private final AiDecisionService aiService;
     private final TurnManagementService turnManagementService;
     private final PlayerActionService playerActionService;
+    private final DomainEventPublisher eventPublisher;
 
     /**
      * Constructs a PlayerConnectionService with required dependencies.
@@ -42,18 +47,18 @@ public class PlayerConnectionService {
     public PlayerConnectionService(
             GameRepository gameRepository,
             GameTimerService timerService,
-            NotificationService notificationService,
             ConnectionService connectionService,
             AiDecisionService aiService,
             TurnManagementService turnManagementService,
-            PlayerActionService playerActionService) {
+            PlayerActionService playerActionService,
+            DomainEventPublisher eventPublisher) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.notificationService = notificationService;
         this.connectionService = connectionService;
         this.aiService = aiService;
         this.turnManagementService = turnManagementService;
         this.playerActionService = playerActionService;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -65,10 +70,9 @@ public class PlayerConnectionService {
         Game game = gameRepository.getGame();
         if (game == null) return;
 
-        Player player = game.getPlayer(playerId);
-        player.setAiControlled(enabled);
-
-        notificationService.notifyGameStateUpdate(game);
+        game.toggleAiControl(playerId, enabled);
+        eventPublisher.publishEventsFrom(game);
+        gameRepository.save(game);
 
         if (game.getStatus() == GameStatus.IN_PROGRESS && enabled && game.isCurrentPlayer(playerId)) {
             executeAiFullTurn(game, playerId);
@@ -94,17 +98,20 @@ public class PlayerConnectionService {
             return;
         }
 
-        player.setAiControlled(true);
-        notificationService.notifyPlayerDisconnected(playerId);
+        game.toggleAiControl(playerId, true);
+        eventPublisher.publishEventsFrom(game);
 
         // Check if all players are now AI-controlled
         if (game.areAllPlayersAiControlled()) {
-            game.finish(null);
+            game.cancel();
             timerService.stopTurnTimer();
             timerService.stopGameTimer();
+            eventPublisher.publishEventsFrom(game);
             gameRepository.save(game);
             return;
         }
+
+        gameRepository.save(game);
 
         // If it's this player's turn, let AI take over
         if (game.isCurrentPlayer(playerId)) {
@@ -153,20 +160,22 @@ public class PlayerConnectionService {
             return;
         }
 
-        Player player = game.getCurrentPlayer();
-        player.setAiControlled(true);
-
         connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
-        notificationService.notifyPlayerDisconnected(playerId);
+
+        game.toggleAiControl(playerId, true);
+        eventPublisher.publishEventsFrom(game);
 
         // Check if all players are now AI-controlled
         if (game.areAllPlayersAiControlled()) {
-            game.finish(null);
+            game.cancel();
             timerService.stopTurnTimer();
             timerService.stopGameTimer();
+            eventPublisher.publishEventsFrom(game);
             gameRepository.save(game);
             return;
         }
+
+        gameRepository.save(game);
 
         // Let AI complete the turn
         if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {

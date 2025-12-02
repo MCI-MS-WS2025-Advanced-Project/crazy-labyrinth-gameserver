@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.infrastructure.ai;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AiDecisionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 import org.springframework.stereotype.Service;
 

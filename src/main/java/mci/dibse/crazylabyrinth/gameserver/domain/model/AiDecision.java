@@ -1,6 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 
 /**

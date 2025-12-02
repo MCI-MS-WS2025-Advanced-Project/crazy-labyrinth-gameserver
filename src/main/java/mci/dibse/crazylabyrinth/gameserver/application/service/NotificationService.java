@@ -4,7 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameOverDTO;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameStateDTO;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.model.PlayerTurnDTO;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.AchievementType;
 
 import java.util.List;

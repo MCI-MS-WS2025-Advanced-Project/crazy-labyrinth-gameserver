@@ -24,9 +24,9 @@ public interface GameApi {
      * </p>
      * @param request the API request containing player ID and command
      * @param <T> the type of the command
-     * @return ApiResponse indicating success or failure
+     * @return ApiResponse indicating success or failure, with optional data (e.g., playerId for CONNECT)
      */
-    <T extends Command> ApiResponse<Void> executeCommand(ApiRequest<T> request);
+    <T extends Command> ApiResponse<String> executeCommand(ApiRequest<T> request);
 
     /**
      * Gets the current game state for a player.

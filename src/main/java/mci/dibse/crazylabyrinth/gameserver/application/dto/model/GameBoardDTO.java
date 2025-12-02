@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.PushActionInfo;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.PushActionInfo;
 
 @Data
 @AllArgsConstructor

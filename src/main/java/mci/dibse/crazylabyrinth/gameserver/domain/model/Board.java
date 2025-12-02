@@ -1,9 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
-import lombok.Getter;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.PushActionInfo;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 
 import java.util.*;

@@ -2,11 +2,11 @@ package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 
 import java.util.ArrayList;
 import java.util.List;

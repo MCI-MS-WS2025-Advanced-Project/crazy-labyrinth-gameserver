@@ -5,9 +5,9 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Bonus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.PlayerColor;
 import org.springframework.stereotype.Component;
 

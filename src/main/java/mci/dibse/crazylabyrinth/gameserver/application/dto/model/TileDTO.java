@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
 import lombok.Data;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Bonus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TileShape;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 
 import java.util.Set;

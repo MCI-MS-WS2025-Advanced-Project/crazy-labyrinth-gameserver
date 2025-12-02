@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.model.*;
 import mci.dibse.crazylabyrinth.gameserver.application.service.NotificationService;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.*;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.EventType;
@@ -97,7 +99,10 @@ public class WebSocketNotificationService implements NotificationService {
         payload.setBoard(gameState.getBoard());
         payload.setPlayers(gameState.getPlayers());
         payload.setCurrentPlayerId(gameState.getCurrentPlayerId());
-        payload.setCurrentTurnState(mapTurnState(gameState.getCurrentTurnState()));
+        // Convert String to TurnState enum for event
+        if (gameState.getCurrentTurnState() != null) {
+            payload.setCurrentTurnState(TurnState.valueOf(gameState.getCurrentTurnState()));
+        }
         broadcast(payload);
     }
 
@@ -221,12 +226,4 @@ public class WebSocketNotificationService implements NotificationService {
         }
     }
 
-    /**
-     * Maps TurnState string to shared TurnState for DTOs.
-     * @param turnStateStr the turn state as string
-     * @return the corresponding shared turn state
-     */
-    private mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState mapTurnState(String turnStateStr) {
-        return mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState.valueOf(turnStateStr);
-    }
 }

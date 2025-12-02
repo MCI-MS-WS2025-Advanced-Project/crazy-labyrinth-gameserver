@@ -4,8 +4,6 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.PlayerColor;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 
 import java.util.ArrayList;
 import java.util.List;

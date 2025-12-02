@@ -31,20 +31,20 @@ public class StartGameCommandValidator {
             throw new ApplicationException(ErrorCode.GENERAL, "Start game command cannot be null");
         }
 
-        if (command.getBoardSize() != null) {
-            validateBoardSize(command.getBoardSize().rows(), command.getBoardSize().cols());
+        if (command.boardSize() != null) {
+            validateBoardSize(command.boardSize().rows(), command.boardSize().cols());
         }
 
-        if (command.getTreasureCardCount() != null) {
-            validateTreasureCount(command.getTreasureCardCount());
+        if (command.treasureCardCount() != null) {
+            validateTreasureCount(command.treasureCardCount());
         }
 
-        if (command.getTotalBonusCount() != null) {
-            validateBonusCount(command.getTotalBonusCount());
+        if (command.totalBonusCount() != null) {
+            validateBonusCount(command.totalBonusCount());
         }
 
-        if (command.getGameDurationInSeconds() != null) {
-            validateGameDuration(command.getGameDurationInSeconds());
+        if (command.gameDurationInSeconds() != null) {
+            validateGameDuration(command.gameDurationInSeconds());
         }
     }
 

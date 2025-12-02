@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.domain.service;
 import java.util.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

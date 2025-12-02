@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.dto.message.event;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.EventType;
 
 @Data
