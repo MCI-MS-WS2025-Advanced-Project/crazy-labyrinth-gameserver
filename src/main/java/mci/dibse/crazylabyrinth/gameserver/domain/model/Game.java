@@ -5,9 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,6 +30,9 @@ public class Game {
     /** List of players in the game. */
     private final List<Player> players;
 
+    /** Index for fast player lookup by ID - improves performance from O(n) to O(1). */
+    private final java.util.Map<String, Player> playerIndex = new java.util.HashMap<>();
+
     /** Current game status (LOBBY, IN_PROGRESS, FINISHED). */
     private GameStatus status = GameStatus.LOBBY;
 
@@ -55,6 +56,12 @@ public class Game {
     public Game(Board board, List<Player> players) {
         this.board = board;
         this.players = players;
+        // Build player index for fast lookups
+        if (players != null) {
+            for (Player player : players) {
+                playerIndex.put(player.getId(), player);
+            }
+        }
     }
 
     // Getters
@@ -156,15 +163,17 @@ public class Game {
 
     /**
      * Finds and returns the player with the given ID.
+     * Uses index for O(1) lookup performance.
      * @param playerId the player ID to look up
      * @return the Player with the specified ID
      * @throws GameException.GeneralGameException if not found
      */
     public Player getPlayer(String playerId) {
-        return players.stream()
-                .filter(p -> p.getId().equals(playerId))
-                .findFirst()
-                .orElseThrow(() -> new GameException.GeneralGameException("Player not found: " + playerId));
+        Player player = playerIndex.get(playerId);
+        if (player == null) {
+            throw new GameException.GeneralGameException("Player not found: " + playerId);
+        }
+        return player;
     }
 
     /**
@@ -197,11 +206,11 @@ public class Game {
     /**
      * Validates that it's the specified player's turn.
      * @param playerId the player ID to validate
-     * @throws mci.dibse.crazylabyrinth.gameserver.domain.exception.NotYourTurnException if it's not the player's turn
+     * @throws GameException.NotYourTurnException if it's not the player's turn
      */
     public void ensureIsPlayerTurn(String playerId) {
         if (!isCurrentPlayer(playerId)) {
-            throw new mci.dibse.crazylabyrinth.gameserver.domain.exception.NotYourTurnException("It is not your turn!");
+            throw new GameException.NotYourTurnException("It is not your turn!");
         }
     }
 
@@ -271,6 +280,7 @@ public class Game {
         turnState = TurnState.WAITING_FOR_MOVE;
 
         registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
+        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -300,7 +310,9 @@ public class Game {
         player.moveTo(targetCoordinates);
         registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, targetCoordinates));
 
-        return handleTileInteraction(player, targetCoordinates);
+        Treasure result = handleTileInteraction(player, targetCoordinates);
+        registerEvent(new GameStateChangedEvent(id));
+        return result;
     }
 
     /**
@@ -324,11 +336,13 @@ public class Game {
 
         registerEvent(new BonusUsedEvent(id, playerId, BonusType.BEAM));
 
-        board.getTileAt(targetCoordinates); // Validates coordinates
+        board.getTileAt(targetCoordinates);
         player.moveTo(targetCoordinates);
         registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, targetCoordinates));
 
-        return handleTileInteraction(player, targetCoordinates);
+        Treasure result = handleTileInteraction(player, targetCoordinates);
+        registerEvent(new GameStateChangedEvent(id));
+        return result;
     }
 
     /**
@@ -351,6 +365,7 @@ public class Game {
         registerEvent(new BonusUsedEvent(id, playerId, BonusType.SWAP));
 
         executeSwap(playerId, targetPlayerId);
+        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -383,6 +398,7 @@ public class Game {
         turnState = TurnState.WAITING_FOR_MOVE;
 
         registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
+        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -404,6 +420,7 @@ public class Game {
         registerEvent(new BonusUsedEvent(id, playerId, BonusType.PUSH_TWICE));
 
         turnState = TurnState.WAITING_FOR_PUSH;
+        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -460,6 +477,107 @@ public class Game {
     public boolean areAllPlayersAiControlled() {
         return players.stream().allMatch(Player::isAiControlled);
     }
+
+    /**
+     * Toggles AI control for a specific player and raises a domain event.
+     * @param playerId the ID of the player to toggle AI control for
+     * @param enabled true to enable AI, false to disable
+     */
+    public void toggleAiControl(String playerId, boolean enabled) {
+        Player player = getPlayer(playerId);
+        player.setAiControlled(enabled);
+        registerEvent(new PlayerAiControlToggledEvent(id, playerId, enabled));
+        registerEvent(new GameStateChangedEvent(id));
+    }
+
+    /**
+     * Cancels the game when all players are AI-controlled and raises a domain event.
+     * Sets the game status to FINISHED without a winner.
+     */
+    public void cancel() {
+        this.status = GameStatus.FINISHED;
+        this.winner = null;
+        registerEvent(new GameCancelledEvent(id, "All players are AI-controlled"));
+        registerEvent(new GameStateChangedEvent(id));
+    }
+
+    // ========== Lobby Management Operations ==========
+
+    /**
+     * Adds a player to the lobby.
+     * This method maintains aggregate boundaries by controlling player addition.
+     * @param player the player to add
+     * @throws GameException if game is not in lobby state
+     */
+    public void addPlayer(Player player) {
+        ensureInLobby();
+        if (player == null) {
+            throw new IllegalArgumentException("Player cannot be null");
+        }
+        this.players.add(player);
+        playerIndex.put(player.getId(), player);
+    }
+
+    /**
+     * Removes a player from the lobby by player ID.
+     * Automatically promotes a new admin if the removed player was admin.
+     * @param playerId the ID of the player to remove
+     * @return true if player was removed, false if not found
+     * @throws GameException if game is not in lobby state
+     */
+    public boolean removePlayerFromLobby(String playerId) {
+        ensureInLobby();
+
+        Player playerToRemove = players.stream()
+            .filter(p -> p.getId().equals(playerId))
+            .findFirst()
+            .orElse(null);
+
+        if (playerToRemove == null) {
+            return false;
+        }
+
+        boolean wasAdmin = playerToRemove.isAdmin();
+        boolean removed = players.remove(playerToRemove);
+
+        playerIndex.remove(playerId);
+
+        // If removed player was admin and there are still players, promote new admin
+        if (removed && wasAdmin && !players.isEmpty()) {
+            promoteNewAdmin();
+        }
+
+        return removed;
+    }
+
+    /**
+     * Promotes the first player in the list to admin.
+     * Private method to maintain encapsulation.
+     */
+    private void promoteNewAdmin() {
+        if (!players.isEmpty()) {
+            Player newAdmin = players.get(0);
+            newAdmin.setAdmin(true);
+        }
+    }
+
+    /**
+     * Checks if the lobby is empty.
+     * @return true if no players in lobby
+     */
+    public boolean isLobbyEmpty() {
+        return players.isEmpty();
+    }
+
+    /**
+     * Gets the count of players currently in the game/lobby.
+     * @return the number of players
+     */
+    public int getPlayerCount() {
+        return players.size();
+    }
+
+    // ========== End Lobby Management Operations ==========
 
     /**
      * Functional interface for path validation.

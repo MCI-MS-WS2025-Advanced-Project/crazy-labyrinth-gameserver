@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.event;
 
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 
 /**
  * Domain event fired when a player collects a treasure.

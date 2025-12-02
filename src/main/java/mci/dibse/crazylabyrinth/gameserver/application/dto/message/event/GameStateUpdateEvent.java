@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameBoardDTO;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.model.PlayerStateDTO;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.TurnState;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.EventType;
 
 @Data

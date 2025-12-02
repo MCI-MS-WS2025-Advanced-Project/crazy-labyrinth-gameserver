@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.ConnectCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -17,6 +19,7 @@ import java.util.UUID;
 /**
  * Service for managing the game lobby, including player connections and disconnections.
  * Handles player assignment, admin designation, and lobby state notifications.
+ * Uses event-driven architecture - publishes events instead of calling NotificationService.
  */
 @Service
 public class LobbyService {
@@ -25,8 +28,8 @@ public class LobbyService {
     private final GameRepository gameRepository;
     /** Factory for creating new game instances. */
     private final GameFactory gameFactory;
-    /** Service for sending lobby notifications. */
-    private final NotificationService notificationService;
+    /** Publisher for application events. */
+    private final ApplicationEventPublisher applicationEventPublisher;
     /** Maximum number of players allowed in the lobby. */
     private final Integer maxPlayers;
     /** Mapper for converting domain models to DTOs. */
@@ -36,18 +39,18 @@ public class LobbyService {
      * Constructs a LobbyService with required dependencies.
      * @param gameRepository Repository for game state
      * @param gameFactory Factory for game creation
-     * @param notificationService Service for lobby notifications
+     * @param applicationEventPublisher Publisher for application events
      * @param maxPlayers Maximum players allowed in lobby
      * @param dtoMapper Mapper for DTOs
      */
     public LobbyService(GameRepository gameRepository,
                         GameFactory gameFactory,
-                        NotificationService notificationService,
+                        ApplicationEventPublisher applicationEventPublisher,
                         @Value("${game.lobby.max-players:4}") Integer maxPlayers,
                         GameStateDTOMapper dtoMapper) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
-        this.notificationService = notificationService;
+        this.applicationEventPublisher = applicationEventPublisher;
         this.maxPlayers = maxPlayers;
         this.dtoMapper = dtoMapper;
     }
@@ -73,10 +76,10 @@ public class LobbyService {
 
         List<Player> players = game.getPlayers();
         if (players.size() >= maxPlayers) {
-            throw new GameException.GeneralGameException("Lobby full.");
+            throw new GameException.GeneralGameException("Lobby is full.");
         }
 
-        String username = cmd.getUsername() == null ? null : cmd.getUsername().trim();
+        String username = cmd.username() == null ? null : cmd.username().trim();
         boolean usernameTaken = players.stream()
                 .anyMatch(p -> p.getName() != null && p.getName().equalsIgnoreCase(username));
         if (usernameTaken) {
@@ -96,7 +99,7 @@ public class LobbyService {
 
         players.add(newPlayer);
 
-        notificationService.notifyLobbyState(dtoMapper.mapToPlayerInfoList(game));
+        applicationEventPublisher.publish(new LobbyStateChangedEvent(dtoMapper.mapToPlayerInfoList(game)));
 
         return newPlayerId;
     }
@@ -126,7 +129,7 @@ public class LobbyService {
             }
 
             if (gameRepository.getGame() != null) {
-                notificationService.notifyLobbyState(dtoMapper.mapToPlayerInfoList(game));
+                applicationEventPublisher.publish(new LobbyStateChangedEvent(dtoMapper.mapToPlayerInfoList(game)));
             }
         }
     }
@@ -137,7 +140,7 @@ public class LobbyService {
      * @return The assigned PlayerColor
      */
     private PlayerColor assignNextAvailableColor(Game game) {
-        int count = game.getPlayers().size();
+        int count = game.getPlayerCount();
         PlayerColor[] colors = PlayerColor.values();
         return colors[count % colors.length];
     }

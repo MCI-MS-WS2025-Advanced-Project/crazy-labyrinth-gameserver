@@ -75,11 +75,14 @@ public class SessionManager {
     }
 
     /**
-     * Broadcasts a message to all active WebSocket sessions.
+     * Broadcasts a message to all active WebSocket sessions asynchronously.
+     * Uses parallel stream to avoid blocking on slow clients.
      * @param message the message to broadcast
      */
     public void broadcast(String message) {
-        sessions.values().forEach(session -> sendToSession(session, message));
+        // Use parallel stream for better performance with multiple sessions
+        sessions.values().parallelStream()
+            .forEach(session -> sendToSession(session, message));
     }
 
     /**
@@ -91,11 +94,16 @@ public class SessionManager {
         WebSocketSession session = getSessionByPlayerId(playerId);
         if (session != null) {
             sendToSession(session, message);
+        } else {
+            // Session not found - player may have disconnected
+            org.slf4j.LoggerFactory.getLogger(SessionManager.class)
+                .debug("Cannot send message to player {}: session not found", playerId);
         }
     }
 
     /**
      * Sends a message to a specific WebSocket session.
+     * Includes better error handling and logging.
      * @param session the WebSocketSession
      * @param message the message to send
      */
@@ -103,9 +111,15 @@ public class SessionManager {
         try {
             if (session.isOpen()) {
                 session.sendMessage(new org.springframework.web.socket.TextMessage(message));
+            } else {
+                org.slf4j.LoggerFactory.getLogger(SessionManager.class)
+                    .debug("Attempted to send to closed session: {}", session.getId());
             }
         } catch (IOException e) {
-            // TODO: Log error and consider removing session if necessary
+            org.slf4j.LoggerFactory.getLogger(SessionManager.class)
+                .warn("Failed to send message to session {}: {}", session.getId(), e.getMessage());
+            // Session is likely dead, consider it for removal
+            sessions.remove(session.getId());
         }
     }
 

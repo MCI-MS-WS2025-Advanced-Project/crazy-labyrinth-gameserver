@@ -1,10 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.scheduling;
 
+import mci.dibse.crazylabyrinth.gameserver.application.event.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.TurnTimedOutEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameTimerService;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
 import java.util.concurrent.ScheduledFuture;
@@ -57,7 +57,7 @@ public class SpringGameTimerService implements GameTimerService {
     public void startGameTimer(long durationSeconds) {
         stopGameTimer();
         gameTask = taskScheduler.schedule(
-                () -> eventPublisher.publishEvent(new GameTimerExpiredEvent(this)),
+                () -> eventPublisher.publish(new GameTimerExpiredEvent()),
                 Instant.now().plusSeconds(durationSeconds)
         );
     }
@@ -79,7 +79,7 @@ public class SpringGameTimerService implements GameTimerService {
     public void startTurnTimer(String playerId) {
         stopTurnTimer();
         turnTask = taskScheduler.schedule(
-                () -> eventPublisher.publishEvent(new TurnTimedOutEvent(this, playerId)),
+                () -> eventPublisher.publish(new TurnTimedOutEvent(playerId)),
                 Instant.now().plusSeconds(turnTimeoutSeconds)
         );
     }

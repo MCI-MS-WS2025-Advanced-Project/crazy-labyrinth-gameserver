@@ -4,6 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.dto.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.shared.model.RankingEntry;
 import org.springframework.stereotype.Component;
@@ -101,7 +102,7 @@ public class GameStateDTOMapper {
         TileDTO[][] tiles = new TileDTO[game.getBoard().getRows()][game.getBoard().getCols()];
         for (int row = 0; row < game.getBoard().getRows(); row++) {
             for (int col = 0; col < game.getBoard().getCols(); col++) {
-                tiles[row][col] = mapTileToDTO(game.getBoard().getTileAt(new mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates(col, row)));
+                tiles[row][col] = mapTileToDTO(game.getBoard().getTileAt(new Coordinates(col, row)));
             }
         }
         dto.setTiles(tiles);
@@ -150,10 +151,8 @@ public class GameStateDTOMapper {
         dto.setCurrentTreasure(player.getCurrentTarget());
         dto.setRemainingTreasureCount(player.getTreasureDeck().size());
         dto.setAchievements(new ArrayList<>(player.getAchievements()));
-        // Map domain BonusType to shared BonusType
-        dto.setAvailableBonuses(player.getAvailableBonuses().stream()
-            .map(bonusType -> mci.dibse.crazylabyrinth.gameserver.shared.model.enums.BonusType.valueOf(bonusType.name()))
-            .collect(Collectors.toList()));
+        // DTOs now use domain enums directly - no mapping needed
+        dto.setAvailableBonuses(new ArrayList<>(player.getAvailableBonuses()));
         return dto;
     }
 }

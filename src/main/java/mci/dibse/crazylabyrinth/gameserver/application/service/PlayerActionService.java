@@ -1,12 +1,13 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
 import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,60 +19,55 @@ public class PlayerActionService {
 
     private final GameRepository gameRepository;
     private final PathFindingService pathFinder;
-    private final NotificationService notificationService;
     private final TurnManagementService turnManagementService;
-    private final mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher;
-    private final GameStateDTOMapper dtoMapper;
+    private final DomainEventPublisher domainEventPublisher;
 
     /**
      * Constructs a PlayerActionService with required dependencies.
+     * Notifications are handled by DomainEventHandler in response to published events.
      */
     public PlayerActionService(
             GameRepository gameRepository,
             PathFindingService pathFinder,
-            NotificationService notificationService,
             TurnManagementService turnManagementService,
-            mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher,
-            GameStateDTOMapper dtoMapper) {
+            DomainEventPublisher domainEventPublisher) {
         this.gameRepository = gameRepository;
         this.pathFinder = pathFinder;
-        this.notificationService = notificationService;
         this.turnManagementService = turnManagementService;
-        this.eventPublisher = eventPublisher;
-        this.dtoMapper = dtoMapper;
+        this.domainEventPublisher = domainEventPublisher;
     }
 
     /**
      * Handles tile push action for a player.
-     * Delegates to domain model and updates clients.
+     * Delegates to domain model and publishes events.
+     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Push tile command
      */
     public void pushTile(String playerId, PushTileCommand cmd) {
         Game game = getGameOrThrow();
 
-        game.executePush(playerId, cmd.getRowOrColIndex(), cmd.getDirection(), cmd.getTileEntrances());
+        game.executePush(playerId, cmd.rowOrColIndex(), cmd.direction(), cmd.tileEntrances());
 
         gameRepository.save(game);
-        eventPublisher.publishEventsFrom(game);
-        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
+        domainEventPublisher.publishEventsFrom(game);
     }
 
     /**
      * Handles pawn movement for a player.
      * Delegates to domain model and handles turn completion.
+     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Move pawn command
      */
     public void movePawn(String playerId, MovePawnCommand cmd) {
         Game game = getGameOrThrow();
 
-        Coordinates target = cmd.getTargetCoordinates();
+        Coordinates target = cmd.targetCoordinates();
         Treasure nextTreasure = game.executeMove(playerId, target, pathFinder::isPathValid);
 
         gameRepository.save(game);
-        eventPublisher.publishEventsFrom(game);
-        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
+        domainEventPublisher.publishEventsFrom(game);
 
         turnManagementService.handleMoveCompletion(game, nextTreasure);
     }
@@ -79,24 +75,25 @@ public class PlayerActionService {
     /**
      * Handles use of Beam bonus for a player.
      * Delegates to domain model and handles turn completion.
+     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Use beam command
      */
     public void useBeamBonus(String playerId, UseBeamCommand cmd) {
         Game game = getGameOrThrow();
 
-        Treasure nextTreasure = game.executeBeamBonus(playerId, cmd.getTargetCoordinates());
+        Treasure nextTreasure = game.executeBeamBonus(playerId, cmd.targetCoordinates());
 
         gameRepository.save(game);
-        eventPublisher.publishEventsFrom(game);
-        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
+        domainEventPublisher.publishEventsFrom(game);
 
-        turnManagementService.handleMoveCompletion(game, nextTreasure);
+        turnManagementService.handleMoveCompletion(game, nextTreasure); //TODO CHECK
     }
 
     /**
      * Handles use of Swap bonus for a player.
-     * Delegates to domain model and updates clients.
+     * Delegates to domain model and publishes events.
+     * Notifications are handled by event listeners.
      * @param playerId ID of the acting player
      * @param targetPlayerId ID of the target player
      */
@@ -106,29 +103,29 @@ public class PlayerActionService {
         game.executeSwapBonus(playerId, targetPlayerId);
 
         gameRepository.save(game);
-        eventPublisher.publishEventsFrom(game);
-        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
+        domainEventPublisher.publishEventsFrom(game);
     }
 
     /**
      * Handles use of Push Fixed bonus for a player.
-     * Delegates to domain model and updates clients.
+     * Delegates to domain model and publishes events.
+     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Use push fixed command
      */
     public void usePushFixedBonus(String playerId, UsePushFixedCommand cmd) {
         Game game = getGameOrThrow();
 
-        game.executePushFixedBonus(playerId, cmd.getRowOrColIndex(), cmd.getDirection(), cmd.getTileEntrances());
+        game.executePushFixedBonus(playerId, cmd.rowOrColIndex(), cmd.direction(), cmd.tileEntrances());
 
         gameRepository.save(game);
-        eventPublisher.publishEventsFrom(game);
-        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
+        domainEventPublisher.publishEventsFrom(game);
     }
 
     /**
      * Handles use of Push Twice bonus for a player.
-     * Delegates to domain model and updates clients.
+     * Delegates to domain model and publishes events.
+     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      */
     public void usePushTwiceBonus(String playerId) {
@@ -137,8 +134,7 @@ public class PlayerActionService {
         game.executePushTwiceBonus(playerId);
 
         gameRepository.save(game);
-        eventPublisher.publishEventsFrom(game);
-        notificationService.notifyGameStateUpdate(dtoMapper.mapToGameStateDTO(game));
+        domainEventPublisher.publishEventsFrom(game);
     }
 
     /**

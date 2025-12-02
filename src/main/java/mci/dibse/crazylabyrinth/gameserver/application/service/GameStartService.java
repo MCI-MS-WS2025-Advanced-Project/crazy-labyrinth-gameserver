@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.StartGameCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerTurnStartedEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -16,6 +18,7 @@ import java.util.List;
  * Handles game start validation, configuration, and initial notifications.
  * <p>
  * Uses centralized GameConfiguration to avoid scattered @Value annotations (Issue #24).
+ * Uses event-driven architecture - publishes events instead of calling NotificationService.
  * </p>
  */
 @Service
@@ -24,11 +27,10 @@ public class GameStartService {
     private final GameFactory gameFactory;
     private final GameRepository gameRepository;
     private final GameTimerService timerService;
-    private final NotificationService notificationService;
     private final mci.dibse.crazylabyrinth.gameserver.application.validation.StartGameCommandValidator validator;
     private final GameConfiguration gameConfiguration;
     private final mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher;
-    private final GameStateDTOMapper dtoMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * Constructs a GameStartService with required dependencies.
@@ -37,19 +39,17 @@ public class GameStartService {
             GameFactory gameFactory,
             GameRepository gameRepository,
             GameTimerService timerService,
-            NotificationService notificationService,
             mci.dibse.crazylabyrinth.gameserver.application.validation.StartGameCommandValidator validator,
             GameConfiguration gameConfiguration,
             mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher,
-            GameStateDTOMapper dtoMapper) {
+            ApplicationEventPublisher applicationEventPublisher) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.notificationService = notificationService;
         this.validator = validator;
         this.gameConfiguration = gameConfiguration;
         this.eventPublisher = eventPublisher;
-        this.dtoMapper = dtoMapper;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -79,11 +79,11 @@ public class GameStartService {
                 .toList();
 
         // Apply configuration defaults
-        int finalBoardSizeRows = config.getBoardSize() != null ? config.getBoardSize().rows() : gameConfiguration.getBoardSize().rows();
-        int finalBoardSizeCols = config.getBoardSize() != null ? config.getBoardSize().cols() : gameConfiguration.getBoardSize().cols();
-        int finalTreasureCardCount = config.getTreasureCardCount() != null ? config.getTreasureCardCount() : gameConfiguration.getTreasureCount();
-        int finalTotalBonusCount = config.getTotalBonusCount() != null ? config.getTotalBonusCount() : gameConfiguration.getBonusCount();
-        int finalGameDurationInSeconds = config.getGameDurationInSeconds() != null ? config.getGameDurationInSeconds() : gameConfiguration.getGameDurationInSeconds();
+        int finalBoardSizeRows = config.boardSize() != null ? config.boardSize().rows() : gameConfiguration.getBoardSize().rows();
+        int finalBoardSizeCols = config.boardSize() != null ? config.boardSize().cols() : gameConfiguration.getBoardSize().cols();
+        int finalTreasureCardCount = config.treasureCardCount() != null ? config.treasureCardCount() : gameConfiguration.getTreasureCount();
+        int finalTotalBonusCount = config.totalBonusCount() != null ? config.totalBonusCount() : gameConfiguration.getBonusCount();
+        int finalGameDurationInSeconds = config.gameDurationInSeconds() != null ? config.gameDurationInSeconds() : gameConfiguration.getGameDurationInSeconds();
 
         // Create and start game
         Game initializedGame = gameFactory.createInitializedGame(
@@ -96,16 +96,15 @@ public class GameStartService {
 
         initializedGame.start();
         gameRepository.save(initializedGame);
-        eventPublisher.publishEventsFrom(initializedGame);
+        eventPublisher.publishEventsFrom(initializedGame); // Publishes GameStartedEvent
 
         // Start timers
         timerService.startGameTimer(finalGameDurationInSeconds);
         timerService.startTurnTimer(initializedGame.getCurrentPlayer().getId());
 
-        // Notify clients using DTOs
-        notificationService.notifyGameStarted(dtoMapper.mapToGameStateDTO(initializedGame));
-        notificationService.notifyPlayerTurn(
-                dtoMapper.mapToPlayerTurnDTO(
+        // Publish player turn started event (includes timer context not available in domain event)
+        applicationEventPublisher.publish(
+                new PlayerTurnStartedEvent(
                         initializedGame.getCurrentPlayer(),
                         initializedGame.getBoard().getSpareTile(),
                         timerService.getTotalTurnTimeSeconds()
