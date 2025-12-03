@@ -280,7 +280,7 @@ public class Game {
         turnState = TurnState.WAITING_FOR_MOVE;
 
         registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
-        registerEvent(new GameStateChangedEvent(id));
+        // Note: Game state notification is now handled by application layer
     }
 
     /**
@@ -317,7 +317,6 @@ public class Game {
             nextTurn();
         }
 
-        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -352,7 +351,6 @@ public class Game {
             finishWithCurrentPlayerAsWinner();
         }
 
-        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -387,7 +385,6 @@ public class Game {
             finishWithCurrentPlayerAsWinner();
         }
 
-        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -420,7 +417,6 @@ public class Game {
         turnState = TurnState.WAITING_FOR_MOVE;
 
         registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
-        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -442,7 +438,6 @@ public class Game {
         registerEvent(new BonusUsedEvent(id, playerId, BonusType.PUSH_TWICE));
 
         turnState = TurnState.WAITING_FOR_PUSH;
-        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**
@@ -528,7 +523,7 @@ public class Game {
     public void toggleAiControl(String playerId, boolean enabled) {
         Player player = getPlayer(playerId);
         player.setAiControlled(enabled);
-        registerEvent(new PlayerAiControlToggledEvent(id, playerId, enabled));
+        registerEvent(new PlayerAiControlToggledEvent(id, playerId, enabled)); //TODO Remove event + domain should be unaware of AI
     }
 
     /**
@@ -539,7 +534,6 @@ public class Game {
         this.status = GameStatus.FINISHED;
         this.winner = null;
         registerEvent(new GameCancelledEvent(id, "All players are AI-controlled"));
-        registerEvent(new GameStateChangedEvent(id));
     }
 
     // ========== Lobby Management Operations ==========
@@ -557,57 +551,6 @@ public class Game {
         }
         this.players.add(player);
         playerIndex.put(player.getId(), player);
-    }
-
-    /**
-     * Removes a player from the lobby by player ID.
-     * Automatically promotes a new admin if the removed player was admin.
-     * @param playerId the ID of the player to remove
-     * @return true if player was removed, false if not found
-     * @throws GameException if game is not in lobby state
-     */
-    public boolean removePlayerFromLobby(String playerId) {
-        ensureInLobby();
-
-        Player playerToRemove = players.stream()
-            .filter(p -> p.getId().equals(playerId))
-            .findFirst()
-            .orElse(null);
-
-        if (playerToRemove == null) {
-            return false;
-        }
-
-        boolean wasAdmin = playerToRemove.isAdmin();
-        boolean removed = players.remove(playerToRemove);
-
-        playerIndex.remove(playerId);
-
-        // If removed player was admin and there are still players, promote new admin
-        if (removed && wasAdmin && !players.isEmpty()) {
-            promoteNewAdmin();
-        }
-
-        return removed;
-    }
-
-    /**
-     * Promotes the first player in the list to admin.
-     * Private method to maintain encapsulation.
-     */
-    private void promoteNewAdmin() {
-        if (!players.isEmpty()) {
-            Player newAdmin = players.get(0);
-            newAdmin.setAdmin(true);
-        }
-    }
-
-    /**
-     * Checks if the lobby is empty.
-     * @return true if no players in lobby
-     */
-    public boolean isLobbyEmpty() {
-        return players.isEmpty();
     }
 
     /**

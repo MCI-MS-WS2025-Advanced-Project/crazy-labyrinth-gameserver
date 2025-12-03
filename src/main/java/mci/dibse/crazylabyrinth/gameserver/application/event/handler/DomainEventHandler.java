@@ -47,19 +47,6 @@ public class DomainEventHandler {
         }
     }
 
-    /**
-     * Handles GameStateChangedEvent which signals completion of a player action.
-     * This consolidates multiple fine-grained domain events into a single notification,
-     * preventing multiple WebSocket messages per action and providing a clear synchronization point.
-     * @param event the game state changed event
-     */
-    @EventListener
-    public void handleGameStateChanged(GameStateChangedEvent event) {
-        Game game = gameRepository.getGame();
-        if (game != null && game.getId().equals(event.getGameId())) {
-            notificationService.notifyGameStateUpdate(applicationDtoMapper.mapToGameStateDTO(game));
-        }
-    }
 
     /**
      * Handles NextTreasureAssignedEvent by notifying the specific player.

@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service;
 /**
  * Application service responsible for handling player actions during gameplay.
  * Delegates business logic to the domain model and coordinates with other services.
+ * Emits application events for UI/notification coordination after actions complete.
  */
 @Service
 public class PlayerActionService {
@@ -19,24 +22,27 @@ public class PlayerActionService {
     private final GameRepositoryPort gameRepository;
     private final PathFindingService pathFinder;
     private final DomainEventPublisher domainEventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * Constructs a PlayerActionService with required dependencies.
-     * Notifications are handled by DomainEventHandler in response to published events.
+     * Domain events are handled by DomainEventHandler.
+     * Application events are handled by ApplicationEventHandler for notifications.
      */
     public PlayerActionService(
             GameRepositoryPort gameRepository,
             PathFindingService pathFinder,
-            DomainEventPublisher domainEventPublisher) {
+            DomainEventPublisher domainEventPublisher,
+            ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.pathFinder = pathFinder;
         this.domainEventPublisher = domainEventPublisher;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
      * Handles tile push action for a player.
-     * Delegates to domain model and publishes events.
-     * Notifications are handled by event listeners.
+     * Delegates to domain model, publishes domain events, then signals UI update needed.
      * @param playerId ID of the player
      * @param cmd Push tile command
      */
@@ -47,12 +53,13 @@ public class PlayerActionService {
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
+
+        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 
     /**
      * Handles pawn movement for a player.
      * Delegates to domain model. Game handles its own turn advancement and win detection.
-     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Move pawn command
      */
@@ -64,13 +71,14 @@ public class PlayerActionService {
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
+
+        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 
     /**
      * Handles use of Beam bonus for a player.
      * Delegates to domain model. Game finishes itself if win condition is met.
      * Does not advance turn - player continues with normal push/move actions.
-     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Use beam command
      */
@@ -81,13 +89,14 @@ public class PlayerActionService {
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
+
+        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 
     /**
      * Handles use of Swap bonus for a player.
      * Delegates to domain model. Game finishes itself if win condition is met.
      * Does not advance turn - player continues with normal push/move actions.
-     * Notifications are handled by event listeners.
      * @param playerId ID of the acting player
      * @param targetPlayerId ID of the target player
      */
@@ -98,12 +107,13 @@ public class PlayerActionService {
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
+
+        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 
     /**
      * Handles use of Push Fixed bonus for a player.
      * Delegates to domain model and publishes events.
-     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Use push fixed command
      */
@@ -114,12 +124,13 @@ public class PlayerActionService {
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
+
+        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 
     /**
      * Handles use of Push Twice bonus for a player.
      * Delegates to domain model and publishes events.
-     * Notifications are handled by event listeners.
      * @param playerId ID of the player
      */
     public void usePushTwiceBonus(String playerId) {
@@ -129,6 +140,8 @@ public class PlayerActionService {
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
+
+        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 
     /**
