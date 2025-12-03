@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * </p>
  */
 @Service
-public class SessionStateManager {
+public class PlayerSessionService {
 
     private final Map<String, PlayerSessionState> sessions = new ConcurrentHashMap<>();
 

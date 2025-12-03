@@ -4,7 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedE
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
-import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -21,19 +21,19 @@ public class HandlePlayerDisconnectionUseCase {
 
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
-    private final SessionStateManager sessionStateManager;
+    private final PlayerSessionService playerSessionService;
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
 
     public HandlePlayerDisconnectionUseCase(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
-            SessionStateManager sessionStateManager,
+            PlayerSessionService playerSessionService,
             DomainEventPublisher domainEventPublisher,
             ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.sessionStateManager = sessionStateManager;
+        this.playerSessionService = playerSessionService;
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
     }
@@ -49,11 +49,11 @@ public class HandlePlayerDisconnectionUseCase {
             return;
         }
 
-        if (sessionStateManager.isAiControlled(playerId)) {
+        if (playerSessionService.isAiControlled(playerId)) {
             return;
         }
 
-        sessionStateManager.setControlStrategy(playerId, PlayerControlStrategy.AI);
+        playerSessionService.setControlStrategy(playerId, PlayerControlStrategy.AI);
         applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
 
         if (shouldCancelGame(game)) {
@@ -64,14 +64,14 @@ public class HandlePlayerDisconnectionUseCase {
     }
 
     private boolean shouldCancelGame(Game game) {
-        return sessionStateManager.areAllPlayersAiControlled();
+        return playerSessionService.areAllPlayersAiControlled();
     }
 
     private void cancelGameDueToAllPlayersDisconnected(Game game) {
         game.cancel("All players disconnected");
         timerService.stopTurnTimer();
         timerService.stopGameTimer();
-        sessionStateManager.clearAll();
+        playerSessionService.clearAll();
         domainEventPublisher.publishEventsFrom(game);
         gameRepository.save(game);
     }

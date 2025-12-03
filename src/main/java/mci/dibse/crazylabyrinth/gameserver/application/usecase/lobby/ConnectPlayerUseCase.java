@@ -5,7 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEv
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -16,7 +16,6 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,7 +28,7 @@ public class ConnectPlayerUseCase {
 
     private final GameRepositoryPort gameRepository;
     private final GameFactory gameFactory;
-    private final SessionStateManager sessionStateManager;
+    private final PlayerSessionService playerSessionService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
     private final Integer maxPlayers;
@@ -37,13 +36,13 @@ public class ConnectPlayerUseCase {
     public ConnectPlayerUseCase(
             GameRepositoryPort gameRepository,
             GameFactory gameFactory,
-            SessionStateManager sessionStateManager,
+            PlayerSessionService playerSessionService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper,
             @Value("${game.lobby.max-players}") Integer maxPlayers) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
-        this.sessionStateManager = sessionStateManager;
+        this.playerSessionService = playerSessionService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
         this.maxPlayers = maxPlayers;
@@ -69,10 +68,10 @@ public class ConnectPlayerUseCase {
         game.addPlayer(newPlayer);
         gameRepository.save(game);
 
-        sessionStateManager.registerPlayer(newPlayerId, isAdmin);
+        playerSessionService.registerPlayer(newPlayerId, isAdmin);
 
         //TODO temporary auto-ready until an endpoint for setting ready exists
-        sessionStateManager.setReady(newPlayerId, true);
+        playerSessionService.setReady(newPlayerId, true);
 
         publishEvents(newPlayerId, game);
 
@@ -83,14 +82,14 @@ public class ConnectPlayerUseCase {
         Game game = gameRepository.getGame();
 
         if (game == null) {
-            sessionStateManager.clearAll();
+            playerSessionService.clearAll();
             game = gameFactory.createLobby();
             gameRepository.save(game);
             return game;
         }
 
         if (game.getStatus() == GameStatus.FINISHED) {
-            sessionStateManager.clearAll();
+            playerSessionService.clearAll();
             gameRepository.clear();
             game = gameFactory.createLobby();
             gameRepository.save(game);
@@ -138,6 +137,7 @@ public class ConnectPlayerUseCase {
     private void publishEvents(String playerId, Game game) {
         applicationEventPublisher.publish(new PlayerConnectedEvent(playerId));
         applicationEventPublisher.publish(new LobbyStateChangedEvent(
-                applicationDtoMapper.mapToPlayerInfoList(game)));
+                applicationDtoMapper.getPlayerWithSessionState(game)
+        ));
     }
 }

@@ -4,7 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -22,7 +22,7 @@ public class StartGameUseCase {
     private final GameFactory gameFactory;
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
-    private final SessionStateManager sessionStateManager;
+    private final PlayerSessionService playerSessionService;
     private final DomainEventPublisher eventPublisher;
     private final GameConfigurationService configService;
 
@@ -30,13 +30,13 @@ public class StartGameUseCase {
             GameFactory gameFactory,
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
-            SessionStateManager sessionStateManager,
+            PlayerSessionService playerSessionService,
             DomainEventPublisher eventPublisher,
             GameConfigurationService configService) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.sessionStateManager = sessionStateManager;
+        this.playerSessionService = playerSessionService;
         this.eventPublisher = eventPublisher;
         this.configService = configService;
     }
@@ -85,13 +85,13 @@ public class StartGameUseCase {
     }
 
     private void validateAdminPermission(String adminId) {
-        if (!sessionStateManager.isAdmin(adminId)) {
+        if (!playerSessionService.isAdmin(adminId)) {
             throw new GameException.GeneralGameException("Only the admin can start the game.");
         }
     }
 
     private void validatePlayersReady(Game lobbyGame) {
-        if (!sessionStateManager.areAllPlayersReady()) {
+        if (!playerSessionService.areAllPlayersReady()) {
             throw new GameException.GeneralGameException("Not all players are ready.");
         }
     }

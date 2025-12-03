@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -21,17 +21,17 @@ import java.util.List;
 public class DisconnectPlayerUseCase {
 
     private final GameRepositoryPort gameRepository;
-    private final SessionStateManager sessionStateManager;
+    private final PlayerSessionService playerSessionService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
 
     public DisconnectPlayerUseCase(
             GameRepositoryPort gameRepository,
-            SessionStateManager sessionStateManager,
+            PlayerSessionService playerSessionService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
-        this.sessionStateManager = sessionStateManager;
+        this.playerSessionService = playerSessionService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
     }
@@ -49,7 +49,7 @@ public class DisconnectPlayerUseCase {
         boolean removed = game.getPlayers().removeIf(p -> p.getId().equals(playerId));
 
         if (removed) {
-            sessionStateManager.unregisterPlayer(playerId);
+            playerSessionService.unregisterPlayer(playerId);
 
             if (!game.getPlayers().isEmpty()) {
                 reassignAdminIfNeeded(game);
@@ -66,20 +66,20 @@ public class DisconnectPlayerUseCase {
                 .map(Player::getId)
                 .toList();
 
-        if (!sessionStateManager.hasAnyAdmin()) {
-            sessionStateManager.promoteFirstToAdmin();
+        if (!playerSessionService.hasAnyAdmin()) {
+            playerSessionService.promoteFirstToAdmin();
         }
     }
 
     private void cleanupEmptyLobby() {
         gameRepository.clear();
-        sessionStateManager.clearAll();
+        playerSessionService.clearAll();
     }
 
     private void notifyLobbyStateChanged(Game game) {
         if (gameRepository.getGame() != null) {
             applicationEventPublisher.publish(
-                    new LobbyStateChangedEvent(applicationDtoMapper.mapToPlayerInfoList(game)));
+                    new LobbyStateChangedEvent(applicationDtoMapper.getPlayerWithSessionState(game)));
         }
     }
 }

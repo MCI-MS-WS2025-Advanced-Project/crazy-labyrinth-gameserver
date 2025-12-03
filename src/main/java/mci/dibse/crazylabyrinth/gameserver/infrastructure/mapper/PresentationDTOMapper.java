@@ -1,8 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper;
 
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
 import mci.dibse.crazylabyrinth.gameserver.application.model.GameBoard;
-import mci.dibse.crazylabyrinth.gameserver.application.model.GamePlayer;
-import mci.dibse.crazylabyrinth.gameserver.application.model.LobbyPlayer;
 import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.*;
 import org.springframework.stereotype.Component;
@@ -11,34 +10,78 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Mapper that transforms application layer DTOs to presentation layer DTOs.
- * This adapter isolates the presentation layer from internal application structures.
+ * Mapper that transforms application models to presentation layer DTOs.
+ * This is a pure mapper - it only transforms data structures, does not query services.
  * <p>
- * Phase 2 Refactoring: Enum mapping methods removed. Presentation DTOs now use
- * domain enums directly (PlayerColor, Direction, BonusType, AchievementType).
- * This eliminates ~55 lines of unnecessary boilerplate mapping code.
+ * Phase 5 Refactoring: Uses EnrichedPlayer from application layer.
+ * Application layer enriches players with session state, keeping infrastructure
+ * free from application service dependencies (proper hexagonal architecture).
  * </p>
  */
 @Component
 public class PresentationDTOMapper {
 
+    // ========== Player Mapping Methods ==========
 
-    // ========== DTO Mapping Methods ==========
-
-    public PlayerInfoDTO toPresentation(LobbyPlayer lobbyPlayer) {
-        if (lobbyPlayer == null) return null;
+    /**
+     * Maps EnrichedPlayer to PlayerInfoDTO.
+     * @param playerWithSessionState the enriched player from application layer
+     * @return PlayerInfoDTO for presentation
+     */
+    public PlayerInfoDTO toPresentation(PlayerWithSessionState playerWithSessionState) {
+        if (playerWithSessionState == null) return null;
         return new PlayerInfoDTO(
-                lobbyPlayer.getId(),
-                lobbyPlayer.getName(),
-                lobbyPlayer.getColor(),  // Domain enum used directly
-                lobbyPlayer.isAdmin(),
-                lobbyPlayer.isReady()
+                playerWithSessionState.getPlayer().getId(),
+                playerWithSessionState.getPlayer().getName(),
+                playerWithSessionState.getPlayer().getColor(),
+                playerWithSessionState.isAdmin(),
+                playerWithSessionState.isReady()
         );
     }
 
-    public List<PlayerInfoDTO> toPresentation(List<LobbyPlayer> lobbyPlayers) {
-        return lobbyPlayers.stream()
+    /**
+     * Maps EnrichedPlayer to PlayerStateDTO with full game state.
+     * @param playerWithSessionState the enriched player from application layer
+     * @return PlayerStateDTO for presentation
+     */
+    public PlayerStateDTO toPresentationState(PlayerWithSessionState playerWithSessionState) {
+        if (playerWithSessionState == null) return null;
+
+        var player = playerWithSessionState.getPlayer();
+
+        // Create PlayerInfoDTO for composition
+        PlayerInfoDTO playerInfo = new PlayerInfoDTO(
+                player.getId(),
+                player.getName(),
+                player.getColor(),
+                playerWithSessionState.isAdmin(),
+                playerWithSessionState.isReady()
+        );
+
+        // Create PlayerStateDTO with all game state
+        PlayerStateDTO stateDTO = new PlayerStateDTO();
+        stateDTO.setPlayerInfo(playerInfo);
+        stateDTO.setCurrentPosition(toPresentation(player.getCurrentPosition()));
+        stateDTO.setHomePosition(toPresentation(player.getHomePosition()));
+        stateDTO.setTreasuresFound(player.getTreasuresFound().stream()
                 .map(this::toPresentation)
+                .collect(Collectors.toList()));
+        stateDTO.setCurrentTreasure(toPresentation(player.getCurrentTarget()));
+        stateDTO.setRemainingTreasureCount(player.getTreasureDeck().size());
+        stateDTO.setAchievements(new java.util.ArrayList<>(player.getAchievements()));
+        stateDTO.setAvailableBonuses(new java.util.ArrayList<>(player.getAvailableBonuses()));
+
+        return stateDTO;
+    }
+
+    /**
+     * Maps list of EnrichedPlayers to list of PlayerStateDTOs.
+     * @param playerWithSessionStates the enriched players
+     * @return list of PlayerStateDTOs
+     */
+    public List<PlayerStateDTO> toPresentationPlayerStates(List<PlayerWithSessionState> playerWithSessionStates) {
+        return playerWithSessionStates.stream()
+                .map(this::toPresentationState)
                 .collect(Collectors.toList());
     }
 
@@ -101,40 +144,7 @@ public class PresentationDTOMapper {
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO toPresentation(GamePlayer player) {
-        if (player == null) return null;
 
-        // Create PlayerInfoDTO for composition
-        PlayerInfoDTO playerInfo = new PlayerInfoDTO(
-                player.getId(),
-                player.getName(),
-                player.getColor(),  // Domain enum used directly
-                player.isAdmin(),
-                player.isReady()
-        );
-
-        // Create PlayerStateDTO with composition
-        mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO presentation =
-                new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO();
-        presentation.setPlayerInfo(playerInfo);  // Composition instead of inheritance
-        presentation.setCurrentPosition(toPresentation(player.getCurrentPosition()));
-        presentation.setHomePosition(toPresentation(player.getHomePosition()));
-        presentation.setTreasuresFound(player.getTreasuresFound().stream()
-                .map(this::toPresentation)
-                .collect(Collectors.toList()));
-        presentation.setCurrentTreasure(toPresentation(player.getCurrentTreasure()));
-        presentation.setRemainingTreasureCount(player.getRemainingTreasureCount());
-        presentation.setAchievements(new java.util.ArrayList<>(player.getAchievements()));  // Domain enum used directly
-        presentation.setAvailableBonuses(new java.util.ArrayList<>(player.getAvailableBonuses()));  // Domain enum used directly
-
-        return presentation;
-    }
-
-    public List<mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO> toPresentationPlayerStates(List<GamePlayer> players) {
-        return players.stream()
-                .map(this::toPresentation)
-                .collect(Collectors.toList());
-    }
 
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.RankingEntryDTO toPresentation(RankingEntry ranking) {
         if (ranking == null) return null;

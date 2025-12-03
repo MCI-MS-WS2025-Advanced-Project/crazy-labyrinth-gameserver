@@ -9,8 +9,9 @@ import java.util.List;
 /**
  * NotificationService provides methods for broadcasting game events and updates to clients.
  * <p>
- * Uses DTOs at the interface boundary to prevent infrastructure layer from depending
- * on domain models, following Clean Architecture principles.
+ * Phase 5 Refactoring: Uses EnrichedPlayer to combine domain state with session state.
+ * Application layer enriches players before passing to infrastructure, keeping infrastructure
+ * free from application service dependencies (proper hexagonal architecture).
  * </p>
  * <p>
  * Addresses Issue #27: No Clear Application Boundary
@@ -21,9 +22,10 @@ public interface NotificationServicePort {
 
     /**
      * Broadcasts the current list of players in the lobby to all clients.
-     * @param players the list of player information in the lobby
+     * Players are enriched with session state by application layer.
+     * @param players the list of enriched players
      */
-    void notifyLobbyState(List<LobbyPlayer> players);
+    void notifyLobbyState(List<PlayerWithSessionState> players);
 
     /**
      * Broadcasts that the game has officially started, including the initial board state.

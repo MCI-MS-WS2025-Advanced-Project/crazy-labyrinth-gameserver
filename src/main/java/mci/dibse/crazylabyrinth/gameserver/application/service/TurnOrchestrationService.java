@@ -23,26 +23,26 @@ import org.springframework.stereotype.Service;
  * </p>
  */
 @Service
-public class TurnCoordinator {
+public class TurnOrchestrationService {
 
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
     private final AIPlayerService aiPlayerService;
-    private final SessionStateManager sessionStateManager;
+    private final PlayerSessionService playerSessionService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
 
-    public TurnCoordinator(
+    public TurnOrchestrationService(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             AIPlayerService aiPlayerService,
-            SessionStateManager sessionStateManager,
+            PlayerSessionService playerSessionService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.aiPlayerService = aiPlayerService;
-        this.sessionStateManager = sessionStateManager;
+        this.playerSessionService = playerSessionService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
     }
@@ -83,7 +83,7 @@ public class TurnCoordinator {
     }
 
     private void triggerAiIfNeeded(Game game, String playerId) {
-        if (sessionStateManager.isAiControlled(playerId)) {
+        if (playerSessionService.isAiControlled(playerId)) {
             aiPlayerService.executeFullTurn(game, playerId);
         }
     }
