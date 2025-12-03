@@ -13,18 +13,47 @@ import org.springframework.stereotype.Service;
 
 /**
  * Use case for handling player disconnection during active gameplay.
- * Switches player to AI control and cancels game if all players disconnect.
- * Follows single responsibility: orchestrates the player disconnection flow during gameplay.
+ * <p>
+ * Switches a disconnected player to AI control to keep the game running.
+ * If all players disconnect, the game is cancelled and cleanup is performed.
+ * </p>
  */
 @Service
 public class HandlePlayerDisconnectionUseCase {
 
+    /**
+     * Repository for persisting and retrieving game state.
+     */
     private final GameRepositoryPort gameRepository;
+
+    /**
+     * Service for managing game timers.
+     */
     private final TimerServicePort timerService;
+
+    /**
+     * Service for managing player session state.
+     */
     private final PlayerSessionService playerSessionService;
+
+    /**
+     * Publisher for publishing domain events.
+     */
     private final DomainEventPublisher domainEventPublisher;
+
+    /**
+     * Publisher for publishing application events.
+     */
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * Constructs a HandlePlayerDisconnectionUseCase with required dependencies.
+     * @param gameRepository repository for game state
+     * @param timerService service for timer management
+     * @param playerSessionService service for session management
+     * @param domainEventPublisher publisher for domain events
+     * @param applicationEventPublisher publisher for application events
+     */
     public HandlePlayerDisconnectionUseCase(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
@@ -40,7 +69,12 @@ public class HandlePlayerDisconnectionUseCase {
 
     /**
      * Executes the player disconnection use case during active gameplay.
-     * @param playerId ID of the disconnected player
+     * <p>
+     * If the player is already AI-controlled, no action is taken.
+     * Otherwise, the player is switched to AI control. If all players are now
+     * AI-controlled, the game is cancelled.
+     * </p>
+     * @param playerId the ID of the disconnected player
      */
     public void execute(String playerId) {
         Game game = gameRepository.getGame();
@@ -76,4 +110,3 @@ public class HandlePlayerDisconnectionUseCase {
         gameRepository.save(game);
     }
 }
-

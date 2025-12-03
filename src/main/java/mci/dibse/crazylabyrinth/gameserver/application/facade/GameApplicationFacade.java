@@ -13,20 +13,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Unified Application Facade providing a single entry point to application use cases.
- * <p>
  * This facade establishes a clear application boundary, making the API explicit
  * and providing a stable interface for the presentation layer.
- * Delegates to focused use cases following DDD and hexagonal architecture principles.
- * </p>
- * <p>
- * Benefits:
- * - Single point of entry for all application operations
- * - Encapsulates use case orchestration
- * - Provides API versioning foundation
- * - Easier to add cross-cutting concerns (logging, security, rate limiting)
- * - Clear contract for external consumers
- * - Explicit use case pattern makes operations discoverable
- * </p>
  */
 @Component
 public class GameApplicationFacade {
@@ -66,6 +54,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles a player connecting to the game lobby.
+     *
      * @param command the connect command with player details
      * @return the assigned player ID
      */
@@ -75,7 +64,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles a player disconnecting from the game.
-     * Delegates to lobby disconnect for lobby phase and gameplay disconnect for active game.
+     *
      * @param playerId the ID of the disconnecting player
      */
     public void disconnectPlayer(String playerId) {
@@ -87,6 +76,7 @@ public class GameApplicationFacade {
 
     /**
      * Starts a new game with the provided configuration.
+     *
      * @param adminId the ID of the admin player
      * @param command the start game command with configuration
      */
@@ -96,6 +86,7 @@ public class GameApplicationFacade {
 
     /**
      * Toggles AI control for a player.
+     *
      * @param playerId the ID of the player
      * @param command the toggle AI command
      */
@@ -107,6 +98,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles a tile push action by a player.
+     *
      * @param playerId the ID of the acting player
      * @param command the push tile command
      */
@@ -116,6 +108,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles a pawn move action by a player.
+     *
      * @param playerId the ID of the acting player
      * @param command the move pawn command
      */
@@ -127,6 +120,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles use of Beam bonus by a player.
+     *
      * @param playerId the ID of the acting player
      * @param command the use beam command
      */
@@ -136,6 +130,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles use of Swap bonus by a player.
+     *
      * @param playerId the ID of the acting player
      * @param command the use swap command
      */
@@ -145,6 +140,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles use of Push Fixed bonus by a player.
+     *
      * @param playerId the ID of the acting player
      * @param command the use push fixed command
      */
@@ -154,6 +150,7 @@ public class GameApplicationFacade {
 
     /**
      * Handles use of Push Twice bonus by a player.
+     *
      * @param playerId the ID of the acting player
      * @param command the use push twice command
      */
@@ -161,4 +158,3 @@ public class GameApplicationFacade {
         executeBonusUseCase.executePushTwice(playerId);
     }
 }
-

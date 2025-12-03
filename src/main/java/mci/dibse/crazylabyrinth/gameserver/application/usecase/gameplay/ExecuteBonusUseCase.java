@@ -11,10 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Use case for executing bonus actions.
- * Handles all bonus types (Beam, Swap, Push Fixed, Push Twice).
- * Delegates business logic to domain model and publishes appropriate events.
- * Follows single responsibility: orchestrates the bonus execution flow.
+ * Executes bonus actions, including Beam, Swap, Push Fixed, and Push Twice.
  */
 @Service
 public class ExecuteBonusUseCase {
@@ -101,4 +98,3 @@ public class ExecuteBonusUseCase {
         applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 }
-

@@ -1,17 +1,30 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model.enums;
 
 /**
- * Represents the types of bonuses available in the game.
- * Part of the domain model - describes game mechanics.
+ * Enumeration representing the different types of bonuses available in the Crazy Labyrinth game.
+ * <p>
+ * Bonuses are special items that provide players with advantages during gameplay.
+ * </p>
  */
 public enum BonusType {
-    /** Allows player to teleport to any tile. */
+
+    /**
+     * Allows a player to teleport to any tile on the board without walking the path.
+     */
     BEAM,
-    /** Allows pushing a normally fixed row/column. */
+
+    /**
+     * Allows a player to push a normally fixed (immovable) row or column.
+     */
     PUSH_FIXED,
-    /** Allows swapping positions with another player. */
+
+    /**
+     * Allows a player to swap their position with another player on the board.
+     */
     SWAP,
-    /** Allows pushing twice in one turn. */
+
+    /**
+     * Allows a player to perform an additional push action during their turn.
+     */
     PUSH_TWICE
 }
-

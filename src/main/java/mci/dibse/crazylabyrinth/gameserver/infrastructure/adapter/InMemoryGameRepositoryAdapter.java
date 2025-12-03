@@ -5,16 +5,15 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Component;
 
 /**
- * Thread-safe in-memory implementation of the GameRepository interface.
+ * Thread-safe in-memory adapter implementing the GameRepositoryPort.
  * <p>
  * Stores a single active game instance in memory with synchronized access to prevent race conditions.
- * All public methods are synchronized to ensure thread-safe operations when:
- * - Multiple WebSocket connections access the game simultaneously
- * - Timer events trigger game state changes
- * - AI turns execute concurrently
+ * All public methods are synchronized to ensure thread-safe operations across multiple concurrent threads
+ * including WebSocket connections, timer events, and AI turn execution.
  * </p>
  * <p>
- * Addresses Issue #1.3: Thread Safety Issues in Domain Model
+ * This is an infrastructure adapter - a concrete implementation of the domain repository port,
+ * providing simple in-memory persistence suitable for single-server deployments.
  * </p>
  */
 @Component
@@ -22,13 +21,12 @@ public class InMemoryGameRepositoryAdapter implements GameRepositoryPort {
 
     /**
      * The currently active game instance stored in memory.
-     * Access is synchronized to prevent concurrent modification issues.
+     * Access is controlled through synchronized methods to prevent concurrent modification issues.
      */
     private Game activeGame;
 
     /**
      * Retrieves the currently active game instance in a thread-safe manner.
-     *
      * @return the active Game, or null if none exists
      */
     @Override
@@ -38,9 +36,9 @@ public class InMemoryGameRepositoryAdapter implements GameRepositoryPort {
 
     /**
      * Saves the provided game instance as the active game in a thread-safe manner.
-     * This method is synchronized to prevent lost updates when multiple threads
-     * attempt to save game state simultaneously.
-     *
+     * <p>
+     * Synchronized to prevent lost updates when multiple threads attempt to save game state simultaneously.
+     * </p>
      * @param game the Game to store
      */
     @Override
@@ -49,8 +47,7 @@ public class InMemoryGameRepositoryAdapter implements GameRepositoryPort {
     }
 
     /**
-     * Checks if an active game instance exists in memory in a thread-safe manner.
-     *
+     * Checks if an active game instance currently exists in memory in a thread-safe manner.
      * @return true if a game is stored, false otherwise
      */
     @Override

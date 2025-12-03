@@ -8,27 +8,18 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Manages session state for all players in the current game session.
- * <p>
- * This is a stateful application service that maintains session-specific data
- * that is NOT part of the domain model (admin status, ready status, AI control).
- * The domain only cares about game rules; this service manages session coordination.
- * </p>
- * <p>
- * Thread-safe using ConcurrentHashMap for concurrent WebSocket handler access.
- * </p>
+ * Manages session state for players in the game, including admin status and control strategy.
  */
 @Service
 public class PlayerSessionService {
 
     private final Map<String, PlayerSessionState> sessions = new ConcurrentHashMap<>();
 
-    // ========== Player Registration ==========
-
     /**
      * Registers a new player in the session.
-     * @param playerId the player ID
-     * @param isAdmin whether the player is admin
+     *
+     * @param playerId the unique identifier of the player
+     * @param isAdmin whether the player is an admin
      */
     public void registerPlayer(String playerId, boolean isAdmin) {
         validatePlayerId(playerId);
@@ -43,7 +34,8 @@ public class PlayerSessionService {
 
     /**
      * Unregisters a player from the session.
-     * @param playerId the player ID to remove
+     *
+     * @param playerId the unique identifier of the player to remove
      */
     public void unregisterPlayer(String playerId) {
         sessions.remove(playerId);
@@ -56,12 +48,11 @@ public class PlayerSessionService {
         sessions.clear();
     }
 
-    // ========== Admin Management ==========
-
     /**
-     * Sets admin status for a player.
-     * @param playerId the player ID
-     * @param isAdmin true to grant admin, false to revoke
+     * Sets the admin status for a player.
+     *
+     * @param playerId the unique identifier of the player
+     * @param isAdmin true to grant admin status, false to revoke
      */
     public void setAdmin(String playerId, boolean isAdmin) {
         validatePlayerId(playerId);
@@ -69,9 +60,10 @@ public class PlayerSessionService {
     }
 
     /**
-     * Checks if a player is admin.
-     * @param playerId the player ID
-     * @return true if the player is admin
+     * Checks if a player has admin status.
+     *
+     * @param playerId the unique identifier of the player
+     * @return true if the player is an admin, false otherwise
      */
     public boolean isAdmin(String playerId) {
         PlayerSessionState state = sessions.get(playerId);
@@ -79,8 +71,9 @@ public class PlayerSessionService {
     }
 
     /**
-     * Checks if any registered player is admin.
-     * @return true if at least one player is admin
+     * Checks if any player in the session has admin status.
+     *
+     * @return true if at least one player is an admin, false otherwise
      */
     public boolean hasAnyAdmin() {
         return sessions.values().stream()
@@ -88,8 +81,7 @@ public class PlayerSessionService {
     }
 
     /**
-     * Promotes the first registered player to admin.
-     * Removes admin from all others.
+     * Promotes the first registered player to admin and revokes admin status from others.
      */
     public void promoteFirstToAdmin() {
         sessions.values().forEach(state -> state.setAdmin(false));
@@ -99,12 +91,11 @@ public class PlayerSessionService {
                 .ifPresent(state -> state.setAdmin(true));
     }
 
-    // ========== Ready Status Management ==========
-
     /**
      * Sets ready status for a player.
-     * @param playerId the player ID
-     * @param isReady true if ready, false otherwise
+     *
+     * @param playerId the unique identifier of the player
+     * @param isReady true if the player is ready, false otherwise
      */
     public void setReady(String playerId, boolean isReady) {
         validatePlayerId(playerId);
@@ -113,8 +104,9 @@ public class PlayerSessionService {
 
     /**
      * Checks if a player is ready.
-     * @param playerId the player ID
-     * @return true if the player is ready
+     *
+     * @param playerId the unique identifier of the player
+     * @return true if the player is ready, false otherwise
      */
     public boolean isReady(String playerId) {
         PlayerSessionState state = sessions.get(playerId);
@@ -123,7 +115,8 @@ public class PlayerSessionService {
 
     /**
      * Checks if all registered players are ready.
-     * @return true if all players are ready
+     *
+     * @return true if all players are ready, false otherwise
      */
     public boolean areAllPlayersReady() {
         if (sessions.isEmpty()) {
@@ -133,11 +126,10 @@ public class PlayerSessionService {
                 .allMatch(PlayerSessionState::isReady);
     }
 
-    // ========== Control Strategy Management ==========
-
     /**
      * Sets the control strategy for a player.
-     * @param playerId the player ID
+     *
+     * @param playerId the unique identifier of the player
      * @param strategy the control strategy (HUMAN or AI)
      */
     public void setControlStrategy(String playerId, PlayerControlStrategy strategy) {
@@ -147,8 +139,9 @@ public class PlayerSessionService {
 
     /**
      * Checks if a player is AI-controlled.
-     * @param playerId the player ID
-     * @return true if AI-controlled
+     *
+     * @param playerId the unique identifier of the player
+     * @return true if the player is AI-controlled, false otherwise
      */
     public boolean isAiControlled(String playerId) {
         PlayerSessionState state = sessions.get(playerId);
@@ -157,7 +150,8 @@ public class PlayerSessionService {
 
     /**
      * Checks if all registered players are AI-controlled.
-     * @return true if all players are AI-controlled
+     *
+     * @return true if all players are AI-controlled, false otherwise
      */
     public boolean areAllPlayersAiControlled() {
         if (sessions.isEmpty()) {
@@ -166,8 +160,6 @@ public class PlayerSessionService {
         return sessions.values().stream()
                 .allMatch(state -> state.getControlStrategy() == PlayerControlStrategy.AI);
     }
-
-    // ========== Helper Methods ==========
 
     private PlayerSessionState getOrCreateState(String playerId) {
         return sessions.computeIfAbsent(playerId, PlayerSessionState::new);
@@ -179,4 +171,3 @@ public class PlayerSessionService {
         }
     }
 }
-

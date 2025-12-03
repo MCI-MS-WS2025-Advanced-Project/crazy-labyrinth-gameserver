@@ -7,11 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 
 /**
- * Command for moving a player's pawn to a target position.
- * Matches API spec MovePawnCommandPayload.
- * <p>
- * Addresses Issue #3.1: Missing Validation Layer
- * </p>
+ * Represents a command for moving a player's pawn to a target position.
+ * This command includes the target coordinates for the move.
  */
 public record MovePawnCommand(
     @NotNull(message = "Target coordinates cannot be null")
@@ -19,11 +16,21 @@ public record MovePawnCommand(
     Coordinates targetCoordinates
 ) implements Command {
 
+    /**
+     * Constructs a MovePawnCommand with the specified target coordinates.
+     *
+     * @param targetCoordinates the target coordinates for the move
+     */
     @JsonCreator
     public MovePawnCommand(@JsonProperty("targetCoordinates") Coordinates targetCoordinates) {
         this.targetCoordinates = targetCoordinates;
     }
 
+    /**
+     * Retrieves the type of this command.
+     *
+     * @return the command type, which is CommandType.MOVE_PAWN
+     */
     @Override
     public CommandType getType() {
         return CommandType.MOVE_PAWN;

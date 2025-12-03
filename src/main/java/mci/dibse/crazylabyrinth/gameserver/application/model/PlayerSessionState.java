@@ -3,7 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.model;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 
 /**
- * Represents the session state for a single player.
+ * Represents the session state for a player.
+ * Tracks whether the player is an admin, ready, and their control strategy.
  */
 public class PlayerSessionState {
     private final String playerId;

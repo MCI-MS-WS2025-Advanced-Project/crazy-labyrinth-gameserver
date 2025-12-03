@@ -3,16 +3,23 @@ package mci.dibse.crazylabyrinth.gameserver.application.command;
 import com.fasterxml.jackson.annotation.JsonCreator;
 
 /**
- * Command for using the Push Twice bonus to push again.
- * Matches API spec UsePushTwiceCommandPayload.
- * No parameters needed - the game state tracks push details.
+ * Represents a command to use the Push Twice bonus, allowing a player to push again.
+ * This command does not require any parameters as the game state tracks push details.
  */
 public record UsePushTwiceCommand() implements Command {
 
+    /**
+     * Constructs a UsePushTwiceCommand.
+     */
     @JsonCreator
     public UsePushTwiceCommand() {
     }
 
+    /**
+     * Retrieves the type of this command.
+     *
+     * @return the command type, which is CommandType.USE_PUSH_TWICE
+     */
     @Override
     public CommandType getType() {
         return CommandType.USE_PUSH_TWICE;

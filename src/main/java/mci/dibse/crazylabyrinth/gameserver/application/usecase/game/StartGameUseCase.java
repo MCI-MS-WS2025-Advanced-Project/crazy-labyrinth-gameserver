@@ -12,9 +12,8 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Use case for starting a game.
- * Validates preconditions, initializes the game with configuration, and starts the game lifecycle.
- * Follows single responsibility: orchestrates the game start flow.
+ * Starts a new game by validating preconditions, initializing the game with the provided configuration,
+ * and starting the game lifecycle.
  */
 @Service
 public class StartGameUseCase {
@@ -100,4 +99,3 @@ public class StartGameUseCase {
         lobbyGame.ensureMinimumPlayers();
     }
 }
-

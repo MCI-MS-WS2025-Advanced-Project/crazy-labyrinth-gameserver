@@ -10,17 +10,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Coordinates turn-related infrastructure concerns.
- * <p>
- * Responsibilities:
- * - Start turn timers when turn advances
- * - Publish turn notification events
- * - Trigger AI for AI-controlled players
- * </p>
- * <p>
- * This service orchestrates infrastructure reactions to turn changes,
- * but does NOT contain business logic (that's in the domain).
- * </p>
+ * Manages turn-related infrastructure, including timers and notifications.
  */
 @Service
 public class TurnOrchestrationService {
@@ -48,10 +38,9 @@ public class TurnOrchestrationService {
     }
 
     /**
-     * Coordinates infrastructure when a turn starts or advances.
-     * Called by DomainEventHandler in response to GameStartedEvent or TurnAdvancedEvent.
+     * Handles the start of a turn, including timer setup and notifications.
      *
-     * @param currentPlayerId the ID of the player whose turn it is
+     * @param currentPlayerId the unique identifier of the player whose turn it is
      */
     public void onTurnStarted(String currentPlayerId) {
         Game game = gameRepository.getGame();
@@ -90,10 +79,8 @@ public class TurnOrchestrationService {
 
     /**
      * Stops the turn timer.
-     * Called when game ends or is cancelled.
      */
     public void stopTurnTimer() {
         timerService.stopTurnTimer();
     }
 }
-

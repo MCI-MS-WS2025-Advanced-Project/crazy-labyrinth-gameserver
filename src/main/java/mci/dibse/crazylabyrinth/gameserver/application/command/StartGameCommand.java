@@ -9,11 +9,8 @@ import jakarta.validation.constraints.NotNull;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.BoardSize;
 
 /**
- * Command for starting a game with specified configuration.
- * Matches API spec StartGameCommandPayload.
- * <p>
- * Addresses Issue #3.1: Missing Validation Layer
- * </p>
+ * Represents a command for starting a game with specified configuration.
+ * This command includes the board size, treasure card count, total bonus count, and game duration.
  */
 public record StartGameCommand(
     @NotNull(message = "Board size is required")
@@ -31,6 +28,14 @@ public record StartGameCommand(
     Integer gameDurationInSeconds
 ) implements Command {
 
+    /**
+     * Constructs a StartGameCommand with the specified parameters.
+     *
+     * @param boardSize the size of the game board
+     * @param treasureCardCount the number of treasure cards
+     * @param totalBonusCount the total number of bonuses
+     * @param gameDurationInSeconds the duration of the game in seconds
+     */
     @JsonCreator
     public StartGameCommand(
             @JsonProperty("boardSize") BoardSize boardSize,
@@ -43,6 +48,11 @@ public record StartGameCommand(
         this.gameDurationInSeconds = gameDurationInSeconds;
     }
 
+    /**
+     * Retrieves the type of this command.
+     *
+     * @return the command type, which is CommandType.START_GAME
+     */
     @Override
     public CommandType getType() {
         return CommandType.START_GAME;

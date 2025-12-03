@@ -5,24 +5,33 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionSt
 import java.util.List;
 
 /**
- * Application event fired when the lobby state changes.
- * This is not a domain event because lobby management is an application concern.
+ * Application event published when the lobby state changes.
  * <p>
- * Phase 5 Refactoring: Uses EnrichedPlayer to combine domain state with session state.
- * Application layer enriches players to keep infrastructure free from application service dependencies.
+ * Published when players join or leave the lobby, or when their session state changes.
+ * Contains the current list of players with their session state information.
  * </p>
  */
 public class LobbyStateChangedEvent extends ApplicationEvent {
 
+    /**
+     * The updated list of players with current session state.
+     */
     private final List<PlayerWithSessionState> players;
 
+    /**
+     * Constructs a LobbyStateChangedEvent with the updated player list.
+     * @param players the list of players with their session state
+     */
     public LobbyStateChangedEvent(List<PlayerWithSessionState> players) {
         super();
         this.players = players;
     }
 
+    /**
+     * Returns the updated list of players with their session state.
+     * @return the list of players
+     */
     public List<PlayerWithSessionState> getPlayers() {
         return players;
     }
 }
-

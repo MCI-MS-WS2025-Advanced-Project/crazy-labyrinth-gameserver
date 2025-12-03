@@ -17,31 +17,45 @@ import org.springframework.stereotype.Component;
 
 /**
  * HTTP client for communicating with the Management Server API.
- *
- * <p>Handles registration, updates, and deregistration of game servers. Provides methods for
- * server registration, heartbeat updates, and unregistration.</p>
+ * <p>
+ * Provides methods for server registration, heartbeat updates, and deregistration.
+ * Handles all HTTP communication with the central management server for coordinating
+ * multiple game server instances.
+ * </p>
  */
 @Component
 public class ManagementServerClient {
 
-    /** Logger for client operations and errors. */
+    /**
+     * Logger for client operations, errors, and HTTP interactions.
+     */
     private static final Logger log = LoggerFactory.getLogger(ManagementServerClient.class);
 
-    /** Base URL of the management server. */
+    /**
+     * Base URL of the management server API.
+     */
     private final String managementServerUrl;
-    /** HTTP client for making requests. */
+
+    /**
+     * HTTP client for making REST API requests to the management server.
+     */
     private final HttpClient httpClient;
-    /** ObjectMapper for JSON serialization/deserialization. */
+
+    /**
+     * ObjectMapper for JSON serialization and deserialization of API requests/responses.
+     */
     private final ObjectMapper objectMapper;
-    /** Timeout for HTTP requests. */
+
+    /**
+     * Timeout duration for HTTP requests to the management server.
+     */
     private final Duration requestTimeout;
 
     /**
      * Constructs a ManagementServerClient with configuration and dependencies.
-     *
-     * @param managementServerUrl Base URL of the management server
-     * @param timeoutMillis Request timeout in milliseconds
-     * @param objectMapper ObjectMapper for JSON serialization/deserialization
+     * @param managementServerUrl base URL of the management server API
+     * @param timeoutMillis request timeout in milliseconds
+     * @param objectMapper ObjectMapper for JSON processing
      */
     public ManagementServerClient(
             @Value("${management.server.url}") String managementServerUrl,

@@ -6,21 +6,36 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
- * Publishes domain events to the Spring application event bus.
- * Bridges domain events with Spring's event mechanism.
+ * Publisher for domain events using Spring's event bus.
+ * <p>
+ * Bridges domain events from the game aggregate with Spring's event mechanism.
+ * Extracts domain events from game aggregate roots, publishes them, and clears them
+ * to ensure events are only published once.
+ * </p>
  */
 @Component
 public class DomainEventPublisher {
 
+    /**
+     * Spring's application event publisher for broadcasting domain events.
+     */
     private final ApplicationEventPublisher eventPublisher;
 
+    /**
+     * Constructs a DomainEventPublisher with Spring's event publisher.
+     * @param eventPublisher Spring's ApplicationEventPublisher
+     */
     public DomainEventPublisher(ApplicationEventPublisher eventPublisher) {
         this.eventPublisher = eventPublisher;
     }
 
     /**
      * Publishes all domain events from a game aggregate and clears them.
-     * @param game the game aggregate with domain events
+     * <p>
+     * Iterates over all pending domain events from the game, publishes each one,
+     * then clears the event list to prevent duplicate publishing.
+     * </p>
+     * @param game the game aggregate containing domain events
      */
     public void publishEventsFrom(Game game) {
         for (DomainEvent event : game.getDomainEvents()) {
@@ -29,4 +44,3 @@ public class DomainEventPublisher {
         game.clearDomainEvents();
     }
 }
-

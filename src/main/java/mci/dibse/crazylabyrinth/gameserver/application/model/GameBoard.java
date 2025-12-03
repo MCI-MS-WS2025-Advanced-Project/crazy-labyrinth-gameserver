@@ -7,8 +7,8 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.PushActionInfo;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 
 /**
- * Application layer GameBoard DTO.
- * Phase 3: Now uses domain Tile directly instead of application Tile wrapper.
+ * Represents the game board in the application layer.
+ * Contains information about the board dimensions, tiles, spare tile, and last push action.
  */
 @Data
 @AllArgsConstructor

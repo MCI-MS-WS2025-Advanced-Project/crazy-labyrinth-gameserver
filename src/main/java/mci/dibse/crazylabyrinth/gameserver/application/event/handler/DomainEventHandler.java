@@ -13,20 +13,54 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Handles domain events and coordinates appropriate infrastructure responses.
- * Delegates to specialized coordinators for turn and game completion concerns.
+ * Handler for domain events and coordinator of associated infrastructure concerns.
+ * <p>
+ * Listens for domain events from the game aggregate and coordinates appropriate
+ * infrastructure responses such as client notifications and orchestration service invocations.
+ * Delegates complex coordination to specialized services.
+ * </p>
  */
 @Component
 public class DomainEventHandler {
 
+    /**
+     * Logger for event handling diagnostics and errors.
+     */
     private static final Logger log = LoggerFactory.getLogger(DomainEventHandler.class);
 
+    /**
+     * Port for sending notifications to connected clients.
+     */
     private final NotificationServicePort notificationService;
+
+    /**
+     * Repository for accessing the current game state.
+     */
     private final GameRepositoryPort gameRepository;
+
+    /**
+     * Mapper for transforming application models to DTOs.
+     */
     private final ApplicationDTOMapper applicationDtoMapper;
+
+    /**
+     * Service for coordinating turn infrastructure concerns.
+     */
     private final TurnOrchestrationService turnOrchestrationService;
+
+    /**
+     * Service for coordinating game completion infrastructure.
+     */
     private final GameFinalizationService gameFinalizationService;
 
+    /**
+     * Constructs a DomainEventHandler with required dependencies.
+     * @param notificationService port for sending notifications to clients
+     * @param gameRepository repository for game state
+     * @param applicationDtoMapper mapper for application models
+     * @param turnOrchestrationService service for turn coordination
+     * @param gameFinalizationService service for game completion
+     */
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
@@ -42,6 +76,7 @@ public class DomainEventHandler {
 
     /**
      * Handles GameStartedEvent by notifying clients and coordinating turn infrastructure.
+     *
      * @param event the game started event
      */
     @EventListener
@@ -55,8 +90,7 @@ public class DomainEventHandler {
 
     /**
      * Handles NextTreasureAssignedEvent by notifying the specific player.
-     * This is a domain event because treasure assignment is an automatic consequence
-     * of collecting a treasure - part of the core game rules.
+     *
      * @param event the next treasure assigned event
      */
     @EventListener
@@ -69,7 +103,7 @@ public class DomainEventHandler {
 
     /**
      * Handles TurnAdvancedEvent by coordinating turn infrastructure.
-     * Domain decided turn should advance; TurnCoordinator handles timers, notifications, and AI.
+     *
      * @param event the turn advanced event
      */
     @EventListener
@@ -80,7 +114,7 @@ public class DomainEventHandler {
 
     /**
      * Handles GameFinishedEvent by coordinating game completion infrastructure.
-     * Domain decided game is finished; GameCompletionCoordinator handles cleanup and notifications.
+     *
      * @param event the game finished event
      */
     @EventListener
@@ -92,4 +126,3 @@ public class DomainEventHandler {
         }
     }
 }
-

@@ -6,12 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Command for a player connecting to the game.
- * Matches API spec ConnectCommandPayload: username (minLength: 1, maxLength: 50).
- * Used by WebSocket and any future REST/GraphQL APIs.
- * <p>
- * Addresses Issue #3.1: Missing Validation Layer
- * </p>
+ * Represents a command for a player connecting to the game.
+ * This command includes the player's username and an optional player ID for reconnection.
  */
 public record ConnectCommand(
     @NotBlank(message = "Username cannot be blank")
@@ -22,14 +18,19 @@ public record ConnectCommand(
 ) implements Command {
 
     /**
-     * Constructor for creating commands programmatically (tests, internal use).
+     * Constructs a ConnectCommand with the specified username.
+     *
+     * @param username the username of the player
      */
     public ConnectCommand(String username) {
         this(username, null);
     }
 
     /**
-     * Constructor used by Jackson for JSON deserialization.
+     * Constructs a ConnectCommand with the specified username and player ID.
+     *
+     * @param username the username of the player
+     * @param playerId the optional player ID for reconnection
      */
     @JsonCreator
     public ConnectCommand(
@@ -39,6 +40,11 @@ public record ConnectCommand(
         this.playerId = playerId;
     }
 
+    /**
+     * Retrieves the type of this command.
+     *
+     * @return the command type, which is CommandType.CONNECT
+     */
     @Override
     public CommandType getType() {
         return CommandType.CONNECT;

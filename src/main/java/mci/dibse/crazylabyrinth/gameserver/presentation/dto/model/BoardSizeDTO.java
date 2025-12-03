@@ -8,20 +8,37 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Board size configuration.
- * Matches API spec BoardSize schema.
+ * Data transfer object for game board dimensions in the presentation layer.
+ * <p>
+ * Specifies the number of rows and columns for the game board.
+ * Both dimensions must be between 3 and 11 (inclusive).
+ * Default size is 7x7 if not specified.
+ * Matches the API specification BoardSize schema for JSON serialization.
+ * </p>
+ * <p>
+ * Uses Lombok annotations for automatic generation of getters, setters, constructors, and equals/hashCode methods.
+ * Uses Jakarta validation annotations to enforce dimension constraints.
+ * </p>
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class BoardSizeDTO {
+    /**
+     * Number of rows on the board.
+     * Must not be null and must be between 3 and 11 (inclusive).
+     */
     @NotNull
     @Min(value = 3, message = "Rows must be at least 3")
     @Max(value = 11, message = "Rows cannot exceed 11")
-    private Integer rows = 7;  // Default value
+    private Integer rows = 7;
 
+    /**
+     * Number of columns on the board.
+     * Must not be null and must be between 3 and 11 (inclusive).
+     */
     @NotNull
     @Min(value = 3, message = "Cols must be at least 3")
     @Max(value = 11, message = "Cols cannot exceed 11")
-    private Integer cols = 7;  // Default value
+    private Integer cols = 7;
 }

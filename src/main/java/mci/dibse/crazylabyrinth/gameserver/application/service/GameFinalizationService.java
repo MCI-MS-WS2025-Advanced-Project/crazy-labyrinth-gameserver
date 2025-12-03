@@ -12,17 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Coordinates game completion infrastructure concerns.
- * <p>
- * Responsibilities:
- * - Stop timers when game finishes
- * - Publish game over notifications
- * - Handle game timer expiration
- * </p>
- * <p>
- * This service orchestrates infrastructure cleanup and notifications
- * when games end, but does NOT contain business logic.
- * </p>
+ * Handles the finalization of games, including stopping timers and publishing notifications.
  */
 @Service
 public class GameFinalizationService {
@@ -47,10 +37,9 @@ public class GameFinalizationService {
     }
 
     /**
-     * Coordinates infrastructure when game finishes.
-     * Called by DomainEventHandler in response to GameFinishedEvent.
+     * Finalizes the game by stopping timers and notifying clients.
      *
-     * @param game the finished game
+     * @param game the game to finalize
      */
     public void onGameFinished(Game game) {
         stopAllTimers();
@@ -58,9 +47,7 @@ public class GameFinalizationService {
     }
 
     /**
-     * Handles game timer expiration.
-     * Called by ApplicationEventHandler in response to GameTimerExpiredEvent.
-     * Finishes the game early through the domain model.
+     * Handles the expiration of the game timer by finishing the game early.
      */
     public void onGameTimerExpired() {
         Game game = gameRepository.getGame();
@@ -82,9 +69,8 @@ public class GameFinalizationService {
     }
 
     private void notifyGameOver(Game game) {
-        //TODO create ranking
+        // TODO: Implement ranking creation logic
         String winnerId = game.getWinner() != null ? game.getWinner().getId() : null;
         applicationEventPublisher.publish(new GameOverNotificationEvent(winnerId, List.of()));
     }
 }
-

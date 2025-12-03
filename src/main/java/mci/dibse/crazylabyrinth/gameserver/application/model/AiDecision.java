@@ -4,16 +4,8 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 /**
- * Immutable value object representing an AI decision for a game turn.
- * <p>
- * This is an application-layer model because AI decision-making is an
- * application concern, not a core domain concept. The domain only cares
- * about valid game moves, not about who calculates them or how.
- * </p>
- * <p>
+ * Represents an AI decision for a game turn.
  * Contains the calculated push and move actions that the AI wants to execute.
- * This separates the AI decision calculation from the execution.
- * </p>
  */
 public class AiDecision {
 
@@ -144,4 +136,3 @@ public class AiDecision {
         }
     }
 }
-

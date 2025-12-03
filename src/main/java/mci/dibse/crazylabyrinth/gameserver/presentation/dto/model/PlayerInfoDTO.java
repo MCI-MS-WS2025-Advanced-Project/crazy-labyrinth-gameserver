@@ -7,20 +7,43 @@ import lombok.NoArgsConstructor;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 
 /**
- * Player information DTO for presentation layer.
- * Matches API spec PlayerInfo schema.
+ * Data transfer object for player information in the presentation layer.
+ * <p>
+ * Represents player identity and session state (admin status, ready status) for client communication.
+ * Matches the API specification PlayerInfo schema for JSON serialization.
+ * </p>
+ * <p>
+ * Uses Lombok annotations for automatic generation of getters, setters, constructors, and equals/hashCode methods.
+ * </p>
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class PlayerInfoDTO {
+    /**
+     * The unique identifier of the player.
+     */
     private String id;
+
+    /**
+     * The display name of the player.
+     */
     private String name;
+
+    /**
+     * The color assigned to this player on the board.
+     */
     private PlayerColor color;
 
+    /**
+     * Whether this player is the game administrator who can start the game.
+     */
     @JsonProperty("isAdmin")
     private boolean admin;
 
+    /**
+     * Whether this player has marked themselves as ready to begin the game.
+     */
     @JsonProperty("isReady")
     private boolean ready;
 }
