@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import java.util.List;
 
 /**

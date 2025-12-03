@@ -1,5 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.model;
 
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
+
 /**
  * Represents the session state for a single player.
  */

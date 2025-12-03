@@ -1,14 +1,17 @@
 package mci.dibse.crazylabyrinth.gameserver.application.model;
 
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
+
 /**
  * Data Transfer Object representing a player's turn information.
  * Used as a boundary between application and infrastructure layers.
+ * Phase 3: Now uses domain Tile directly.
  */
 public class PlayerTurn {
 
     private String playerId;
     private String playerName;
-    private Tile extraTile;
+    private Tile extraTile;  // Domain Tile used directly
     private Integer turnTimeLimitSeconds;
 
     public PlayerTurn() {

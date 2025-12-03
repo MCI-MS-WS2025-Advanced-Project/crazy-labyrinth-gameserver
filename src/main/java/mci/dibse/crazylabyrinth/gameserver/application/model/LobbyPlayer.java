@@ -8,7 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class PlayerInfo {
+public class LobbyPlayer {
     private String id;
     private String name;
     private PlayerColor color;

@@ -1,12 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper;
 
 import mci.dibse.crazylabyrinth.gameserver.application.model.GameBoard;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerState;
-import mci.dibse.crazylabyrinth.gameserver.application.model.Tile;
-import mci.dibse.crazylabyrinth.gameserver.application.model.Treasure;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GamePlayer;
+import mci.dibse.crazylabyrinth.gameserver.application.model.LobbyPlayer;
 import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
-import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.*;
 import org.springframework.stereotype.Component;
 
@@ -16,84 +13,31 @@ import java.util.stream.Collectors;
 /**
  * Mapper that transforms application layer DTOs to presentation layer DTOs.
  * This adapter isolates the presentation layer from internal application structures.
- * All enum mappings are explicit for consistency and predictability.
+ * <p>
+ * Phase 2 Refactoring: Enum mapping methods removed. Presentation DTOs now use
+ * domain enums directly (PlayerColor, Direction, BonusType, AchievementType).
+ * This eliminates ~55 lines of unnecessary boilerplate mapping code.
+ * </p>
  */
 @Component
 public class PresentationDTOMapper {
 
-    // ========== Enum Mapping Methods ==========
-
-    private mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.PlayerColor mapPlayerColor(
-            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor domainColor) {
-        if (domainColor == null) return null;
-        return switch (domainColor) {
-            case RED -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.PlayerColor.RED;
-            case BLUE -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.PlayerColor.BLUE;
-            case GREEN -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.PlayerColor.GREEN;
-            case YELLOW -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.PlayerColor.YELLOW;
-        };
-    }
-
-    private mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.Direction mapDirection(
-            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction domainDirection) {
-        if (domainDirection == null) return null;
-        return switch (domainDirection) {
-            case UP -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.Direction.UP;
-            case DOWN -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.Direction.DOWN;
-            case LEFT -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.Direction.LEFT;
-            case RIGHT -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.Direction.RIGHT;
-        };
-    }
-
-    private mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.BonusType mapBonusType(
-            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType domainBonusType) {
-        if (domainBonusType == null) return null;
-        return switch (domainBonusType) {
-            case BEAM -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.BonusType.BEAM;
-            case PUSH_FIXED -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.BonusType.PUSH_FIXED;
-            case SWAP -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.BonusType.SWAP;
-            case PUSH_TWICE -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.BonusType.PUSH_TWICE;
-        };
-    }
-
-    private mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType mapAchievementType(
-            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType domainAchievement) {
-        if (domainAchievement == null) return null;
-        return switch (domainAchievement) {
-            case RUNNER -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.RUNNER;
-            case PUSHER -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.PUSHER;
-            case BLOCKER -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.BLOCKER;
-            case TIME_WASTER -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.TIME_WASTER;
-            case HATTRICK -> mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.HATTRICK;
-        };
-    }
-
-    /**
-     * Maps application AchievementType to presentation AchievementType.
-     * @param appAchievement the application achievement type
-     * @return presentation layer AchievementType
-     */
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType mapAchievementType(
-            AchievementType appAchievement) {
-        if (appAchievement == null) return null;
-        return mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.valueOf(appAchievement.name());
-    }
 
     // ========== DTO Mapping Methods ==========
 
-    public PlayerInfoDTO toPresentation(PlayerInfo playerInfo) {
-        if (playerInfo == null) return null;
+    public PlayerInfoDTO toPresentation(LobbyPlayer lobbyPlayer) {
+        if (lobbyPlayer == null) return null;
         return new PlayerInfoDTO(
-                playerInfo.getId(),
-                playerInfo.getName(),
-                mapPlayerColor(playerInfo.getColor()),
-                playerInfo.isAdmin(),
-                playerInfo.isReady()
+                lobbyPlayer.getId(),
+                lobbyPlayer.getName(),
+                lobbyPlayer.getColor(),  // Domain enum used directly
+                lobbyPlayer.isAdmin(),
+                lobbyPlayer.isReady()
         );
     }
 
-    public List<PlayerInfoDTO> toPresentation(List<PlayerInfo> playerInfos) {
-        return playerInfos.stream()
+    public List<PlayerInfoDTO> toPresentation(List<LobbyPlayer> lobbyPlayers) {
+        return lobbyPlayers.stream()
                 .map(this::toPresentation)
                 .collect(Collectors.toList());
     }
@@ -103,21 +47,13 @@ public class PresentationDTOMapper {
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO(treasure.id(), treasure.name());
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO toPresentation(
-            Treasure treasure) {
-        if (treasure == null) return null;
-        return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO(
-                treasure.getId(),
-                treasure.getName()
-        );
-    }
-
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates coordinates) {
         if (coordinates == null) return null;
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO(coordinates.x(), coordinates.y());
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO toPresentation(Tile tile) {
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO toPresentation(
+            mci.dibse.crazylabyrinth.gameserver.domain.model.Tile tile) {
         if (tile == null) return null;
 
         // Map bonus to BonusDTO if present
@@ -125,14 +61,12 @@ public class PresentationDTOMapper {
         if (tile.getBonus() != null) {
             bonusDTO = new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.BonusDTO(
                     tile.getBonus().getId(),
-                    mapBonusType(tile.getBonus().getType())
+                    tile.getBonus().getType()  // Domain enum used directly
             );
         }
 
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO(
-                tile.getEntrances().stream()
-                        .map(this::mapDirection)
-                        .collect(Collectors.toList()),
+                new java.util.ArrayList<>(tile.getEntrances()),  // Domain enum used directly
                 toPresentation(tile.getTreasure()),
                 bonusDTO,
                 tile.isFixed()
@@ -143,7 +77,7 @@ public class PresentationDTOMapper {
         if (pushInfo == null) return null;
         return new PushActionInfoDTO(
                 pushInfo.index(),
-                mapDirection(pushInfo.direction())
+                pushInfo.direction()  // Domain enum used directly
         );
     }
 
@@ -167,16 +101,22 @@ public class PresentationDTOMapper {
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO toPresentation(PlayerState player) {
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO toPresentation(GamePlayer player) {
         if (player == null) return null;
 
+        // Create PlayerInfoDTO for composition
+        PlayerInfoDTO playerInfo = new PlayerInfoDTO(
+                player.getId(),
+                player.getName(),
+                player.getColor(),  // Domain enum used directly
+                player.isAdmin(),
+                player.isReady()
+        );
+
+        // Create PlayerStateDTO with composition
         mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO presentation =
                 new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO();
-        presentation.setId(player.getId());
-        presentation.setName(player.getName());
-        presentation.setColor(mapPlayerColor(player.getColor()));
-        presentation.setAdmin(player.isAdmin());
-        presentation.setReady(player.isReady());
+        presentation.setPlayerInfo(playerInfo);  // Composition instead of inheritance
         presentation.setCurrentPosition(toPresentation(player.getCurrentPosition()));
         presentation.setHomePosition(toPresentation(player.getHomePosition()));
         presentation.setTreasuresFound(player.getTreasuresFound().stream()
@@ -184,17 +124,13 @@ public class PresentationDTOMapper {
                 .collect(Collectors.toList()));
         presentation.setCurrentTreasure(toPresentation(player.getCurrentTreasure()));
         presentation.setRemainingTreasureCount(player.getRemainingTreasureCount());
-        presentation.setAchievements(player.getAchievements().stream()
-                .map(this::mapAchievementType)
-                .collect(Collectors.toList()));
-        presentation.setAvailableBonuses(player.getAvailableBonuses().stream()
-                .map(this::mapBonusType)
-                .collect(Collectors.toList()));
+        presentation.setAchievements(new java.util.ArrayList<>(player.getAchievements()));  // Domain enum used directly
+        presentation.setAvailableBonuses(new java.util.ArrayList<>(player.getAvailableBonuses()));  // Domain enum used directly
 
         return presentation;
     }
 
-    public List<mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO> toPresentationPlayerStates(List<PlayerState> players) {
+    public List<mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO> toPresentationPlayerStates(List<GamePlayer> players) {
         return players.stream()
                 .map(this::toPresentation)
                 .collect(Collectors.toList());

@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.model;
+package mci.dibse.crazylabyrinth.gameserver.application.model.enums;
 
 /**
  * Represents who/what is controlling a player's actions.

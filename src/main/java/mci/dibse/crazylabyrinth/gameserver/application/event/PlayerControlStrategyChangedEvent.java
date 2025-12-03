@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 
 /**
  * Application event published when a player's control strategy changes.

@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrategyChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;

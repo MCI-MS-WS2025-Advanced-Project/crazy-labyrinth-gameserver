@@ -3,16 +3,13 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * Use case for handling player disconnection during active gameplay.

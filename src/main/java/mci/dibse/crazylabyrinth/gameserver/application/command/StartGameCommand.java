@@ -4,7 +4,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.BoardSize;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandType;
 
 /**
  * Command for starting a game with specified configuration.

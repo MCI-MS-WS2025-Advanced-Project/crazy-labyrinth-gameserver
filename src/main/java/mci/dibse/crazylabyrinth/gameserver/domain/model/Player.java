@@ -84,6 +84,22 @@ public class Player {
     }
 
     /**
+     * Creates a fully initialized player for gameplay from this lobby player.
+     * Factory method that transforms a lobby player into a game-ready player
+     * with home position and treasure deck assigned.
+     * <p>
+     * This is a domain-driven design pattern where the entity controls its own
+     * initialization logic rather than relying on external data transfer objects.
+     * </p>
+     * @param homePosition the player's home position on the board
+     * @param treasureDeck the player's assigned treasure deck
+     * @return a new fully initialized Player ready for gameplay
+     */
+    public Player initializeForGame(Coordinates homePosition, List<Treasure> treasureDeck) {
+        return new Player(this.id, this.name, this.color, homePosition, treasureDeck);
+    }
+
+    /**
      * Updates the player's position after a board shift.
      * Domain method that recalculates player position when board tiles are shifted.
      * @param movingIndex the row or column index being shifted
@@ -216,3 +232,4 @@ public class Player {
         return achievements;
     }
 }
+

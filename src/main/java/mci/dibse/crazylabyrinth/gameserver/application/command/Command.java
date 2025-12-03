@@ -2,7 +2,6 @@ package mci.dibse.crazylabyrinth.gameserver.application.command;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandType;
 
 /**
  * Base interface for all game commands.

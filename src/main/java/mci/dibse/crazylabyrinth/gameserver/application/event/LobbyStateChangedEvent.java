@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.model.LobbyPlayer;
 
 import java.util.List;
 
@@ -10,14 +10,14 @@ import java.util.List;
  */
 public class LobbyStateChangedEvent extends ApplicationEvent {
 
-    private final List<PlayerInfo> players;
+    private final List<LobbyPlayer> players;
 
-    public LobbyStateChangedEvent(List<PlayerInfo> players) {
+    public LobbyStateChangedEvent(List<LobbyPlayer> players) {
         super();
         this.players = players;
     }
 
-    public List<PlayerInfo> getPlayers() {
+    public List<LobbyPlayer> getPlayers() {
         return players;
     }
 }

@@ -6,9 +6,9 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Bonus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.PlayerCreationData;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
+import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -19,45 +19,64 @@ import java.util.List;
 public class GameFactory {
 
     private final BoardFactory boardFactory;
+    private final PathFindingService pathFindingService;
 
     public GameFactory(BoardFactory boardFactory) {
         this.boardFactory = boardFactory;
+        this.pathFindingService = new PathFindingService();
     }
 
     public Game createLobby() {
-        return new Game(null, new ArrayList<>());
+        return new Game(null, new ArrayList<>(), pathFindingService);
     }
 
-    public Game createInitializedGame(List<PlayerCreationData> playerData, int rows, int cols, int treasureCount, int bonusCount) {
+    /**
+     * Creates a fully initialized game from lobby players.
+     * Transforms lobby players into game-ready players with positions and treasure decks.
+     * Injects PathFindingService into Game for proper domain service architecture.
+     * @param lobbyPlayers the players from the lobby
+     * @param rows board rows
+     * @param cols board columns
+     * @param treasureCount number of treasures to generate
+     * @param bonusCount number of bonuses to generate
+     * @return a fully initialized Game ready to start
+     */
+    public Game createInitializedGame(List<Player> lobbyPlayers, int rows, int cols, int treasureCount, int bonusCount) {
         List<Treasure> allTreasures = generateTreasures(treasureCount);
         List<Bonus> allBonuses = generateBonuses(bonusCount);
         Board board = boardFactory.createBoard(rows, cols, allTreasures, allBonuses);
-        List<Player> players = initializePlayers(playerData, allTreasures, rows, cols);
-        return new Game(board, players);
+        List<Player> initializedPlayers = initializePlayers(lobbyPlayers, allTreasures, rows, cols);
+        return new Game(board, initializedPlayers, pathFindingService);
     }
 
-    private List<Player> initializePlayers(List<PlayerCreationData> playerData, List<Treasure> allTreasures, int rows, int cols) {
-        List<Player> players = new ArrayList<>();
+    /**
+     * Initializes lobby players for gameplay by assigning home positions and treasure decks.
+     * Uses the domain-driven factory method pattern where Player entities control their own initialization.
+     * @param lobbyPlayers the players from the lobby
+     * @param allTreasures all treasures to deal
+     * @param rows board rows
+     * @param cols board columns
+     * @return list of fully initialized players ready for gameplay
+     */
+    private List<Player> initializePlayers(List<Player> lobbyPlayers, List<Treasure> allTreasures, int rows, int cols) {
+        List<Player> initializedPlayers = new ArrayList<>();
         List<Treasure> dealDeck = new ArrayList<>(allTreasures);
         Collections.shuffle(dealDeck);
-        int playerCount = playerData.size();
+        int playerCount = lobbyPlayers.size();
         int cardsPerPlayer = playerCount > 0 ? dealDeck.size() / playerCount : 0;
+
         for (int i = 0; i < playerCount; i++) {
-            PlayerCreationData data = playerData.get(i);
-            Coordinates homePos = getHomePosition(data.color(), rows, cols);
+            Player lobbyPlayer = lobbyPlayers.get(i);
+            Coordinates homePos = getHomePosition(lobbyPlayer.getColor(), rows, cols);
             int startIdx = i * cardsPerPlayer;
             int endIdx = startIdx + cardsPerPlayer;
             List<Treasure> playerHand = new ArrayList<>(dealDeck.subList(startIdx, endIdx));
-            Player p = new Player(
-                    data.id(),
-                    data.name(),
-                    data.color(),
-                    homePos,
-                    playerHand
-            );
-            players.add(p);
+
+            // Use domain factory method to create initialized player
+            Player initializedPlayer = lobbyPlayer.initializeForGame(homePos, playerHand);
+            initializedPlayers.add(initializedPlayer);
         }
-        return players;
+        return initializedPlayers;
     }
 
     private List<Treasure> generateTreasures(int count) {

@@ -1,11 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.port;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.application.model.GameOver;
-import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
-import mci.dibse.crazylabyrinth.gameserver.application.model.Treasure;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.model.*;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 
 import java.util.List;
 
@@ -26,7 +23,7 @@ public interface NotificationServicePort {
      * Broadcasts the current list of players in the lobby to all clients.
      * @param players the list of player information in the lobby
      */
-    void notifyLobbyState(List<PlayerInfo> players);
+    void notifyLobbyState(List<LobbyPlayer> players);
 
     /**
      * Broadcasts that the game has officially started, including the initial board state.
@@ -56,9 +53,10 @@ public interface NotificationServicePort {
 
     /**
      * Broadcasts the final results of the game, including the winner and ranking.
-     * @param gameOver the game over information as DTO
+     * @param winnerId the ID of the winning player (may be null if no winner)
+     * @param ranking the final ranking of all players
      */
-    void notifyGameOver(GameOver gameOver);
+    void notifyGameOver(String winnerId, List<RankingEntry> ranking);
 
     /**
      * Broadcasts that a player has disconnected from the game to all clients.
