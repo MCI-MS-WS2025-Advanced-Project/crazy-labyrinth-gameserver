@@ -1,8 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper;
 
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.GameBoard;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.PlayerState;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.stats.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.*;
 import org.springframework.stereotype.Component;
 
@@ -64,6 +67,17 @@ public class PresentationDTOMapper {
         };
     }
 
+    /**
+     * Maps application AchievementType to presentation AchievementType.
+     * @param appAchievement the application achievement type
+     * @return presentation layer AchievementType
+     */
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType mapAchievementType(
+            mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType appAchievement) {
+        if (appAchievement == null) return null;
+        return mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.valueOf(appAchievement.name());
+    }
+
     // ========== DTO Mapping Methods ==========
 
     public PlayerInfoDTO toPresentation(PlayerInfo playerInfo) {
@@ -83,9 +97,18 @@ public class PresentationDTOMapper {
                 .collect(Collectors.toList());
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO toPresentation(Treasure treasure) {
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure treasure) {
         if (treasure == null) return null;
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO(treasure.id(), treasure.name());
+    }
+
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO toPresentation(
+            Treasure treasure) {
+        if (treasure == null) return null;
+        return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO(
+                treasure.getId(),
+                treasure.getName()
+        );
     }
 
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates coordinates) {
@@ -93,7 +116,7 @@ public class PresentationDTOMapper {
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO(coordinates.x(), coordinates.y());
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.application.dto.model.TileDTO tile) {
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO toPresentation(Tile tile) {
         if (tile == null) return null;
 
         // Map bonus to BonusDTO if present
@@ -123,7 +146,7 @@ public class PresentationDTOMapper {
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.GameBoardDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameBoardDTO board) {
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.GameBoardDTO toPresentation(GameBoard board) {
         if (board == null) return null;
 
         mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO[][] presentationTiles =
@@ -143,7 +166,7 @@ public class PresentationDTOMapper {
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.application.dto.model.PlayerStateDTO player) {
+    public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO toPresentation(PlayerState player) {
         if (player == null) return null;
 
         mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO presentation =
@@ -170,7 +193,7 @@ public class PresentationDTOMapper {
         return presentation;
     }
 
-    public List<mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO> toPresentationPlayerStates(List<mci.dibse.crazylabyrinth.gameserver.application.dto.model.PlayerStateDTO> players) {
+    public List<mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO> toPresentationPlayerStates(List<PlayerState> players) {
         return players.stream()
                 .map(this::toPresentation)
                 .collect(Collectors.toList());

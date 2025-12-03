@@ -6,7 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Bonus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.PlayerCreationData;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 import org.springframework.stereotype.Component;
@@ -28,32 +28,32 @@ public class GameFactory {
         return new Game(null, new ArrayList<>());
     }
 
-    public Game createInitializedGame(List<PlayerInfo> playerInfos, int rows, int cols, int treasureCount, int bonusCount) {
+    public Game createInitializedGame(List<PlayerCreationData> playerData, int rows, int cols, int treasureCount, int bonusCount) {
         List<Treasure> allTreasures = generateTreasures(treasureCount);
         List<Bonus> allBonuses = generateBonuses(bonusCount);
         Board board = boardFactory.createBoard(rows, cols, allTreasures, allBonuses);
-        List<Player> players = initializePlayers(playerInfos, allTreasures, rows, cols);
+        List<Player> players = initializePlayers(playerData, allTreasures, rows, cols);
         return new Game(board, players);
     }
 
-    private List<Player> initializePlayers(List<PlayerInfo> infos, List<Treasure> allTreasures, int rows, int cols) {
+    private List<Player> initializePlayers(List<PlayerCreationData> playerData, List<Treasure> allTreasures, int rows, int cols) {
         List<Player> players = new ArrayList<>();
         List<Treasure> dealDeck = new ArrayList<>(allTreasures);
         Collections.shuffle(dealDeck);
-        int playerCount = infos.size();
+        int playerCount = playerData.size();
         int cardsPerPlayer = playerCount > 0 ? dealDeck.size() / playerCount : 0;
         for (int i = 0; i < playerCount; i++) {
-            PlayerInfo info = infos.get(i);
-            Coordinates homePos = getHomePosition(info.getColor(), rows, cols);
+            PlayerCreationData data = playerData.get(i);
+            Coordinates homePos = getHomePosition(data.color(), rows, cols);
             int startIdx = i * cardsPerPlayer;
             int endIdx = startIdx + cardsPerPlayer;
             List<Treasure> playerHand = new ArrayList<>(dealDeck.subList(startIdx, endIdx));
             Player p = new Player(
-                    info.getId(),
-                    info.getName(),
-                    info.isAdmin(),
-                    info.getColor(),
-                    info.isReady(),
+                    data.id(),
+                    data.name(),
+                    data.isAdmin(),
+                    data.color(),
+                    data.isReady(),
                     homePos,
                     playerHand
             );

@@ -1,12 +1,14 @@
 package mci.dibse.crazylabyrinth.gameserver.application.mapper;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.*;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.*;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.GameOver;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.stats.RankingEntry;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -25,15 +27,15 @@ import java.util.stream.Collectors;
  * </p>
  */
 @Component
-public class DTOMapper {
+public class ApplicationDTOMapper {
 
     /**
      * Maps a Game domain model to GameStateDTO.
      * @param game the game domain model
      * @return GameStateDTO representing the game state
      */
-    public GameStateDTO mapToGameStateDTO(Game game) {
-        return new GameStateDTO(
+    public GameState mapToGameStateDTO(Game game) {
+        return new GameState(
             game.getId(),
             game.getStatus().name(),
             mapBoardToDTO(game),
@@ -67,8 +69,8 @@ public class DTOMapper {
      * @param turnTimeLimitSeconds the turn time limit
      * @return PlayerTurnDTO
      */
-    public PlayerTurnDTO mapToPlayerTurnDTO(Player player, Tile extraTile, Integer turnTimeLimitSeconds) {
-        return new PlayerTurnDTO(
+    public PlayerTurn mapToPlayerTurnDTO(Player player, mci.dibse.crazylabyrinth.gameserver.domain.model.Tile extraTile, Integer turnTimeLimitSeconds) {
+        return new PlayerTurn(
             player.getId(),
             player.getName(),
             mapTileToDTO(extraTile),
@@ -82,8 +84,8 @@ public class DTOMapper {
      * @param ranking the final ranking
      * @return GameOverDTO
      */
-    public GameOverDTO mapToGameOverDTO(Player winner, List<RankingEntry> ranking) {
-        return new GameOverDTO(
+    public GameOver mapToGameOverDTO(Player winner, List<RankingEntry> ranking) {
+        return new GameOver(
             winner != null ? winner.getId() : null,
             winner != null ? winner.getName() : null,
             ranking
@@ -93,13 +95,13 @@ public class DTOMapper {
     /**
      * Maps Board from Game to GameBoardDTO.
      */
-    private GameBoardDTO mapBoardToDTO(Game game) {
-        GameBoardDTO dto = new GameBoardDTO();
+    private GameBoard mapBoardToDTO(Game game) {
+        GameBoard dto = new GameBoard();
         dto.setRows(game.getBoard().getRows());
         dto.setCols(game.getBoard().getCols());
 
         // Map tiles
-        TileDTO[][] tiles = new TileDTO[game.getBoard().getRows()][game.getBoard().getCols()];
+        Tile[][] tiles = new Tile[game.getBoard().getRows()][game.getBoard().getCols()];
         for (int row = 0; row < game.getBoard().getRows(); row++) {
             for (int col = 0; col < game.getBoard().getCols(); col++) {
                 tiles[row][col] = mapTileToDTO(game.getBoard().getTileAt(new Coordinates(col, row)));
@@ -114,8 +116,8 @@ public class DTOMapper {
     /**
      * Maps a Tile to TileDTO.
      */
-    private TileDTO mapTileToDTO(Tile tile) {
-        return new TileDTO(
+    private Tile mapTileToDTO(mci.dibse.crazylabyrinth.gameserver.domain.model.Tile tile) {
+        return new Tile(
             tile.getShape(),
             tile.isFixed(),
             tile.getTreasure(),
@@ -127,7 +129,7 @@ public class DTOMapper {
     /**
      * Maps list of Players to list of PlayerStateDTO.
      */
-    private List<PlayerStateDTO> mapPlayersToStateDTO(List<Player> players) {
+    private List<PlayerState> mapPlayersToStateDTO(List<Player> players) {
         return players.stream()
             .map(this::mapPlayerToStateDTO)
             .collect(Collectors.toList());
@@ -136,8 +138,8 @@ public class DTOMapper {
     /**
      * Maps a single Player to PlayerStateDTO.
      */
-    private PlayerStateDTO mapPlayerToStateDTO(Player player) {
-        PlayerStateDTO dto = new PlayerStateDTO();
+    private PlayerState mapPlayerToStateDTO(Player player) {
+        PlayerState dto = new PlayerState();
         // Set PlayerInfo fields (from parent class)
         dto.setId(player.getId());
         dto.setName(player.getName());
@@ -154,6 +156,49 @@ public class DTOMapper {
         // DTOs now use domain enums directly - no mapping needed
         dto.setAvailableBonuses(new ArrayList<>(player.getAvailableBonuses()));
         return dto;
+    }
+
+    /**
+     * Maps a domain Treasure to TreasureDTO.
+     * @param treasure the domain treasure
+     * @return TreasureDTO
+     */
+    public Treasure mapToTreasureDTO(mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure treasure) {
+        if (treasure == null) {
+            return null;
+        }
+        return new Treasure(treasure.id(), treasure.name());
+    }
+
+    /**
+     * Maps domain AchievementType to application AchievementType.
+     * @param domainAchievement the domain achievement type
+     * @return application layer AchievementType
+     */
+    public mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType mapToAchievementType(
+            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType domainAchievement) {
+        if (domainAchievement == null) {
+            return null;
+        }
+        return mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType.valueOf(domainAchievement.name());
+    }
+
+    /**
+     * Maps a domain Tile to TileDTO.
+     * @param tile the domain tile
+     * @return TileDTO
+     */
+    public Tile mapToTileDTO(mci.dibse.crazylabyrinth.gameserver.domain.model.Tile tile) {
+        if (tile == null) {
+            return null;
+        }
+        return new Tile(
+            tile.getShape(),
+            tile.isFixed(),
+            tile.getTreasure(),
+            tile.getBonus(),
+            tile.getEntrances()
+        );
     }
 }
 

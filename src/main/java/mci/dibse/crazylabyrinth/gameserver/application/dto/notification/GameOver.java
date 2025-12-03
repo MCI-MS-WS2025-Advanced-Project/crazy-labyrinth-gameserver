@@ -1,6 +1,6 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
+package mci.dibse.crazylabyrinth.gameserver.application.dto.notification;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.stats.RankingEntry;
 
 import java.util.List;
 
@@ -8,16 +8,16 @@ import java.util.List;
  * Data Transfer Object representing game over information.
  * Used as a boundary between application and infrastructure layers.
  */
-public class GameOverDTO {
+public class GameOver {
 
     private String winnerId;
     private String winnerName;
     private List<RankingEntry> ranking;
 
-    public GameOverDTO() {
+    public GameOver() {
     }
 
-    public GameOverDTO(String winnerId, String winnerName, List<RankingEntry> ranking) {
+    public GameOver(String winnerId, String winnerName, List<RankingEntry> ranking) {
         this.winnerId = winnerId;
         this.winnerName = winnerName;
         this.ranking = ranking;

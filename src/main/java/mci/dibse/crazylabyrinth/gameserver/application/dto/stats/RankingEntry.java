@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto;
+package mci.dibse.crazylabyrinth.gameserver.application.dto.stats;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
