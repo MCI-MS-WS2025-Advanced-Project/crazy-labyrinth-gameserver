@@ -1,14 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.application.mapper;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.*;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.GameOver;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn;
+import mci.dibse.crazylabyrinth.gameserver.application.model.*;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.stats.RankingEntry;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -28,6 +25,13 @@ import java.util.stream.Collectors;
  */
 @Component
 public class ApplicationDTOMapper {
+
+    private final GameSessionService gameSessionService;
+
+    public ApplicationDTOMapper(
+            GameSessionService gameSessionService) {
+        this.gameSessionService = gameSessionService;
+    }
 
     /**
      * Maps a Game domain model to GameStateDTO.
@@ -56,8 +60,9 @@ public class ApplicationDTOMapper {
                 player.getId(),
                 player.getName(),
                 player.getColor(),
-                player.isAdmin(),
-                player.isReady()
+                gameSessionService.isAdmin(player.getId()),
+                gameSessionService.isReady(player.getId()),
+                gameSessionService.isAiControlled(player.getId())
             ))
             .collect(Collectors.toList());
     }
@@ -144,8 +149,9 @@ public class ApplicationDTOMapper {
         dto.setId(player.getId());
         dto.setName(player.getName());
         dto.setColor(player.getColor());
-        dto.setAdmin(player.isAdmin());
-        dto.setReady(player.isReady());
+        dto.setAdmin(gameSessionService.isAdmin(player.getId()));
+        dto.setReady(gameSessionService.isReady(player.getId()));
+        dto.setAiControlled(gameSessionService.isAiControlled(player.getId()));
         // Set PlayerStateDTO specific fields
         dto.setCurrentPosition(player.getCurrentPosition());
         dto.setHomePosition(player.getHomePosition());
@@ -175,12 +181,12 @@ public class ApplicationDTOMapper {
      * @param domainAchievement the domain achievement type
      * @return application layer AchievementType
      */
-    public mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType mapToAchievementType(
+    public AchievementType mapToAchievementType(
             mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType domainAchievement) {
         if (domainAchievement == null) {
             return null;
         }
-        return mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType.valueOf(domainAchievement.name());
+        return AchievementType.valueOf(domainAchievement.name());
     }
 
     /**

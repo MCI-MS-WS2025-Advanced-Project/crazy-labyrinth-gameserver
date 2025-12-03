@@ -1,14 +1,14 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
-import mci.dibse.crazylabyrinth.gameserver.application.event.*;
+import mci.dibse.crazylabyrinth.gameserver.application.model.Tile;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameOverNotificationEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerTurnStartedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
-import mci.dibse.crazylabyrinth.gameserver.domain.service.AiDecisionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +31,8 @@ public class GameLifecycleService {
 
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
-    private final AiDecisionService aiService;
+    private final AIPlayerService aiPlayerService;
+    private final GameSessionService gameSessionService;
     private final DomainEventPublisher eventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
@@ -42,13 +43,15 @@ public class GameLifecycleService {
     public GameLifecycleService(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
-            AiDecisionService aiService,
+            AIPlayerService aiPlayerService,
+            GameSessionService gameSessionService,
             DomainEventPublisher eventPublisher,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.aiService = aiService;
+        this.aiPlayerService = aiPlayerService;
+        this.gameSessionService = gameSessionService;
         this.eventPublisher = eventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
@@ -83,31 +86,9 @@ public class GameLifecycleService {
                 )
         );
 
-        if (game.getCurrentPlayer().isAiControlled()) {
-            aiService.calculateFullTurn(game);
+        if (gameSessionService.isAiControlled(currentPlayer.getId())) {
+            aiPlayerService.executeFullTurn(game, currentPlayer.getId());
         }
-    }
-
-    /**
-     * Handles infrastructure concerns when game finishes.
-     * Called by event handler in response to GameFinishedEvent from domain.
-     * Stops timers and publishes game over notification.
-     * Maps domain models to DTOs before emitting application event.
-     * @param game the finished game instance
-     */
-    public void onGameFinished(Game game) {
-        // Stop all timers
-        timerService.stopGameTimer();
-        timerService.stopTurnTimer();
-
-        //TODO create ranking
-        // Map domain models to DTOs before emitting application event
-        var gameOverDTO = applicationDtoMapper.mapToGameOverDTO(game.getWinner(), List.of());
-
-        // Publish game over notification event (includes ranking calculated at application layer)
-        applicationEventPublisher.publish(
-                new GameOverNotificationEvent(gameOverDTO)
-        );
     }
 
     /**
@@ -127,6 +108,25 @@ public class GameLifecycleService {
         eventPublisher.publishEventsFrom(game);
 
         onGameFinished(game);
+    }
+
+    /**
+     * Handles infrastructure concerns when game finishes.
+     * Called by event handler in response to GameFinishedEvent from domain.
+     * Stops timers and publishes game over notification.
+     * Maps domain models to DTOs before emitting application event.
+     * @param game the finished game instance
+     */
+    public void onGameFinished(Game game) {
+        timerService.stopGameTimer();
+        timerService.stopTurnTimer();
+
+        //TODO create ranking
+        // Map domain models to DTOs before emitting application event
+        var gameOverDTO = applicationDtoMapper.mapToGameOverDTO(game.getWinner(), List.of());
+
+        applicationEventPublisher.publish(new GameOverNotificationEvent(gameOverDTO)
+        );
     }
 }
 

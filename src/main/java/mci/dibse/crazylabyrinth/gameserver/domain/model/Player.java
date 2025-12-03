@@ -11,9 +11,12 @@ import java.util.List;
 /**
  * Represents a player in the Crazy Labyrinth game.
  * <p>
- * Stores player identity, color, admin status, readiness, AI control, home and current positions,
- * treasure deck, found treasures, available bonuses, and achievements. Provides domain logic for
- * board shifts, movement, treasure collection, bonus usage, and win condition.
+ * Pure domain entity storing player identity, color, positions, treasure deck, found treasures,
+ * available bonuses, and achievements. Provides domain logic for board shifts, movement,
+ * treasure collection, bonus usage, and win condition.
+ * </p>
+ * <p>
+ * Session management concerns (admin, ready, AI control) are handled by application layer services.
  * </p>
  */
 public class Player {
@@ -23,12 +26,6 @@ public class Player {
     private final String name;
     /** Player color. */
     private final PlayerColor color;
-    /** Whether the player is the admin. */
-    private boolean isAdmin;
-    /** Whether the player is ready to play. */
-    private boolean isReady;
-    /** Whether AI controls the player. */
-    private boolean isAiControlled = false;
     /** The home position of the player. */
     private final Coordinates homePosition;
     /** The current position of the player. */
@@ -47,18 +44,14 @@ public class Player {
      * Used by GameFactory.createInitializedGame.
      * @param id player ID
      * @param name player name
-     * @param isAdmin admin status
      * @param color player color
-     * @param isReady readiness status
      * @param home home position
      * @param deck treasure deck
      */
-    public Player(String id, String name, boolean isAdmin, PlayerColor color, boolean isReady, Coordinates home, List<Treasure> deck) {
+    public Player(String id, String name, PlayerColor color, Coordinates home, List<Treasure> deck) {
         this.id = id;
         this.name = name;
-        this.isAdmin = isAdmin;
         this.color = color;
-        this.isReady = isReady;
         this.homePosition = home;
         this.currentPosition = home;
         this.treasureDeck = new ArrayList<>(deck);
@@ -66,13 +59,12 @@ public class Player {
 
     /**
      * Constructs a player for lobby initialization.
-     * Sets isReady to false by default for new joins.
+     * Pure domain player without session state (admin/ready managed by application layer).
      * @param id player ID
      * @param name player name
-     * @param isAdmin admin status
      * @param color player color
      */
-    public Player(String id, String name, boolean isAdmin, PlayerColor color) {
+    public Player(String id, String name, PlayerColor color) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Player ID cannot be null or empty");
         }
@@ -85,9 +77,7 @@ public class Player {
 
         this.id = id;
         this.name = name.trim();
-        this.isAdmin = isAdmin;
         this.color = color;
-        this.isReady = false;
         this.homePosition = null;
         this.currentPosition = null;
         this.treasureDeck = new ArrayList<>();
@@ -200,29 +190,7 @@ public class Player {
         return color;
     }
 
-    public boolean isAdmin() {
-        return isAdmin;
-    }
 
-    public void setAdmin(boolean admin) {
-        isAdmin = admin;
-    }
-
-    public boolean isReady() {
-        return isReady;
-    }
-
-    public void setReady(boolean ready) {
-        isReady = ready;
-    }
-
-    public boolean isAiControlled() {
-        return isAiControlled;
-    }
-
-    public void setAiControlled(boolean aiControlled) {
-        isAiControlled = aiControlled;
-    }
 
     public Coordinates getHomePosition() {
         return homePosition;

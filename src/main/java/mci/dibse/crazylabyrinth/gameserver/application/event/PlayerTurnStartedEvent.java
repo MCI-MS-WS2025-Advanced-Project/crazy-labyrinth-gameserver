@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
+import mci.dibse.crazylabyrinth.gameserver.application.model.Tile;
 
 /**
  * Application event fired when a player's turn starts.

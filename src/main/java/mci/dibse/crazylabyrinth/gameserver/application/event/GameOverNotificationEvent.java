@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.GameOver;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameOver;
 
 /**
  * Application event fired when the game ends and game over notification needs to be sent.

@@ -1,11 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.GameBoard;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.PlayerState;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Treasure;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.stats.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameBoard;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerState;
+import mci.dibse.crazylabyrinth.gameserver.application.model.Tile;
+import mci.dibse.crazylabyrinth.gameserver.application.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.*;
 import org.springframework.stereotype.Component;
 
@@ -73,7 +74,7 @@ public class PresentationDTOMapper {
      * @return presentation layer AchievementType
      */
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType mapAchievementType(
-            mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType appAchievement) {
+            AchievementType appAchievement) {
         if (appAchievement == null) return null;
         return mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.valueOf(appAchievement.name());
     }

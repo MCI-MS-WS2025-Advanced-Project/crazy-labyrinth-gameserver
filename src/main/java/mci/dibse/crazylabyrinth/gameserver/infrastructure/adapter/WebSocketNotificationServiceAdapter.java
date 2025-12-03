@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.adapter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.application.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper.PresentationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStartedEvent;
@@ -13,12 +13,12 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerDisconne
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.NextTreasureCardEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.GameState;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.GameOver;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameOver;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -9,6 +9,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.PlayerCreationData;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,7 @@ public class GameStartService {
     private final GameFactory gameFactory;
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
+    private final GameSessionService gameSessionService;
     private final DomainEventPublisher eventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
@@ -49,6 +51,7 @@ public class GameStartService {
             GameFactory gameFactory,
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
+            GameSessionService gameSessionService,
             DomainEventPublisher eventPublisher,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper,
@@ -60,6 +63,7 @@ public class GameStartService {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
+        this.gameSessionService = gameSessionService;
         this.eventPublisher = eventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
@@ -78,6 +82,8 @@ public class GameStartService {
      */
     public void startGame(String adminId, StartGameCommand config) {
 
+        //TODO Some Validation went away here?
+
         Game lobbyGame = gameRepository.getGame();
 
         if (lobbyGame == null) {
@@ -85,17 +91,26 @@ public class GameStartService {
         }
 
         lobbyGame.ensureInLobby();
-        lobbyGame.ensurePlayerIsAdmin(adminId);
+
+        if (!gameSessionService.isAdmin(adminId)) {
+            throw new GameException.GeneralGameException("Only the admin can start the game.");
+        }
+
+        if (!gameSessionService.areAllPlayersReady(
+                lobbyGame.getPlayers().stream()
+                        .map(Player::getId)
+                        .toList()
+        )) {
+            throw new GameException.GeneralGameException("Not all players are ready.");
+        }
+
         lobbyGame.ensureMinimumPlayers();
 
-        // Map domain Player entities to PlayerCreationData for domain factory
         List<PlayerCreationData> playerCreationData = lobbyGame.getPlayers().stream()
                 .map(p -> new PlayerCreationData(
                         p.getId(),
                         p.getName(),
-                        p.getColor(),
-                        p.isAdmin(),
-                        p.isReady()
+                        p.getColor()
                 ))
                 .toList();
 
@@ -131,6 +146,8 @@ public class GameStartService {
                         timerService.getTotalTurnTimeSeconds()
                 )
         );
+
+        //TODO handle AI Turn for first player?
     }
 }
 

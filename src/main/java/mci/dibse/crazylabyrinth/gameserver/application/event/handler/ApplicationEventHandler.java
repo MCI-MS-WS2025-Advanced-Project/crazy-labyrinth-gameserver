@@ -1,10 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.*;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerConnectionService;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -22,14 +24,14 @@ public class ApplicationEventHandler {
     private final ApplicationDTOMapper applicationDtoMapper;
     private final GameLifecycleService gameLifecycleService;
     private final PlayerConnectionService playerConnectionService;
-    private final mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort gameRepository;
+    private final GameRepositoryPort gameRepository;
 
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
             GameLifecycleService gameLifecycleService,
             PlayerConnectionService playerConnectionService,
-            mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort gameRepository) {
+            GameRepositoryPort gameRepository) {
         this.notificationService = notificationService;
         this.applicationDtoMapper = applicationDtoMapper;
         this.gameLifecycleService = gameLifecycleService;
@@ -67,7 +69,7 @@ public class ApplicationEventHandler {
     @EventListener
     public void handlePlayerTurnStarted(PlayerTurnStartedEvent event) {
         notificationService.notifyPlayerTurn(
-                new mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn(
+                new PlayerTurn(
                         event.getCurrentPlayerId(),
                         event.getCurrentPlayerName(),
                         event.getSpareTile(),
@@ -75,7 +77,6 @@ public class ApplicationEventHandler {
                 )
         );
     }
-
 
     /**
      * Handles GameOverNotificationEvent by notifying all clients of the final results.
@@ -112,7 +113,6 @@ public class ApplicationEventHandler {
 
     /**
      * Handles TurnTimerExpiredEvent by treating it as a player timeout.
-    /**
      * Handles TurnTimerExpiredEvent by triggering turn timeout logic.
      * This is an application-level concern related to timer expiration.
      * @param event the turn timer expired event
@@ -136,6 +136,5 @@ public class ApplicationEventHandler {
             notificationService.notifyGameStateUpdate(applicationDtoMapper.mapToGameStateDTO(game));
         }
     }
-
 }
 

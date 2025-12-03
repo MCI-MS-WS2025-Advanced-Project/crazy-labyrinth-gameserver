@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.game;
+package mci.dibse.crazylabyrinth.gameserver.application.model;
 
 import java.util.List;
 

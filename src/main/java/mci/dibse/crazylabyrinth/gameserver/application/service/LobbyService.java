@@ -5,6 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEven
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -32,6 +33,8 @@ public class LobbyService {
     private final GameFactory gameFactory;
     /** Publisher for application events. */
     private final ApplicationEventPublisher applicationEventPublisher;
+    /** Service for managing game session state (admin, ready). */
+    private final GameSessionService gameSessionService;
     /** Maximum number of players allowed in the lobby. */
     private final Integer maxPlayers;
     /** Mapper for converting domain models to DTOs. */
@@ -42,17 +45,20 @@ public class LobbyService {
      * @param gameRepository Repository for game state
      * @param gameFactory Factory for game creation
      * @param applicationEventPublisher Publisher for application events
+     * @param gameSessionService Service for managing game session state
      * @param maxPlayers Maximum players allowed in lobby
      * @param applicationDtoMapper Mapper for DTOs
      */
     public LobbyService(GameRepositoryPort gameRepository,
                         GameFactory gameFactory,
                         ApplicationEventPublisher applicationEventPublisher,
+                        GameSessionService gameSessionService,
                         @Value("${game.lobby.max-players}") Integer maxPlayers,
                         ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.gameSessionService = gameSessionService;
         this.maxPlayers = maxPlayers;
         this.applicationDtoMapper = applicationDtoMapper;
     }
@@ -69,11 +75,14 @@ public class LobbyService {
         Game game = gameRepository.getGame();
 
         if (game == null) {
+            gameSessionService.resetSession();
             game = gameFactory.createLobby();
             gameRepository.save(game);
+
         }
 
         if (game.getStatus() == GameStatus.FINISHED) {
+            gameSessionService.resetSession();
             gameRepository.clear();
             game = gameFactory.createLobby();
             gameRepository.save(game);
@@ -106,12 +115,16 @@ public class LobbyService {
         Player newPlayer = new Player(
                 newPlayerId,
                 username,
-                isAdmin,
                 assignedColor
         );
 
         game.addPlayer(newPlayer);
         gameRepository.save(game);
+
+        gameSessionService.initializePlayer(newPlayerId, isAdmin);
+
+        //TODO temporary auto-ready until an endpoint for setting ready exists
+        gameSessionService.setReady(newPlayerId, true);
 
         applicationEventPublisher.publish(new PlayerConnectedEvent(newPlayerId));
         applicationEventPublisher.publish(new LobbyStateChangedEvent(applicationDtoMapper.mapToPlayerInfoList(game)));
@@ -133,14 +146,19 @@ public class LobbyService {
         boolean removed = game.getPlayers().removeIf(p -> p.getId().equals(playerId));
 
         if (removed) {
+            gameSessionService.removePlayer(playerId);
+
             if (!game.getPlayers().isEmpty()) {
-                boolean adminExists = game.getPlayers().stream().anyMatch(Player::isAdmin);
-                if (!adminExists) {
-                    Player newAdmin = game.getPlayers().getFirst();
-                    newAdmin.setAdmin(true);
+                List<String> remainingPlayerIds = game.getPlayers().stream()
+                        .map(Player::getId)
+                        .toList();
+
+                if (!gameSessionService.hasAdmin(remainingPlayerIds)) {
+                    gameSessionService.promoteFirstToAdmin(remainingPlayerIds);
                 }
             } else {
                 gameRepository.clear();
+                gameSessionService.resetSession();
             }
 
             if (gameRepository.getGame() != null) {

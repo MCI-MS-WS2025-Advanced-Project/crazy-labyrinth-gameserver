@@ -1,6 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.notification;
-
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
+package mci.dibse.crazylabyrinth.gameserver.application.model;
 
 /**
  * Data Transfer Object representing a player's turn information.
