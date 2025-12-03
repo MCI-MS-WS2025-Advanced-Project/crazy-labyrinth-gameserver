@@ -1,6 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.command.UseBeamCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;

@@ -117,7 +117,6 @@ public class Game {
      * Starts the game: randomizes turn order, sets status to IN_PROGRESS, and resets turn state.
      */
     public void start() {
-        // Randomize turn order
         Collections.shuffle(players);
 
         this.currentPlayerIndex = 0;
@@ -235,17 +234,6 @@ public class Game {
         }
     }
 
-    /**
-     * Validates that the player is the admin.
-     * @param playerId the player ID to check
-     * @throws GameException if the player is not the admin
-     */
-    public void ensurePlayerIsAdmin(String playerId) {
-        Player player = getPlayer(playerId);
-        if (!player.isAdmin()) {
-            throw new GameException.GeneralGameException("Only the admin can start the game.");
-        }
-    }
 
     /**
      * Validates that there are enough players to start the game.
@@ -506,34 +494,15 @@ public class Game {
     }
 
     /**
-     * Checks if all players are AI-controlled.
-     * @return true if all players are AI-controlled, false otherwise
-     */
-    public boolean areAllPlayersAiControlled() {
-        return players.stream().allMatch(Player::isAiControlled);
-    }
-
-    /**
-     * Toggles AI control for a specific player and raises a domain event.
-     * Does not trigger game state update - only notifies about disconnection.
-     * Subsequent AI actions will trigger their own game state updates.
-     * @param playerId the ID of the player to toggle AI control for
-     * @param enabled true to enable AI, false to disable
-     */
-    public void toggleAiControl(String playerId, boolean enabled) {
-        Player player = getPlayer(playerId);
-        player.setAiControlled(enabled);
-        registerEvent(new PlayerAiControlToggledEvent(id, playerId, enabled)); //TODO Remove event + domain should be unaware of AI
-    }
-
-    /**
-     * Cancels the game when all players are AI-controlled and raises a domain event.
+     * Cancels the game with a specified reason.
      * Sets the game status to FINISHED without a winner.
+     * Generic domain operation - doesn't know about AI or specific cancellation reasons.
+     * @param reason the reason for cancellation
      */
-    public void cancel() {
+    public void cancel(String reason) {
         this.status = GameStatus.FINISHED;
         this.winner = null;
-        registerEvent(new GameCancelledEvent(id, "All players are AI-controlled"));
+        registerEvent(new GameCancelledEvent(id, reason));
     }
 
     // ========== Lobby Management Operations ==========

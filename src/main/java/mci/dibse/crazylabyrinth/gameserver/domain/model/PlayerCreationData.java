@@ -9,15 +9,13 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
  * in domain operations, ensuring the domain layer has no dependencies on the application layer.
  * </p>
  * <p>
- * Addresses: Domain should not depend on Application layer (DDD violation)
+ * Pure domain data - session management (admin, ready) handled by application layer.
  * </p>
  */
 public record PlayerCreationData(
     String id,
     String name,
-    PlayerColor color,
-    boolean isAdmin,
-    boolean isReady
+    PlayerColor color
 ) {
     public PlayerCreationData {
         if (id == null || id.isBlank()) {

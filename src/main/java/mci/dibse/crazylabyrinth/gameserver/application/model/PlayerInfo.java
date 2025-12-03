@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto;
+package mci.dibse.crazylabyrinth.gameserver.application.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -14,4 +14,5 @@ public class PlayerInfo {
     private PlayerColor color;
     private boolean isAdmin;
     private boolean isReady;
+    private boolean isAiControlled;
 }

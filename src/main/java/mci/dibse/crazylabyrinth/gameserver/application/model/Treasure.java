@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.game;
+package mci.dibse.crazylabyrinth.gameserver.application.model;
 
 /**
  * Data Transfer Object representing a treasure card.

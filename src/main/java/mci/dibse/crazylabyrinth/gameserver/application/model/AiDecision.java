@@ -1,16 +1,18 @@
-package mci.dibse.crazylabyrinth.gameserver.domain.model;
+package mci.dibse.crazylabyrinth.gameserver.application.model;
 
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 /**
  * Immutable value object representing an AI decision for a game turn.
  * <p>
- * Contains the calculated push and move actions that the AI wants to execute.
- * This separates the AI decision calculation from the execution, following
- * the Dependency Inversion Principle.
+ * This is an application-layer model because AI decision-making is an
+ * application concern, not a core domain concept. The domain only cares
+ * about valid game moves, not about who calculates them or how.
  * </p>
  * <p>
- * Addresses Issue #21: AI Service Interface Violates Dependency Inversion
+ * Contains the calculated push and move actions that the AI wants to execute.
+ * This separates the AI decision calculation from the execution.
  * </p>
  */
 public class AiDecision {

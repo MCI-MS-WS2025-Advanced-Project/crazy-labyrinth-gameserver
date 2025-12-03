@@ -1,6 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.notification;
-
-import mci.dibse.crazylabyrinth.gameserver.application.dto.stats.RankingEntry;
+package mci.dibse.crazylabyrinth.gameserver.application.model;
 
 import java.util.List;
 

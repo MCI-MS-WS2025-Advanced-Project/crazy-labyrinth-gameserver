@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.enums;
+package mci.dibse.crazylabyrinth.gameserver.application.model.enums;
 
 /**
  * Application-layer enum representing achievement types.

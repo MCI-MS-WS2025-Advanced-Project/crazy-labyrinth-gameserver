@@ -1,11 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.application.port;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.GameOver;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.GameState;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Treasure;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameOver;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
+import mci.dibse.crazylabyrinth.gameserver.application.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
 
 import java.util.List;
 

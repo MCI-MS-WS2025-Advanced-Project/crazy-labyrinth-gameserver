@@ -1,10 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.mapper;
 
+import mci.dibse.crazylabyrinth.gameserver.application.command.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.stream.Collectors;
 
 /**
@@ -14,23 +14,23 @@ import java.util.stream.Collectors;
 @Component
 public class CommandMapper {
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand toApplication(
+    public ConnectCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.ConnectCommand wsCmd) {
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand(
+        return new ConnectCommand(
             wsCmd.username()
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand toApplication(
+    public MovePawnCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.MovePawnCommand wsCmd) {
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand(
+        return new MovePawnCommand(
             new Coordinates(wsCmd.targetCoordinates().getX(), wsCmd.targetCoordinates().getY())
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand toApplication(
+    public PushTileCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.PushTileCommand wsCmd) {
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand(
+        return new PushTileCommand(
             wsCmd.rowOrColIndex(),
             Direction.valueOf(wsCmd.direction()),
             wsCmd.tileEntrances().stream()
@@ -39,7 +39,7 @@ public class CommandMapper {
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand toApplication(
+    public StartGameCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.StartGameCommand wsCmd) {
         // Map BoardSizeDTO to domain BoardSize
         var boardSizeDto = wsCmd.boardSize();
@@ -49,7 +49,7 @@ public class CommandMapper {
                 boardSizeDto.getCols() != null ? boardSizeDto.getCols() : 7
             );
 
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand(
+        return new StartGameCommand(
             boardSize,
             wsCmd.treasureCardCount(),
             wsCmd.totalBonusCount(),
@@ -57,31 +57,31 @@ public class CommandMapper {
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.ToggleAICommand toApplication(
+    public ToggleAICommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.ToggleAICommand wsCmd) {
         // Map enabled boolean directly
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.ToggleAICommand(
+        return new ToggleAICommand(
             wsCmd.enabled()
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.UseBeamCommand toApplication(
+    public UseBeamCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.UseBeamCommand wsCmd) {
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.UseBeamCommand(
+        return new UseBeamCommand(
             new Coordinates(wsCmd.targetCoordinates().getX(), wsCmd.targetCoordinates().getY())
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.UseSwapCommand toApplication(
+    public UseSwapCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.UseSwapCommand wsCmd) {
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.UseSwapCommand(
+        return new UseSwapCommand(
             wsCmd.targetPlayerId()
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedCommand toApplication(
+    public UsePushFixedCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.UsePushFixedCommand wsCmd) {
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedCommand(
+        return new UsePushFixedCommand(
             wsCmd.rowOrColIndex(),
             Direction.valueOf(wsCmd.direction()),
             wsCmd.tileEntrances().stream()
@@ -90,10 +90,10 @@ public class CommandMapper {
         );
     }
 
-    public mci.dibse.crazylabyrinth.gameserver.application.command.UsePushTwiceCommand toApplication(
+    public UsePushTwiceCommand toApplication(
             mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.UsePushTwiceCommand wsCmd) {
         // UsePushTwiceCommand takes no parameters - the game state tracks push details
-        return new mci.dibse.crazylabyrinth.gameserver.application.command.UsePushTwiceCommand();
+        return new UsePushTwiceCommand();
     }
 }
 

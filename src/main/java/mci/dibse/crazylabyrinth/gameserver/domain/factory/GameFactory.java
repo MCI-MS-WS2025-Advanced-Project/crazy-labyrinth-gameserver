@@ -51,9 +51,7 @@ public class GameFactory {
             Player p = new Player(
                     data.id(),
                     data.name(),
-                    data.isAdmin(),
                     data.color(),
-                    data.isReady(),
                     homePos,
                     playerHand
             );

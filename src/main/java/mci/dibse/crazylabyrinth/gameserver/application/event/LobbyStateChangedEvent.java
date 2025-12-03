@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
 
 import java.util.List;
 

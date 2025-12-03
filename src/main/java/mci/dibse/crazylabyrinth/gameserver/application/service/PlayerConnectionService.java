@@ -1,31 +1,27 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrategyChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.service.AiDecisionService;
-import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Application service responsible for handling player disconnections, timeouts, and AI control.
  * Coordinates with AI service and manages game state when players become unavailable.
  * <p>
- * Executes AI decisions by converting them to commands and using PlayerActionService.
- * Addresses Issue #21: AI Service Interface Violates Dependency Inversion
+ * Delegates AI turn execution to AIPlayerService following proper architectural layering.
  * </p>
  * <p>
  * Uses domain events for notifications following DDD principles - does not depend on NotificationService directly.
@@ -38,8 +34,8 @@ public class PlayerConnectionService {
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
     private final ConnectionServicePort connectionService;
-    private final AiDecisionService aiService;
-    private final PlayerActionService playerActionService;
+    private final AIPlayerService aiPlayerService;
+    private final GameSessionService gameSessionService;
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
 
@@ -50,15 +46,15 @@ public class PlayerConnectionService {
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             ConnectionServicePort connectionService,
-            AiDecisionService aiService,
-            PlayerActionService playerActionService,
+            AIPlayerService aiPlayerService,
+            GameSessionService gameSessionService,
             DomainEventPublisher domainEventPublisher,
             ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.connectionService = connectionService;
-        this.aiService = aiService;
-        this.playerActionService = playerActionService;
+        this.aiPlayerService = aiPlayerService;
+        this.gameSessionService = gameSessionService;
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
     }
@@ -70,15 +66,17 @@ public class PlayerConnectionService {
      */
     public void toggleAi(String playerId, boolean enabled) {
         Game game = gameRepository.getGame();
-        if (game == null) return;
+        if (game == null)
+            return;
 
-        game.toggleAiControl(playerId, enabled);
-        domainEventPublisher.publishEventsFrom(game);
-        gameRepository.save(game);
+        PlayerControlStrategy strategy = enabled
+                ?PlayerControlStrategy.AI
+                : PlayerControlStrategy.HUMAN;
 
-        if (game.getStatus() == GameStatus.IN_PROGRESS && enabled && game.isCurrentPlayer(playerId)) {
-            executeAiFullTurn(game, playerId);
-        }
+        gameSessionService.setControlStrategy(playerId, strategy);
+
+        applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy)
+        );
     }
 
     /**
@@ -94,21 +92,23 @@ public class PlayerConnectionService {
             return;
         }
 
-        Player player = game.getPlayer(playerId);
-
-        if (player.isAiControlled()) {
+        if (gameSessionService.isAiControlled(playerId)) {
             return;
         }
 
-        game.toggleAiControl(playerId, true);
+        gameSessionService.setControlStrategy(playerId, PlayerControlStrategy.AI);
 
-        domainEventPublisher.publishEventsFrom(game);
         applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
 
-        if (game.areAllPlayersAiControlled()) { //TODO is this domain logic?
-            game.cancel();
+        List<String> playerIds = game.getPlayers().stream()
+                .map(Player::getId)
+                .collect(Collectors.toList());
+
+        if (gameSessionService.areAllAiControlled(playerIds)) {
+            game.cancel("All players disconnected");
             timerService.stopTurnTimer();
             timerService.stopGameTimer();
+            gameSessionService.resetSession();
             domainEventPublisher.publishEventsFrom(game);
             gameRepository.save(game);
             return;
@@ -120,9 +120,9 @@ public class PlayerConnectionService {
             timerService.stopTurnTimer();
 
             if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-                executeAiFullTurn(game, playerId);
+                aiPlayerService.executeFullTurn(game, playerId);
             } else {
-                executeAiMove(game, playerId);
+                aiPlayerService.executeMove(game, playerId);
             }
         }
     }
@@ -147,60 +147,4 @@ public class PlayerConnectionService {
 
         connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
     }
-
-    /**
-     * Executes a full AI turn (push + move) by calculating decision and converting to commands.
-     * @param game the current game state
-     * @param playerId the AI player's ID
-     */
-    private void executeAiFullTurn(Game game, String playerId) {
-        AiDecision decision = aiService.calculateFullTurn(game);
-
-        if (decision.isFullTurn()) {
-            // Execute push
-            AiDecision.PushDecision pushDecision = decision.getPushDecision();
-            List<Direction> entrances = calculateTileEntrances(pushDecision.getRotations());
-            PushTileCommand pushCmd = new PushTileCommand(
-                    pushDecision.getPushIndex(),
-                    pushDecision.getPushDirection(),
-                    entrances
-            );
-            playerActionService.pushTile(playerId, pushCmd);
-
-            // Execute move
-            AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
-            MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
-            playerActionService.movePawn(playerId, moveCmd);
-        }
-    }
-
-    /**
-     * Executes an AI move (move only) by calculating decision and converting to command.
-     * @param game the current game state
-     * @param playerId the AI player's ID
-     */
-    private void executeAiMove(Game game, String playerId) {
-        AiDecision decision = aiService.calculateMove(game);
-
-        AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
-        MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
-        playerActionService.movePawn(playerId, moveCmd);
-    }
-
-    /**
-     * Calculates tile entrances based on number of rotations.
-     * This is a simplified version - in a real implementation, this would consider
-     * the actual spare tile's current entrances and rotate them.
-     * @param rotations number of 90-degree clockwise rotations
-     * @return list of directions representing entrances after rotation
-     */
-    private List<Direction> calculateTileEntrances(int rotations) {
-        // TODO: Get actual spare tile entrances and rotate them
-        // For now, return a default orientation
-        List<Direction> entrances = new ArrayList<>();
-        entrances.add(Direction.UP);
-        entrances.add(Direction.RIGHT);
-        return entrances;
-    }
 }
-

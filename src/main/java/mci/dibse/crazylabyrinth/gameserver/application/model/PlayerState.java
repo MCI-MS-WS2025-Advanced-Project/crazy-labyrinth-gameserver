@@ -1,10 +1,9 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.game;
+package mci.dibse.crazylabyrinth.gameserver.application.model;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 
