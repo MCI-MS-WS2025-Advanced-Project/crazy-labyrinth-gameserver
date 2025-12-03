@@ -4,7 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameCompletionCoordinator;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameFinalizationService;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.HandlePlayerTimeoutUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
@@ -23,19 +23,19 @@ public class ApplicationEventHandler {
 
     private final NotificationServicePort notificationService;
     private final ApplicationDTOMapper applicationDtoMapper;
-    private final GameCompletionCoordinator gameCompletionCoordinator;
+    private final GameFinalizationService gameFinalizationService;
     private final HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase;
     private final GameRepositoryPort gameRepository;
 
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
-            GameCompletionCoordinator gameCompletionCoordinator,
+            GameFinalizationService gameFinalizationService,
             HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase,
             GameRepositoryPort gameRepository) {
         this.notificationService = notificationService;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.gameCompletionCoordinator = gameCompletionCoordinator;
+        this.gameFinalizationService = gameFinalizationService;
         this.handlePlayerTimeoutUseCase = handlePlayerTimeoutUseCase;
         this.gameRepository = gameRepository;
     }
@@ -109,7 +109,7 @@ public class ApplicationEventHandler {
     @EventListener
     public void handleGameTimerExpired(GameTimerExpiredEvent event) {
         log.debug("Game timer expired");
-        gameCompletionCoordinator.onGameTimerExpired();
+        gameFinalizationService.onGameTimerExpired();
     }
 
     /**

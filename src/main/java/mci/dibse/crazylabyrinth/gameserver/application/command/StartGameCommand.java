@@ -1,32 +1,47 @@
 package mci.dibse.crazylabyrinth.gameserver.application.command;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.NotNull;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.BoardSize;
 
 /**
  * Command for starting a game with specified configuration.
- * Immutable record implementing Command interface with validation constraints.
+ * Matches API spec StartGameCommandPayload.
  * <p>
  * Addresses Issue #3.1: Missing Validation Layer
  * </p>
  */
 public record StartGameCommand(
+    @NotNull(message = "Board size is required")
+    @Valid
     BoardSize boardSize,
 
-    @Min(value = 1, message = "Must have at least 1 treasure card")
-    @Max(value = 50, message = "Cannot exceed 50 treasure cards")
+    @NotNull(message = "Treasure card count is required")
+    @Min(value = 2, message = "Must have at least 2 treasure cards")
+    @Max(value = 24, message = "Cannot exceed 24 treasure cards")
     Integer treasureCardCount,
 
     @Min(value = 0, message = "Bonus count cannot be negative")
-    @Max(value = 20, message = "Cannot exceed 20 bonuses")
     Integer totalBonusCount,
 
-    @Positive(message = "Game duration must be positive")
-    @Max(value = 7200, message = "Game duration cannot exceed 2 hours (7200 seconds)")
     Integer gameDurationInSeconds
 ) implements Command {
+
+    @JsonCreator
+    public StartGameCommand(
+            @JsonProperty("boardSize") BoardSize boardSize,
+            @JsonProperty(value = "treasureCardCount", defaultValue = "24") Integer treasureCardCount,
+            @JsonProperty(value = "totalBonusCount", defaultValue = "0") Integer totalBonusCount,
+            @JsonProperty("gameDurationInSeconds") Integer gameDurationInSeconds) {
+        this.boardSize = boardSize;
+        this.treasureCardCount = treasureCardCount != null ? treasureCardCount : 24;
+        this.totalBonusCount = totalBonusCount != null ? totalBonusCount : 0;
+        this.gameDurationInSeconds = gameDurationInSeconds;
+    }
 
     @Override
     public CommandType getType() {

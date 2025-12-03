@@ -6,7 +6,9 @@ import java.util.List;
  * Data Transfer Object representing the complete game state.
  * Used as a boundary between application and infrastructure layers.
  * <p>
- * This DTO prevents infrastructure layer from depending on domain models.
+ * Phase 5 Refactoring: Uses EnrichedPlayer to combine domain state with session state.
+ * Application layer enriches players before passing to infrastructure, maintaining
+ * proper dependency direction (infrastructure does not depend on application services).
  * </p>
  */
 public class GameState {
@@ -14,7 +16,7 @@ public class GameState {
     private String gameId;
     private String gameStatus;
     private GameBoard board;
-    private List<GamePlayer> players;
+    private List<PlayerWithSessionState> players;  // Enriched with session state
     private String currentPlayerId;
     private String currentTurnState;
 
@@ -22,7 +24,7 @@ public class GameState {
     }
 
     public GameState(String gameId, String gameStatus, GameBoard board,
-                     List<GamePlayer> players, String currentPlayerId,
+                     List<PlayerWithSessionState> players, String currentPlayerId,
                      String currentTurnState) {
         this.gameId = gameId;
         this.gameStatus = gameStatus;
@@ -56,11 +58,11 @@ public class GameState {
         this.board = board;
     }
 
-    public List<GamePlayer> getPlayers() {
+    public List<PlayerWithSessionState> getPlayers() {
         return players;
     }
 
-    public void setPlayers(List<GamePlayer> players) {
+    public void setPlayers(List<PlayerWithSessionState> players) {
         this.players = players;
     }
 

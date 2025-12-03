@@ -23,11 +23,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Implementation of NotificationService that sends game events to clients via WebSocket.
- * Uses WebSocketConnectionManager for session handling and ObjectMapper for JSON serialization.
- * Transforms application DTOs to presentation DTOs using PresentationDTOMapper.
+ * Pure infrastructure adapter - only depends on application ports and models.
+ * <p>
+ * Phase 5 Refactoring: Removed SessionStateManager dependency.
+ * Now receives EnrichedPlayer from application layer, maintaining proper
+ * hexagonal architecture (infrastructure does not depend on application services).
+ * </p>
  */
 @Component
 public class WebSocketNotificationServiceAdapter implements NotificationServicePort {
@@ -41,7 +46,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     /** Serializes objects to JSON for WebSocket transmission. */
     private final ObjectMapper objectMapper;
 
-    /** Mapper for transforming application DTOs to presentation DTOs. */
+    /** Mapper for transforming application models to presentation DTOs. */
     private final PresentationDTOMapper presentationMapper;
 
     /** The current version of the game server. */
@@ -79,40 +84,45 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
 
     /**
      * Broadcasts the current lobby state to all connected clients.
-     * @param players the list of player information
+     * Receives enriched players from application layer (already contains session state).
+     * @param players the list of enriched players
      */
     @Override
-    public void notifyLobbyState(List<LobbyPlayer> players) {
-        LobbyStateEvent payload = new LobbyStateEvent(
-            presentationMapper.toPresentation(players)
-        );
+    public void notifyLobbyState(List<PlayerWithSessionState> players) {
+        List<mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerInfoDTO> playerInfos = players.stream()
+                .map(presentationMapper::toPresentation)
+                .collect(Collectors.toList());
+
+        LobbyStateEvent payload = new LobbyStateEvent(playerInfos);
         broadcast(payload);
     }
 
     /**
      * Broadcasts the game start event to all clients, including initial board and player states.
+     * Receives enriched players from application layer (already contains session state).
      * @param gameState the initial game state DTO
      */
     @Override
     public void notifyGameStarted(GameState gameState) {
         GameStartedEvent payload = new GameStartedEvent(
-            presentationMapper.toPresentation(gameState.getBoard()),
-            presentationMapper.toPresentationPlayerStates(gameState.getPlayers())
+                presentationMapper.toPresentation(gameState.getBoard()),
+                presentationMapper.toPresentationPlayerStates(gameState.getPlayers())
         );
         broadcast(payload);
     }
 
     /**
      * Broadcasts the current game state update to all clients.
+     * Receives enriched players from application layer (already contains session state).
      * @param gameState the current game state DTO
      */
     @Override
     public void notifyGameStateUpdate(GameState gameState) {
         GameStateUpdateEvent payload = new GameStateUpdateEvent(
-            presentationMapper.toPresentation(gameState.getBoard()),
-            presentationMapper.toPresentationPlayerStates(gameState.getPlayers()),
-            gameState.getCurrentPlayerId(),
-            gameState.getCurrentTurnState()
+                presentationMapper.toPresentation(gameState.getBoard()),
+                presentationMapper.toPresentationPlayerStates(gameState.getPlayers()),
+                gameState.getCurrentPlayerId(),
+                gameState.getCurrentTurnState()
         );
         broadcast(payload);
     }

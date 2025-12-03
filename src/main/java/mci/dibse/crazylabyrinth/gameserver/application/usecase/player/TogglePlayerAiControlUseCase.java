@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrategyChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
-import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
@@ -17,15 +17,15 @@ import org.springframework.stereotype.Service;
 public class TogglePlayerAiControlUseCase {
 
     private final GameRepositoryPort gameRepository;
-    private final SessionStateManager sessionStateManager;
+    private final PlayerSessionService playerSessionService;
     private final ApplicationEventPublisher applicationEventPublisher;
 
     public TogglePlayerAiControlUseCase(
             GameRepositoryPort gameRepository,
-            SessionStateManager sessionStateManager,
+            PlayerSessionService playerSessionService,
             ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
-        this.sessionStateManager = sessionStateManager;
+        this.playerSessionService = playerSessionService;
         this.applicationEventPublisher = applicationEventPublisher;
     }
 
@@ -44,7 +44,7 @@ public class TogglePlayerAiControlUseCase {
                 ? PlayerControlStrategy.AI
                 : PlayerControlStrategy.HUMAN;
 
-        sessionStateManager.setControlStrategy(playerId, strategy);
+        playerSessionService.setControlStrategy(playerId, strategy);
 
         applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy));
     }

@@ -3,7 +3,6 @@ package mci.dibse.crazylabyrinth.gameserver.application.service;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameOverNotificationEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -26,23 +25,23 @@ import java.util.List;
  * </p>
  */
 @Service
-public class GameCompletionCoordinator {
+public class GameFinalizationService {
 
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
-    private final TurnCoordinator turnCoordinator;
+    private final TurnOrchestrationService turnOrchestrationService;
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
 
-    public GameCompletionCoordinator(
+    public GameFinalizationService(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
-            TurnCoordinator turnCoordinator,
+            TurnOrchestrationService turnOrchestrationService,
             DomainEventPublisher domainEventPublisher,
             ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.turnCoordinator = turnCoordinator;
+        this.turnOrchestrationService = turnOrchestrationService;
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
     }
@@ -79,7 +78,7 @@ public class GameCompletionCoordinator {
 
     private void stopAllTimers() {
         timerService.stopGameTimer();
-        turnCoordinator.stopTurnTimer();
+        turnOrchestrationService.stopTurnTimer();
     }
 
     private void notifyGameOver(Game game) {

@@ -5,11 +5,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.command.*;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ActionErrorEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCode;
-import mci.dibse.crazylabyrinth.gameserver.presentation.mapper.CommandMapper;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandType;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.facade.GameApplicationFacade;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -53,8 +51,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final GameApplicationFacade applicationFacade;
     /** ObjectMapper for JSON serialization/deserialization. */
     private final ObjectMapper objectMapper;
-    /** Command mapper for transforming presentation DTOs to application commands. */
-    private final CommandMapper commandMapper;
     /** Jakarta Validator for validating command DTOs. */
     private final Validator validator;
 
@@ -63,18 +59,15 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @param connectionManager manages WebSocket connections and player associations
      * @param applicationFacade application facade for executing commands
      * @param objectMapper for JSON serialization/deserialization
-     * @param commandMapper maps presentation DTOs to application commands
      * @param validator Jakarta validator for DTO validation
      */
     public GameWebSocketHandler(WebSocketConnectionManager connectionManager,
                                 GameApplicationFacade applicationFacade,
                                 ObjectMapper objectMapper,
-                                CommandMapper commandMapper,
                                 Validator validator) {
         this.connectionManager = connectionManager;
         this.applicationFacade = applicationFacade;
         this.objectMapper = objectMapper;
-        this.commandMapper = commandMapper;
         this.validator = validator;
     }
 
@@ -122,9 +115,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 throw new IllegalArgumentException("Missing 'type' field");
             }
 
-            CommandType type = CommandType.valueOf(rootNode.get("type").asText());
+            // Use application layer CommandType
+            mci.dibse.crazylabyrinth.gameserver.application.command.CommandType type =
+                mci.dibse.crazylabyrinth.gameserver.application.command.CommandType.valueOf(
+                    rootNode.get("type").asText()
+                );
 
-            if (type == CommandType.CONNECT) {
+            if (type == mci.dibse.crazylabyrinth.gameserver.application.command.CommandType.CONNECT) {
                 handleConnect(session, rootNode);
             } else {
                 handleCommand(session, rootNode);
@@ -153,10 +150,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         boolean sessionRegistered = false;
 
         try {
-            ConnectCommand wsCmd = objectMapper.treeToValue(node, ConnectCommand.class);
-            validateCommand(wsCmd);
+            // Deserialize directly to application command
+            ConnectCommand cmd = objectMapper.treeToValue(node, ConnectCommand.class);
+            validateCommand(cmd);
 
-            String playerIdForCommand = wsCmd.playerId();
+            String playerIdForCommand = cmd.playerId();
             if (playerIdForCommand == null || playerIdForCommand.isBlank()) {
                 playerIdForCommand = java.util.UUID.randomUUID().toString();
             }
@@ -166,10 +164,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             assignedPlayerId = playerIdForCommand;
             log.debug("Pre-registered session {} with player ID {}", session.getId(), assignedPlayerId);
 
-            var appCmd = new mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand(
-                wsCmd.username(),
-                playerIdForCommand
-            );
+            // Create command with confirmed player ID
+            var appCmd = new ConnectCommand(cmd.username(), playerIdForCommand);
 
             String confirmedPlayerId = applicationFacade.connectPlayer(appCmd);
 
@@ -238,58 +234,62 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
     /**
      * Deserializes and routes a command to the appropriate application facade method.
+     * Deserializes directly to application commands - no intermediate DTOs needed.
      * @param playerId the player ID
      * @param node the JSON node representing the command
      * @throws JsonProcessingException if deserialization fails
      */
     private void routeCommand(String playerId, JsonNode node) throws JsonProcessingException {
-        CommandType type = CommandType.valueOf(node.get("type").asText());
+        mci.dibse.crazylabyrinth.gameserver.application.command.CommandType type =
+            mci.dibse.crazylabyrinth.gameserver.application.command.CommandType.valueOf(
+                node.get("type").asText()
+            );
 
         switch (type) {
             case DISCONNECT -> {
-                var wsCmd = objectMapper.treeToValue(node, DisconnectCommand.class);
-                validateCommand(wsCmd);
+                var cmd = objectMapper.treeToValue(node, DisconnectCommand.class);
+                validateCommand(cmd);
                 applicationFacade.disconnectPlayer(playerId);
             }
             case START_GAME -> {
-                var wsCmd = objectMapper.treeToValue(node, StartGameCommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.startGame(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, StartGameCommand.class);
+                validateCommand(cmd);
+                applicationFacade.startGame(playerId, cmd);
             }
             case TOGGLE_AI -> {
-                var wsCmd = objectMapper.treeToValue(node, ToggleAICommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.toggleAiControl(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, ToggleAICommand.class);
+                validateCommand(cmd);
+                applicationFacade.toggleAiControl(playerId, cmd);
             }
             case PUSH_TILE -> {
-                var wsCmd = objectMapper.treeToValue(node, PushTileCommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.pushTile(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, PushTileCommand.class);
+                validateCommand(cmd);
+                applicationFacade.pushTile(playerId, cmd);
             }
             case MOVE_PAWN -> {
-                var wsCmd = objectMapper.treeToValue(node, MovePawnCommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.movePawn(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, MovePawnCommand.class);
+                validateCommand(cmd);
+                applicationFacade.movePawn(playerId, cmd);
             }
             case USE_BEAM -> {
-                var wsCmd = objectMapper.treeToValue(node, UseBeamCommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.useBeamBonus(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, UseBeamCommand.class);
+                validateCommand(cmd);
+                applicationFacade.useBeamBonus(playerId, cmd);
             }
             case USE_SWAP -> {
-                var wsCmd = objectMapper.treeToValue(node, UseSwapCommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.useSwapBonus(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, UseSwapCommand.class);
+                validateCommand(cmd);
+                applicationFacade.useSwapBonus(playerId, cmd);
             }
             case USE_PUSH_FIXED -> {
-                var wsCmd = objectMapper.treeToValue(node, UsePushFixedCommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.usePushFixedBonus(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, UsePushFixedCommand.class);
+                validateCommand(cmd);
+                applicationFacade.usePushFixedBonus(playerId, cmd);
             }
             case USE_PUSH_TWICE -> {
-                var wsCmd = objectMapper.treeToValue(node, UsePushTwiceCommand.class);
-                validateCommand(wsCmd);
-                applicationFacade.usePushTwiceBonus(playerId, commandMapper.toApplication(wsCmd));
+                var cmd = objectMapper.treeToValue(node, UsePushTwiceCommand.class);
+                validateCommand(cmd);
+                applicationFacade.usePushTwiceBonus(playerId, cmd);
             }
             default -> throw new IllegalArgumentException("Unknown command type: " + type);
         }

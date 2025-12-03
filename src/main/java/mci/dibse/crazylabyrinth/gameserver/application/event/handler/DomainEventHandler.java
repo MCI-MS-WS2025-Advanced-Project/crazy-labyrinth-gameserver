@@ -2,8 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameCompletionCoordinator;
-import mci.dibse.crazylabyrinth.gameserver.application.service.TurnCoordinator;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameFinalizationService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.TurnOrchestrationService;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -24,20 +24,20 @@ public class DomainEventHandler {
     private final NotificationServicePort notificationService;
     private final GameRepositoryPort gameRepository;
     private final ApplicationDTOMapper applicationDtoMapper;
-    private final TurnCoordinator turnCoordinator;
-    private final GameCompletionCoordinator gameCompletionCoordinator;
+    private final TurnOrchestrationService turnOrchestrationService;
+    private final GameFinalizationService gameFinalizationService;
 
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
-            TurnCoordinator turnCoordinator,
-            GameCompletionCoordinator gameCompletionCoordinator) {
+            TurnOrchestrationService turnOrchestrationService,
+            GameFinalizationService gameFinalizationService) {
         this.notificationService = notificationService;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.turnCoordinator = turnCoordinator;
-        this.gameCompletionCoordinator = gameCompletionCoordinator;
+        this.turnOrchestrationService = turnOrchestrationService;
+        this.gameFinalizationService = gameFinalizationService;
     }
 
     /**
@@ -49,7 +49,7 @@ public class DomainEventHandler {
         Game game = gameRepository.getGame();
         if (game != null && game.getId().equals(event.getGameId())) {
             notificationService.notifyGameStarted(applicationDtoMapper.mapToGameStateDTO(game));
-            turnCoordinator.onTurnStarted(game.getCurrentPlayer().getId());
+            turnOrchestrationService.onTurnStarted(game.getCurrentPlayer().getId());
         }
     }
 
@@ -75,7 +75,7 @@ public class DomainEventHandler {
     @EventListener
     public void handleTurnAdvanced(TurnAdvancedEvent event) {
         log.debug("Turn advanced from {} to {}", event.getPreviousPlayerId(), event.getCurrentPlayerId());
-        turnCoordinator.onTurnStarted(event.getCurrentPlayerId());
+        turnOrchestrationService.onTurnStarted(event.getCurrentPlayerId());
     }
 
     /**
@@ -88,7 +88,7 @@ public class DomainEventHandler {
         Game game = gameRepository.getGame();
         if (game != null && game.getId().equals(event.getGameId())) {
             log.debug("Game finished, winner: {}", event.getWinnerId());
-            gameCompletionCoordinator.onGameFinished(game);
+            gameFinalizationService.onGameFinished(game);
         }
     }
 }
