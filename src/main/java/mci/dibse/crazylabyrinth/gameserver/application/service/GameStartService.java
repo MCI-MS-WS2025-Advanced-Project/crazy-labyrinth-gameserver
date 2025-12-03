@@ -31,10 +31,8 @@ public class GameStartService {
     private final GameFactory gameFactory;
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
-    private final GameSessionService gameSessionService;
+    private final PlayerSessionService playerSessionService;
     private final DomainEventPublisher eventPublisher;
-    private final ApplicationEventPublisher applicationEventPublisher;
-    private final ApplicationDTOMapper applicationDtoMapper;
 
     // Default configuration values injected from properties
     private final int defaultBoardSizeRows;
@@ -51,10 +49,8 @@ public class GameStartService {
             GameFactory gameFactory,
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
-            GameSessionService gameSessionService,
+            PlayerSessionService playerSessionService,
             DomainEventPublisher eventPublisher,
-            ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper,
             @Value("${game.default.board-size.rows}") int defaultBoardSizeRows,
             @Value("${game.default.board-size.cols}") int defaultBoardSizeCols,
             @Value("${game.default.treasure-count}") int defaultTreasureCount,
@@ -63,10 +59,8 @@ public class GameStartService {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.gameSessionService = gameSessionService;
+        this.playerSessionService = playerSessionService;
         this.eventPublisher = eventPublisher;
-        this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
         this.defaultBoardSizeRows = defaultBoardSizeRows;
         this.defaultBoardSizeCols = defaultBoardSizeCols;
         this.defaultTreasureCount = defaultTreasureCount;
@@ -92,11 +86,11 @@ public class GameStartService {
 
         lobbyGame.ensureInLobby();
 
-        if (!gameSessionService.isAdmin(adminId)) {
+        if (!playerSessionService.isAdmin(adminId)) {
             throw new GameException.GeneralGameException("Only the admin can start the game.");
         }
 
-        if (!gameSessionService.areAllPlayersReady(
+        if (!playerSessionService.areAllPlayersReady(
                 lobbyGame.getPlayers().stream()
                         .map(Player::getId)
                         .toList()
@@ -133,21 +127,6 @@ public class GameStartService {
         eventPublisher.publishEventsFrom(initializedGame);
 
         timerService.startGameTimer(finalGameDurationInSeconds);
-        timerService.startTurnTimer(initializedGame.getCurrentPlayer().getId());
-
-        var currentPlayer = initializedGame.getCurrentPlayer();
-        var spareTileDTO = applicationDtoMapper.mapToTileDTO(initializedGame.getBoard().getSpareTile());
-
-        applicationEventPublisher.publish(
-                new PlayerTurnStartedEvent(
-                        currentPlayer.getId(),
-                        currentPlayer.getName(),
-                        spareTileDTO,
-                        timerService.getTotalTurnTimeSeconds()
-                )
-        );
-
-        //TODO handle AI Turn for first player?
+        //TODO this should probably happen in the GameLifecycleService but the gameDuration in config is missing there
     }
 }
-

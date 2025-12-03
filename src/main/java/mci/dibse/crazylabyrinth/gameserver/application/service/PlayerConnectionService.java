@@ -35,7 +35,7 @@ public class PlayerConnectionService {
     private final TimerServicePort timerService;
     private final ConnectionServicePort connectionService;
     private final AIPlayerService aiPlayerService;
-    private final GameSessionService gameSessionService;
+    private final PlayerSessionService playerSessionService;
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
 
@@ -47,14 +47,14 @@ public class PlayerConnectionService {
             TimerServicePort timerService,
             ConnectionServicePort connectionService,
             AIPlayerService aiPlayerService,
-            GameSessionService gameSessionService,
+            PlayerSessionService playerSessionService,
             DomainEventPublisher domainEventPublisher,
             ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.connectionService = connectionService;
         this.aiPlayerService = aiPlayerService;
-        this.gameSessionService = gameSessionService;
+        this.playerSessionService = playerSessionService;
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
     }
@@ -73,7 +73,7 @@ public class PlayerConnectionService {
                 ?PlayerControlStrategy.AI
                 : PlayerControlStrategy.HUMAN;
 
-        gameSessionService.setControlStrategy(playerId, strategy);
+        playerSessionService.setControlStrategy(playerId, strategy);
 
         applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy)
         );
@@ -92,11 +92,11 @@ public class PlayerConnectionService {
             return;
         }
 
-        if (gameSessionService.isAiControlled(playerId)) {
+        if (playerSessionService.isAiControlled(playerId)) {
             return;
         }
 
-        gameSessionService.setControlStrategy(playerId, PlayerControlStrategy.AI);
+        playerSessionService.setControlStrategy(playerId, PlayerControlStrategy.AI);
 
         applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
 
@@ -104,11 +104,11 @@ public class PlayerConnectionService {
                 .map(Player::getId)
                 .collect(Collectors.toList());
 
-        if (gameSessionService.areAllAiControlled(playerIds)) {
+        if (playerSessionService.areAllAiControlled(playerIds)) {
             game.cancel("All players disconnected");
             timerService.stopTurnTimer();
             timerService.stopGameTimer();
-            gameSessionService.resetSession();
+            playerSessionService.resetSession();
             domainEventPublisher.publishEventsFrom(game);
             gameRepository.save(game);
             return;

@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * </p>
  */
 @Service
-public class GameSessionService {
+public class PlayerSessionService {
 
     /**
      * Maps playerId -> session state.

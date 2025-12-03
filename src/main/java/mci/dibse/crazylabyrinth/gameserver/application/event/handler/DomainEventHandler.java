@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -22,13 +23,13 @@ public class DomainEventHandler {
     private final NotificationServicePort notificationService;
     private final GameRepositoryPort gameRepository;
     private final ApplicationDTOMapper applicationDtoMapper;
-    private final mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService gameLifecycleService;
+    private final GameLifecycleService gameLifecycleService;
 
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
-            mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService gameLifecycleService) {
+            GameLifecycleService gameLifecycleService) {
         this.notificationService = notificationService;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
@@ -40,10 +41,11 @@ public class DomainEventHandler {
      * @param event the game started event
      */
     @EventListener
-    public void handleGameStarted(mci.dibse.crazylabyrinth.gameserver.domain.event.GameStartedEvent event) {
+    public void handleGameStarted(GameStartedEvent event) {
         Game game = gameRepository.getGame();
         if (game != null && game.getId().equals(event.getGameId())) {
             notificationService.notifyGameStarted(applicationDtoMapper.mapToGameStateDTO(game));
+            gameLifecycleService.onGameStarted(game.getCurrentPlayer().getId());
         }
     }
 
