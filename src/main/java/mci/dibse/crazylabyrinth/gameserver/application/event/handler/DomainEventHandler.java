@@ -2,7 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameCompletionCoordinator;
+import mci.dibse.crazylabyrinth.gameserver.application.service.TurnCoordinator;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -12,8 +13,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Handles domain events and triggers appropriate notifications.
- * Provides event-driven communication for domain state changes.
+ * Handles domain events and coordinates appropriate infrastructure responses.
+ * Delegates to specialized coordinators for turn and game completion concerns.
  */
 @Component
 public class DomainEventHandler {
@@ -23,21 +24,24 @@ public class DomainEventHandler {
     private final NotificationServicePort notificationService;
     private final GameRepositoryPort gameRepository;
     private final ApplicationDTOMapper applicationDtoMapper;
-    private final GameLifecycleService gameLifecycleService;
+    private final TurnCoordinator turnCoordinator;
+    private final GameCompletionCoordinator gameCompletionCoordinator;
 
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
-            GameLifecycleService gameLifecycleService) {
+            TurnCoordinator turnCoordinator,
+            GameCompletionCoordinator gameCompletionCoordinator) {
         this.notificationService = notificationService;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.gameLifecycleService = gameLifecycleService;
+        this.turnCoordinator = turnCoordinator;
+        this.gameCompletionCoordinator = gameCompletionCoordinator;
     }
 
     /**
-     * Handles GameStartedEvent by notifying clients that the game has started.
+     * Handles GameStartedEvent by notifying clients and coordinating turn infrastructure.
      * @param event the game started event
      */
     @EventListener
@@ -45,10 +49,9 @@ public class DomainEventHandler {
         Game game = gameRepository.getGame();
         if (game != null && game.getId().equals(event.getGameId())) {
             notificationService.notifyGameStarted(applicationDtoMapper.mapToGameStateDTO(game));
-            gameLifecycleService.onGameStarted(game.getCurrentPlayer().getId());
+            turnCoordinator.onTurnStarted(game.getCurrentPlayer().getId());
         }
     }
-
 
     /**
      * Handles NextTreasureAssignedEvent by notifying the specific player.
@@ -65,24 +68,19 @@ public class DomainEventHandler {
     }
 
     /**
-     * Handles TurnAdvancedEvent by coordinating infrastructure concerns.
-     * This is where domain event triggers application-layer orchestration:
-     * - Starts turn timer (infrastructure)
-     * - Publishes enriched application event with timer info
-     * - Triggers AI if needed (infrastructure)
-     * Domain decided turn should advance; application layer handles the "how".
+     * Handles TurnAdvancedEvent by coordinating turn infrastructure.
+     * Domain decided turn should advance; TurnCoordinator handles timers, notifications, and AI.
      * @param event the turn advanced event
      */
     @EventListener
     public void handleTurnAdvanced(TurnAdvancedEvent event) {
         log.debug("Turn advanced from {} to {}", event.getPreviousPlayerId(), event.getCurrentPlayerId());
-        gameLifecycleService.onTurnAdvanced(event.getCurrentPlayerId());
+        turnCoordinator.onTurnStarted(event.getCurrentPlayerId());
     }
 
     /**
-     * Handles GameFinishedEvent by coordinating infrastructure cleanup and notifications.
-     * Stops timers and publishes game over notification.
-     * Domain decided game is finished; application layer handles cleanup.
+     * Handles GameFinishedEvent by coordinating game completion infrastructure.
+     * Domain decided game is finished; GameCompletionCoordinator handles cleanup and notifications.
      * @param event the game finished event
      */
     @EventListener
@@ -90,7 +88,7 @@ public class DomainEventHandler {
         Game game = gameRepository.getGame();
         if (game != null && game.getId().equals(event.getGameId())) {
             log.debug("Game finished, winner: {}", event.getWinnerId());
-            gameLifecycleService.onGameFinished(game);
+            gameCompletionCoordinator.onGameFinished(game);
         }
     }
 }

@@ -4,8 +4,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerConnectionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameCompletionCoordinator;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.HandlePlayerTimeoutUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +13,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Handles application events and triggers appropriate notifications.
+ * Handles application events and triggers appropriate notifications and use cases.
+ * Coordinates infrastructure concerns in response to application-level events.
  */
 @Component
 public class ApplicationEventHandler {
@@ -22,20 +23,20 @@ public class ApplicationEventHandler {
 
     private final NotificationServicePort notificationService;
     private final ApplicationDTOMapper applicationDtoMapper;
-    private final GameLifecycleService gameLifecycleService;
-    private final PlayerConnectionService playerConnectionService;
+    private final GameCompletionCoordinator gameCompletionCoordinator;
+    private final HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase;
     private final GameRepositoryPort gameRepository;
 
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
-            GameLifecycleService gameLifecycleService,
-            PlayerConnectionService playerConnectionService,
+            GameCompletionCoordinator gameCompletionCoordinator,
+            HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase,
             GameRepositoryPort gameRepository) {
         this.notificationService = notificationService;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.gameLifecycleService = gameLifecycleService;
-        this.playerConnectionService = playerConnectionService;
+        this.gameCompletionCoordinator = gameCompletionCoordinator;
+        this.handlePlayerTimeoutUseCase = handlePlayerTimeoutUseCase;
         this.gameRepository = gameRepository;
     }
 
@@ -102,25 +103,25 @@ public class ApplicationEventHandler {
     /**
      * Handles GameTimerExpiredEvent by coordinating game completion.
      * This is an application-level infrastructure concern (timers).
-     * Delegates to GameLifecycleService for orchestration.
+     * Delegates to GameCompletionCoordinator for orchestration.
      * @param event the game timer expired event
      */
     @EventListener
     public void handleGameTimerExpired(GameTimerExpiredEvent event) {
         log.debug("Game timer expired");
-        gameLifecycleService.onGameTimerExpired();
+        gameCompletionCoordinator.onGameTimerExpired();
     }
 
     /**
-     * Handles TurnTimerExpiredEvent by treating it as a player timeout.
      * Handles TurnTimerExpiredEvent by triggering turn timeout logic.
      * This is an application-level concern related to timer expiration.
+     * Delegates to HandlePlayerTimeoutUseCase for orchestration.
      * @param event the turn timer expired event
      */
     @EventListener
     public void handleTurnTimerExpired(TurnTimerExpiredEvent event) {
         log.debug("Turn timer expired for player: {}", event.getPlayerId());
-        playerConnectionService.handleTurnTimeout(event.getPlayerId());
+        handlePlayerTimeoutUseCase.execute(event.getPlayerId());
     }
 
     /**
