@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.adapter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper.PresentationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStartedEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStateUpdateEvent;
@@ -18,27 +19,27 @@ import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServiceP
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 /**
  * Implementation of NotificationService that sends game events to clients via WebSocket.
- * Uses SessionManager for session handling and ObjectMapper for JSON serialization.
+ * Uses WebSocketConnectionManager for session handling and ObjectMapper for JSON serialization.
  * Transforms application DTOs to presentation DTOs using PresentationDTOMapper.
  */
-@Service
+@Component
 public class WebSocketNotificationServiceAdapter implements NotificationServicePort {
 
     /** Logger for logging error and debug messages. */
     private static final Logger log = LoggerFactory.getLogger(WebSocketNotificationServiceAdapter.class);
 
-    /** Manages WebSocket sessions and message delivery to clients. */
-    private final SessionManager sessionManager;
+    /** Manages WebSocket connections and message delivery to clients. */
+    private final WebSocketConnectionManager connectionManager;
 
     /** Serializes objects to JSON for WebSocket transmission. */
     private final ObjectMapper objectMapper;
@@ -57,7 +58,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
 
     /**
      * Constructs a WebSocketNotificationService with required dependencies.
-     * @param sessionManager the session manager for WebSocket connections
+     * @param connectionManager the connection manager for WebSocket connections
      * @param objectMapper the object mapper for JSON serialization
      * @param presentationMapper mapper for application to presentation DTOs
      * @param serverVersion the server version
@@ -65,13 +66,13 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      * @param motd the message of the day
      */
     public WebSocketNotificationServiceAdapter(
-            SessionManager sessionManager,
+            WebSocketConnectionManager connectionManager,
             ObjectMapper objectMapper,
             PresentationDTOMapper presentationMapper,
             @Value("${game.server.version}") String serverVersion,
             @Value("${game.server.protocol-version}") String protocolVersion,
             @Value("${game.server.motd}") String motd) {
-        this.sessionManager = sessionManager;
+        this.connectionManager = connectionManager;
         this.objectMapper = objectMapper;
         this.presentationMapper = presentationMapper;
         this.serverVersion = serverVersion;
@@ -215,7 +216,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     private void broadcast(Object payload) {
         try {
             String json = objectMapper.writeValueAsString(payload);
-            sessionManager.broadcast(json);
+            connectionManager.broadcast(json);
         } catch (Exception e) {
             log.error("Failed to broadcast message", e);
         }
@@ -229,7 +230,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     private void sendToUser(String playerId, Object payload) {
         try {
             String json = objectMapper.writeValueAsString(payload);
-            sessionManager.sendToPlayer(playerId, json);
+            connectionManager.sendToPlayer(playerId, json);
         } catch (Exception e) {
             log.error("Failed to send private message", e);
         }

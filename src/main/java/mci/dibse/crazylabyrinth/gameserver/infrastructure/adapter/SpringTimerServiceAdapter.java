@@ -6,7 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.TurnTimerExpiredEve
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import java.util.concurrent.ScheduledFuture;
 import java.time.Instant;
 
@@ -17,7 +17,7 @@ import java.time.Instant;
  * Schedules tasks for turn timeouts and game duration using scheduled futures.
  * </p>
  */
-@Service
+@Component
 public class SpringTimerServiceAdapter implements TimerServicePort {
 
     /** TaskScheduler for scheduling timer tasks. */
