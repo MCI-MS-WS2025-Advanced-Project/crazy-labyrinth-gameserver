@@ -3,6 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.service;
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.model.AiDecision;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
@@ -15,34 +17,36 @@ import java.util.List;
 /**
  * Application service responsible for AI player automation.
  * <p>
- * Orchestrates AI decision-making and action execution as a use case.
+ * Orchestrates AI decision-making and action execution.
  * This is an application-level concern - the AI is a player of the game,
  * not part of the core game rules. It uses domain services and models
- * to calculate optimal moves and then executes them via commands.
+ * to calculate optimal moves and then executes them via use cases.
  * </p>
  * <p>
- * Moved from domain layer (AiDecisionService) to application layer to correctly
- * reflect that AI automation is orchestration logic, not core domain logic.
- * The game rules don't care whether a player is human or AI - that's an
- * application-level strategy for automated gameplay.
+ * Should only be invoked by GameLifecycleService in response to events,
+ * never directly from action handlers.
  * </p>
  */
 @Service
 public class AIPlayerService {
 
     private final PathFindingService pathFindingService;
-    private final PlayerActionService playerActionService;
+    private final ExecutePushTileUseCase executePushTileUseCase;
+    private final ExecuteMovePawnUseCase executeMovePawnUseCase;
 
     /**
      * Constructs an AIPlayerService with required dependencies.
      * @param pathFindingService domain service for pathfinding
-     * @param playerActionService application service for executing actions
+     * @param executePushTileUseCase use case for executing push tile actions
+     * @param executeMovePawnUseCase use case for executing move pawn actions
      */
     public AIPlayerService(
             PathFindingService pathFindingService,
-            PlayerActionService playerActionService) {
+            ExecutePushTileUseCase executePushTileUseCase,
+            ExecuteMovePawnUseCase executeMovePawnUseCase) {
         this.pathFindingService = pathFindingService;
-        this.playerActionService = playerActionService;
+        this.executePushTileUseCase = executePushTileUseCase;
+        this.executeMovePawnUseCase = executeMovePawnUseCase;
     }
 
     /**
@@ -63,12 +67,12 @@ public class AIPlayerService {
                     pushDecision.getPushDirection(),
                     entrances
             );
-            playerActionService.pushTile(playerId, pushCmd);
+            executePushTileUseCase.execute(playerId, pushCmd);
 
             // Execute move
             AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
             MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
-            playerActionService.movePawn(playerId, moveCmd);
+            executeMovePawnUseCase.execute(playerId, moveCmd);
         }
     }
 
@@ -83,7 +87,7 @@ public class AIPlayerService {
 
         AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
         MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
-        playerActionService.movePawn(playerId, moveCmd);
+        executeMovePawnUseCase.execute(playerId, moveCmd);
     }
 
     /**

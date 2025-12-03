@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.mapper;
 
 import mci.dibse.crazylabyrinth.gameserver.application.model.*;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
@@ -26,11 +26,11 @@ import java.util.stream.Collectors;
 @Component
 public class ApplicationDTOMapper {
 
-    private final PlayerSessionService playerSessionService;
+    private final SessionStateManager sessionStateManager;
 
     public ApplicationDTOMapper(
-            PlayerSessionService playerSessionService) {
-        this.playerSessionService = playerSessionService;
+            SessionStateManager sessionStateManager) {
+        this.sessionStateManager = sessionStateManager;
     }
 
     /**
@@ -60,9 +60,9 @@ public class ApplicationDTOMapper {
                 player.getId(),
                 player.getName(),
                 player.getColor(),
-                playerSessionService.isAdmin(player.getId()),
-                playerSessionService.isReady(player.getId()),
-                playerSessionService.isAiControlled(player.getId())
+                sessionStateManager.isAdmin(player.getId()),
+                sessionStateManager.isReady(player.getId()),
+                sessionStateManager.isAiControlled(player.getId())
             ))
             .collect(Collectors.toList());
     }
@@ -149,9 +149,9 @@ public class ApplicationDTOMapper {
         dto.setId(player.getId());
         dto.setName(player.getName());
         dto.setColor(player.getColor());
-        dto.setAdmin(playerSessionService.isAdmin(player.getId()));
-        dto.setReady(playerSessionService.isReady(player.getId()));
-        dto.setAiControlled(playerSessionService.isAiControlled(player.getId()));
+        dto.setAdmin(sessionStateManager.isAdmin(player.getId()));
+        dto.setReady(sessionStateManager.isReady(player.getId()));
+        dto.setAiControlled(sessionStateManager.isAiControlled(player.getId()));
         // Set PlayerStateDTO specific fields
         dto.setCurrentPosition(player.getCurrentPosition());
         dto.setHomePosition(player.getHomePosition());
