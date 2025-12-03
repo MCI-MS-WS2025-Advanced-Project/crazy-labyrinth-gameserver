@@ -1,11 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.application.port;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameOverDTO;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameStateDTO;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.PlayerTurnDTO;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.GameOver;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.GameState;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 
 import java.util.List;
 
@@ -32,20 +32,20 @@ public interface NotificationServicePort {
      * Broadcasts that the game has officially started, including the initial board state.
      * @param gameState the initial game state
      */
-    void notifyGameStarted(GameStateDTO gameState);
+    void notifyGameStarted(GameState gameState);
 
     /**
      * Broadcasts the full current state of the game (board and players) to all clients.
      * Should be called after every move or push.
      * @param gameState the current game state as DTO
      */
-    void notifyGameStateUpdate(GameStateDTO gameState);
+    void notifyGameStateUpdate(GameState gameState);
 
     /**
      * Broadcasts whose turn it is and the current spare tile to all clients.
      * @param playerTurn the player turn information as DTO
      */
-    void notifyPlayerTurn(PlayerTurnDTO playerTurn);
+    void notifyPlayerTurn(PlayerTurn playerTurn);
 
     /**
      * Broadcasts that a player has unlocked an achievement to all clients.
@@ -58,7 +58,7 @@ public interface NotificationServicePort {
      * Broadcasts the final results of the game, including the winner and ranking.
      * @param gameOver the game over information as DTO
      */
-    void notifyGameOver(GameOverDTO gameOver);
+    void notifyGameOver(GameOver gameOver);
 
     /**
      * Broadcasts that a player has disconnected from the game to all clients.
@@ -69,7 +69,7 @@ public interface NotificationServicePort {
     /**
      * Sends a unicast notification to a specific player about their next target treasure card.
      * @param playerId the ID of the player to notify
-     * @param treasure the next treasure card for the player
+     * @param treasure the next treasure card for the player as DTO
      */
     void sendNextTreasure(String playerId, Treasure treasure);
 

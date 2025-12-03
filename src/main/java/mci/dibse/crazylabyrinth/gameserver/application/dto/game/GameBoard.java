@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
+package mci.dibse.crazylabyrinth.gameserver.application.dto.game;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -8,10 +8,10 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.PushActionInfo;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class GameBoardDTO {
+public class GameBoard {
     private int rows;
     private int cols;
-    private TileDTO[][] tiles;
-    private TileDTO spareTile;
+    private Tile[][] tiles;
+    private Tile spareTile;
     private PushActionInfo lastPush;
 }

@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
+package mci.dibse.crazylabyrinth.gameserver.application.dto.game;
 
 import lombok.Data;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Bonus;
@@ -12,7 +12,7 @@ import lombok.AllArgsConstructor;
 
 @Data
 @AllArgsConstructor
-public class TileDTO {
+public class Tile {
     private final TileShape shape;
     private final boolean isFixed;
     private final Treasure treasure;

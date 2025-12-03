@@ -1,8 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
 import mci.dibse.crazylabyrinth.gameserver.application.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -32,6 +34,7 @@ public class GameLifecycleService {
     private final AiDecisionService aiService;
     private final DomainEventPublisher eventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
      * Constructs a GameLifecycleService with required dependencies.
@@ -41,18 +44,21 @@ public class GameLifecycleService {
             TimerServicePort timerService,
             AiDecisionService aiService,
             DomainEventPublisher eventPublisher,
-            ApplicationEventPublisher applicationEventPublisher) {
+            ApplicationEventPublisher applicationEventPublisher,
+            ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.aiService = aiService;
         this.eventPublisher = eventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.applicationDtoMapper = applicationDtoMapper;
     }
 
     /**
      * Handles infrastructure concerns after turn advancement.
      * Called by event handler in response to TurnAdvancedEvent from domain.
      * Coordinates timer, notifications, and AI triggering.
+     * Maps domain models to DTOs before emitting application event.
      * @param currentPlayerId the ID of the new current player
      */
     public void onTurnAdvanced(String currentPlayerId) {
@@ -63,10 +69,16 @@ public class GameLifecycleService {
 
         timerService.startTurnTimer(currentPlayerId);
 
+        // Map domain models to DTOs before emitting application event
+        var currentPlayer = game.getCurrentPlayer();
+        Tile spareTile =
+            applicationDtoMapper.mapToTileDTO(game.getBoard().getSpareTile());
+
         applicationEventPublisher.publish(
                 new PlayerTurnStartedEvent(
-                        game.getCurrentPlayer(),
-                        game.getBoard().getSpareTile(),
+                        currentPlayer.getId(),
+                        currentPlayer.getName(),
+                        spareTile,
                         timerService.getTotalTurnTimeSeconds()
                 )
         );
@@ -80,6 +92,7 @@ public class GameLifecycleService {
      * Handles infrastructure concerns when game finishes.
      * Called by event handler in response to GameFinishedEvent from domain.
      * Stops timers and publishes game over notification.
+     * Maps domain models to DTOs before emitting application event.
      * @param game the finished game instance
      */
     public void onGameFinished(Game game) {
@@ -88,9 +101,12 @@ public class GameLifecycleService {
         timerService.stopTurnTimer();
 
         //TODO create ranking
+        // Map domain models to DTOs before emitting application event
+        var gameOverDTO = applicationDtoMapper.mapToGameOverDTO(game.getWinner(), List.of());
+
         // Publish game over notification event (includes ranking calculated at application layer)
         applicationEventPublisher.publish(
-                new GameOverNotificationEvent(game.getWinner(), List.of())
+                new GameOverNotificationEvent(gameOverDTO)
         );
     }
 

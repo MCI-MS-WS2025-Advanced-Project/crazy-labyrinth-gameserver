@@ -1,21 +1,23 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
+package mci.dibse.crazylabyrinth.gameserver.application.dto.notification;
+
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Tile;
 
 /**
  * Data Transfer Object representing a player's turn information.
  * Used as a boundary between application and infrastructure layers.
  */
-public class PlayerTurnDTO {
+public class PlayerTurn {
 
     private String playerId;
     private String playerName;
-    private TileDTO extraTile;
+    private Tile extraTile;
     private Integer turnTimeLimitSeconds;
 
-    public PlayerTurnDTO() {
+    public PlayerTurn() {
     }
 
-    public PlayerTurnDTO(String playerId, String playerName, TileDTO extraTile,
-                         Integer turnTimeLimitSeconds) {
+    public PlayerTurn(String playerId, String playerName, Tile extraTile,
+                      Integer turnTimeLimitSeconds) {
         this.playerId = playerId;
         this.playerName = playerName;
         this.extraTile = extraTile;
@@ -38,11 +40,11 @@ public class PlayerTurnDTO {
         this.playerName = playerName;
     }
 
-    public TileDTO getExtraTile() {
+    public Tile getExtraTile() {
         return extraTile;
     }
 
-    public void setExtraTile(TileDTO extraTile) {
+    public void setExtraTile(Tile extraTile) {
         this.extraTile = extraTile;
     }
 

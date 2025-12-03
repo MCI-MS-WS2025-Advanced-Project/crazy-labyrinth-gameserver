@@ -4,7 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.DTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -35,7 +35,7 @@ public class LobbyService {
     /** Maximum number of players allowed in the lobby. */
     private final Integer maxPlayers;
     /** Mapper for converting domain models to DTOs. */
-    private final DTOMapper dtoMapper;
+    private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
      * Constructs a LobbyService with required dependencies.
@@ -43,18 +43,18 @@ public class LobbyService {
      * @param gameFactory Factory for game creation
      * @param applicationEventPublisher Publisher for application events
      * @param maxPlayers Maximum players allowed in lobby
-     * @param dtoMapper Mapper for DTOs
+     * @param applicationDtoMapper Mapper for DTOs
      */
     public LobbyService(GameRepositoryPort gameRepository,
                         GameFactory gameFactory,
                         ApplicationEventPublisher applicationEventPublisher,
                         @Value("${game.lobby.max-players}") Integer maxPlayers,
-                        DTOMapper dtoMapper) {
+                        ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.applicationEventPublisher = applicationEventPublisher;
         this.maxPlayers = maxPlayers;
-        this.dtoMapper = dtoMapper;
+        this.applicationDtoMapper = applicationDtoMapper;
     }
 
     /**
@@ -114,7 +114,7 @@ public class LobbyService {
         gameRepository.save(game);
 
         applicationEventPublisher.publish(new PlayerConnectedEvent(newPlayerId));
-        applicationEventPublisher.publish(new LobbyStateChangedEvent(dtoMapper.mapToPlayerInfoList(game)));
+        applicationEventPublisher.publish(new LobbyStateChangedEvent(applicationDtoMapper.mapToPlayerInfoList(game)));
 
         return newPlayerId;
     }
@@ -144,7 +144,7 @@ public class LobbyService {
             }
 
             if (gameRepository.getGame() != null) {
-                applicationEventPublisher.publish(new LobbyStateChangedEvent(dtoMapper.mapToPlayerInfoList(game)));
+                applicationEventPublisher.publish(new LobbyStateChangedEvent(applicationDtoMapper.mapToPlayerInfoList(game)));
             }
         }
     }

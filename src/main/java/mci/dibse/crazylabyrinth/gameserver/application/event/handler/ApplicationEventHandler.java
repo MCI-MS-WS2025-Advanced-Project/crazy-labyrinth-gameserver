@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.DTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerConnectionService;
 import org.slf4j.Logger;
@@ -19,17 +19,17 @@ public class ApplicationEventHandler {
     private static final Logger log = LoggerFactory.getLogger(ApplicationEventHandler.class);
 
     private final NotificationServicePort notificationService;
-    private final DTOMapper dtoMapper;
+    private final ApplicationDTOMapper applicationDtoMapper;
     private final GameLifecycleService gameLifecycleService;
     private final PlayerConnectionService playerConnectionService;
 
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
-            DTOMapper dtoMapper,
+            ApplicationDTOMapper applicationDtoMapper,
             GameLifecycleService gameLifecycleService,
             PlayerConnectionService playerConnectionService) {
         this.notificationService = notificationService;
-        this.dtoMapper = dtoMapper;
+        this.applicationDtoMapper = applicationDtoMapper;
         this.gameLifecycleService = gameLifecycleService;
         this.playerConnectionService = playerConnectionService;
     }
@@ -58,13 +58,15 @@ public class ApplicationEventHandler {
     /**
      * Handles PlayerTurnStartedEvent by notifying all clients whose turn it is.
      * This event contains timer information which is an application-layer concern.
+     * Event already contains DTOs, so no mapping is needed.
      * @param event the player turn started event
      */
     @EventListener
     public void handlePlayerTurnStarted(PlayerTurnStartedEvent event) {
         notificationService.notifyPlayerTurn(
-                dtoMapper.mapToPlayerTurnDTO(
-                        event.getCurrentPlayer(),
+                new mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn(
+                        event.getCurrentPlayerId(),
+                        event.getCurrentPlayerName(),
                         event.getSpareTile(),
                         event.getTurnTimeLimitSeconds()
                 )
@@ -75,13 +77,12 @@ public class ApplicationEventHandler {
     /**
      * Handles GameOverNotificationEvent by notifying all clients of the final results.
      * This event contains ranking information which is calculated at the application layer.
+     * Event already contains DTO, so no mapping is needed.
      * @param event the game over notification event
      */
     @EventListener
     public void handleGameOverNotification(GameOverNotificationEvent event) {
-        notificationService.notifyGameOver(
-                dtoMapper.mapToGameOverDTO(event.getWinner(), event.getRanking())
-        );
+        notificationService.notifyGameOver(event.getGameOverData());
     }
 
     /**

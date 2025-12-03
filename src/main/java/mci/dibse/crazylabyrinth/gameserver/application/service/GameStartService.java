@@ -4,12 +4,13 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerTurnStartedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.PlayerCreationData;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -31,6 +32,7 @@ public class GameStartService {
     private final TimerServicePort timerService;
     private final DomainEventPublisher eventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final ApplicationDTOMapper applicationDtoMapper;
 
     // Default configuration values injected from properties
     private final int defaultBoardSizeRows;
@@ -49,6 +51,7 @@ public class GameStartService {
             TimerServicePort timerService,
             DomainEventPublisher eventPublisher,
             ApplicationEventPublisher applicationEventPublisher,
+            ApplicationDTOMapper applicationDtoMapper,
             @Value("${game.default.board-size.rows}") int defaultBoardSizeRows,
             @Value("${game.default.board-size.cols}") int defaultBoardSizeCols,
             @Value("${game.default.treasure-count}") int defaultTreasureCount,
@@ -59,6 +62,7 @@ public class GameStartService {
         this.timerService = timerService;
         this.eventPublisher = eventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.applicationDtoMapper = applicationDtoMapper;
         this.defaultBoardSizeRows = defaultBoardSizeRows;
         this.defaultBoardSizeCols = defaultBoardSizeCols;
         this.defaultTreasureCount = defaultTreasureCount;
@@ -84,8 +88,15 @@ public class GameStartService {
         lobbyGame.ensurePlayerIsAdmin(adminId);
         lobbyGame.ensureMinimumPlayers();
 
-        List<PlayerInfo> currentInfos = lobbyGame.getPlayers().stream()
-                .map(p -> new PlayerInfo(p.getId(), p.getName(), p.getColor(), p.isAdmin(), p.isReady()))
+        // Map domain Player entities to PlayerCreationData for domain factory
+        List<PlayerCreationData> playerCreationData = lobbyGame.getPlayers().stream()
+                .map(p -> new PlayerCreationData(
+                        p.getId(),
+                        p.getName(),
+                        p.getColor(),
+                        p.isAdmin(),
+                        p.isReady()
+                ))
                 .toList();
 
         int finalBoardSizeRows = config.boardSize() != null ? config.boardSize().rows() : defaultBoardSizeRows;
@@ -95,7 +106,7 @@ public class GameStartService {
         int finalGameDurationInSeconds = config.gameDurationInSeconds() != null ? config.gameDurationInSeconds() : defaultGameDurationSeconds;
 
         Game initializedGame = gameFactory.createInitializedGame(
-                currentInfos,
+                playerCreationData,
                 finalBoardSizeRows,
                 finalBoardSizeCols,
                 finalTreasureCardCount,
@@ -109,10 +120,14 @@ public class GameStartService {
         timerService.startGameTimer(finalGameDurationInSeconds);
         timerService.startTurnTimer(initializedGame.getCurrentPlayer().getId());
 
+        var currentPlayer = initializedGame.getCurrentPlayer();
+        var spareTileDTO = applicationDtoMapper.mapToTileDTO(initializedGame.getBoard().getSpareTile());
+
         applicationEventPublisher.publish(
                 new PlayerTurnStartedEvent(
-                        initializedGame.getCurrentPlayer(),
-                        initializedGame.getBoard().getSpareTile(),
+                        currentPlayer.getId(),
+                        currentPlayer.getName(),
+                        spareTileDTO,
                         timerService.getTotalTurnTimeSeconds()
                 )
         );

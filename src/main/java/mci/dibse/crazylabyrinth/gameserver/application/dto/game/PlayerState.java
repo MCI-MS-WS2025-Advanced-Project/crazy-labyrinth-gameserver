@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
+package mci.dibse.crazylabyrinth.gameserver.application.dto.game;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,7 +13,7 @@ import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class PlayerStateDTO extends PlayerInfo {
+public class PlayerState extends PlayerInfo {
     private Coordinates currentPosition;
     private Coordinates homePosition;
     private List<Treasure> treasuresFound = new ArrayList<>();

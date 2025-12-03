@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
+package mci.dibse.crazylabyrinth.gameserver.application.dto.game;
 
 import java.util.List;
 
@@ -9,21 +9,21 @@ import java.util.List;
  * This DTO prevents infrastructure layer from depending on domain models.
  * </p>
  */
-public class GameStateDTO {
+public class GameState {
 
     private String gameId;
     private String gameStatus;
-    private GameBoardDTO board;
-    private List<PlayerStateDTO> players;
+    private GameBoard board;
+    private List<PlayerState> players;
     private String currentPlayerId;
     private String currentTurnState;
 
-    public GameStateDTO() {
+    public GameState() {
     }
 
-    public GameStateDTO(String gameId, String gameStatus, GameBoardDTO board,
-                        List<PlayerStateDTO> players, String currentPlayerId,
-                        String currentTurnState) {
+    public GameState(String gameId, String gameStatus, GameBoard board,
+                     List<PlayerState> players, String currentPlayerId,
+                     String currentTurnState) {
         this.gameId = gameId;
         this.gameStatus = gameStatus;
         this.board = board;
@@ -48,19 +48,19 @@ public class GameStateDTO {
         this.gameStatus = gameStatus;
     }
 
-    public GameBoardDTO getBoard() {
+    public GameBoard getBoard() {
         return board;
     }
 
-    public void setBoard(GameBoardDTO board) {
+    public void setBoard(GameBoard board) {
         this.board = board;
     }
 
-    public List<PlayerStateDTO> getPlayers() {
+    public List<PlayerState> getPlayers() {
         return players;
     }
 
-    public void setPlayers(List<PlayerStateDTO> players) {
+    public void setPlayers(List<PlayerState> players) {
         this.players = players;
     }
 

@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.adapter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper.PresentationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStartedEvent;
@@ -12,13 +13,12 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerDisconne
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.NextTreasureCardEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameStateDTO;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.PlayerTurnDTO;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.GameOverDTO;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.enums.AchievementType;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.game.GameState;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.PlayerTurn;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.notification.GameOver;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -97,7 +97,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      * @param gameState the initial game state DTO
      */
     @Override
-    public void notifyGameStarted(GameStateDTO gameState) {
+    public void notifyGameStarted(GameState gameState) {
         GameStartedEvent payload = new GameStartedEvent(
             presentationMapper.toPresentation(gameState.getBoard()),
             presentationMapper.toPresentationPlayerStates(gameState.getPlayers())
@@ -110,7 +110,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      * @param gameState the current game state DTO
      */
     @Override
-    public void notifyGameStateUpdate(GameStateDTO gameState) {
+    public void notifyGameStateUpdate(GameState gameState) {
         GameStateUpdateEvent payload = new GameStateUpdateEvent(
             presentationMapper.toPresentation(gameState.getBoard()),
             presentationMapper.toPresentationPlayerStates(gameState.getPlayers()),
@@ -125,7 +125,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      * @param playerTurn the player turn information DTO
      */
     @Override
-    public void notifyPlayerTurn(PlayerTurnDTO playerTurn) {
+    public void notifyPlayerTurn(PlayerTurn playerTurn) {
         PlayerTurnEvent payload = new PlayerTurnEvent(
             playerTurn.getPlayerId(),
             presentationMapper.toPresentation(playerTurn.getExtraTile()),
@@ -143,7 +143,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     public void notifyAchievementUnlocked(String playerId, AchievementType achievementType) {
         AchievementUnlockedEvent payload = new AchievementUnlockedEvent(
             playerId,
-            mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType.valueOf(achievementType.name())
+            presentationMapper.mapAchievementType(achievementType)
         );
         broadcast(payload);
     }
@@ -153,7 +153,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      * @param gameOver the game over information DTO
      */
     @Override
-    public void notifyGameOver(GameOverDTO gameOver) {
+    public void notifyGameOver(GameOver gameOver) {
         GameOverEvent payload = new GameOverEvent(
             gameOver.getWinnerId(),
             presentationMapper.toPresentationRankings(gameOver.getRanking())
@@ -172,9 +172,9 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     }
 
     /**
-     * Sends the next treasure card notification to a specific player.
+     * Sends a notification of the next treasure card to a specific player.
      * @param playerId the ID of the player
-     * @param treasure the next treasure card
+     * @param treasure the next treasure card as DTO
      */
     @Override
     public void sendNextTreasure(String playerId, Treasure treasure) {
