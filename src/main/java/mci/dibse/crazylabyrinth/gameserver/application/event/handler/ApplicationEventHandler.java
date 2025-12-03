@@ -22,16 +22,19 @@ public class ApplicationEventHandler {
     private final ApplicationDTOMapper applicationDtoMapper;
     private final GameLifecycleService gameLifecycleService;
     private final PlayerConnectionService playerConnectionService;
+    private final mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort gameRepository;
 
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
             GameLifecycleService gameLifecycleService,
-            PlayerConnectionService playerConnectionService) {
+            PlayerConnectionService playerConnectionService,
+            mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort gameRepository) {
         this.notificationService = notificationService;
         this.applicationDtoMapper = applicationDtoMapper;
         this.gameLifecycleService = gameLifecycleService;
         this.playerConnectionService = playerConnectionService;
+        this.gameRepository = gameRepository;
     }
 
     /**
@@ -109,15 +112,29 @@ public class ApplicationEventHandler {
 
     /**
      * Handles TurnTimerExpiredEvent by treating it as a player timeout.
-     * This is an application-level infrastructure concern (timers).
-     * When a player times out, we disconnect them, which triggers AI control.
-     * Delegates to PlayerConnectionService for orchestration.
+    /**
+     * Handles TurnTimerExpiredEvent by triggering turn timeout logic.
+     * This is an application-level concern related to timer expiration.
      * @param event the turn timer expired event
      */
     @EventListener
     public void handleTurnTimerExpired(TurnTimerExpiredEvent event) {
         log.debug("Turn timer expired for player: {}", event.getPlayerId());
         playerConnectionService.handleTurnTimeout(event.getPlayerId());
+    }
+
+    /**
+     * Handles GameStateUpdateRequiredEvent by broadcasting game state to all clients.
+     * This consolidates multiple domain events into a single efficient notification.
+     * This is an application-level concern (notification coordination), not domain logic.
+     * @param event the game state update required event
+     */
+    @EventListener
+    public void handleGameStateUpdateRequired(GameStateChangedEvent event) {
+        mci.dibse.crazylabyrinth.gameserver.domain.model.Game game = gameRepository.getGame();
+        if (game != null && game.getId().equals(event.getGameId())) {
+            notificationService.notifyGameStateUpdate(applicationDtoMapper.mapToGameStateDTO(game));
+        }
     }
 
 }
