@@ -5,10 +5,6 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
 
 /**
  * Domain service for pathfinding on the game board using the A* algorithm.
@@ -17,15 +13,12 @@ import org.springframework.stereotype.Service;
  * Uses Manhattan distance heuristic for optimal performance on larger boards.
  * </p>
  * <p>
- * This is a pure domain service with no framework dependencies.
- * It is registered as a Spring bean in DomainServiceConfiguration.
+ * This is a pure domain service with zero external dependencies.
+ * Instantiated directly by GameFactory, keeping all domain concerns within the domain layer.
  * </p>
  */
-@Service
 public class PathFindingService {
 
-    /** Logger for debugging and error reporting. */
-    private static final Logger log = LoggerFactory.getLogger(PathFindingService.class);
 
     /**
      * Internal node class for A* algorithm.
@@ -52,7 +45,6 @@ public class PathFindingService {
      */
     public boolean isPathValid(Board board, Coordinates start, Coordinates target) {
         if (board == null || start == null || target == null) {
-            log.debug("Invalid input: board, start, or target is null");
             return false;
         }
         if (start.equals(target)) {
@@ -62,7 +54,6 @@ public class PathFindingService {
         int rows = board.getRows();
         int cols = board.getCols();
         if (isValidPosition(start, rows, cols) || isValidPosition(target, rows, cols)) {
-            log.debug("Coordinates out of bounds: start={}, target={}", start, target);
             return false;
         }
         return aStar(tiles, start, target, rows, cols) != null;

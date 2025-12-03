@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.PlayerColor;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 
 /**
  * Player information DTO for presentation layer.

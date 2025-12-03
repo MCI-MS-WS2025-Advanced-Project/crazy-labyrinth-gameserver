@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerSessionState;
 import org.springframework.stereotype.Service;
 

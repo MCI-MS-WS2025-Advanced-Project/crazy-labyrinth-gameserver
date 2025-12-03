@@ -1,7 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.adapter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.application.model.*;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper.PresentationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.LobbyStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStartedEvent;
@@ -13,12 +14,8 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerDisconne
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.NextTreasureCardEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
-import mci.dibse.crazylabyrinth.gameserver.application.model.GameOver;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -85,7 +82,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      * @param players the list of player information
      */
     @Override
-    public void notifyLobbyState(List<PlayerInfo> players) {
+    public void notifyLobbyState(List<LobbyPlayer> players) {
         LobbyStateEvent payload = new LobbyStateEvent(
             presentationMapper.toPresentation(players)
         );
@@ -143,20 +140,21 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     public void notifyAchievementUnlocked(String playerId, AchievementType achievementType) {
         AchievementUnlockedEvent payload = new AchievementUnlockedEvent(
             playerId,
-            presentationMapper.mapAchievementType(achievementType)
+            achievementType  // Domain enum used directly
         );
         broadcast(payload);
     }
 
     /**
      * Broadcasts the game over event, including winner and ranking, to all clients.
-     * @param gameOver the game over information DTO
+     * @param winnerId the ID of the winning player (may be null if no winner)
+     * @param ranking the final ranking of all players
      */
     @Override
-    public void notifyGameOver(GameOver gameOver) {
+    public void notifyGameOver(String winnerId, List<RankingEntry> ranking) {
         GameOverEvent payload = new GameOverEvent(
-            gameOver.getWinnerId(),
-            presentationMapper.toPresentationRankings(gameOver.getRanking())
+            winnerId,
+            presentationMapper.toPresentationRankings(ranking)
         );
         broadcast(payload);
     }

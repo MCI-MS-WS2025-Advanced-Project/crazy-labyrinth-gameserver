@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.event;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.AchievementType;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
 
 @Data

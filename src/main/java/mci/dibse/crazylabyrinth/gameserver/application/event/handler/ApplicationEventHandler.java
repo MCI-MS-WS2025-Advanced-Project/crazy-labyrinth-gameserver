@@ -82,12 +82,12 @@ public class ApplicationEventHandler {
     /**
      * Handles GameOverNotificationEvent by notifying all clients of the final results.
      * This event contains ranking information which is calculated at the application layer.
-     * Event already contains DTO, so no mapping is needed.
+     * Passes data directly without wrapper - refactored to eliminate GameOver model.
      * @param event the game over notification event
      */
     @EventListener
     public void handleGameOverNotification(GameOverNotificationEvent event) {
-        notificationService.notifyGameOver(event.getGameOverData());
+        notificationService.notifyGameOver(event.getWinnerId(), event.getRanking());
     }
 
     /**
@@ -124,6 +124,8 @@ public class ApplicationEventHandler {
         handlePlayerTimeoutUseCase.execute(event.getPlayerId());
     }
 
+
+    //TODO Refactor Event
     /**
      * Handles GameStateUpdateRequiredEvent by broadcasting game state to all clients.
      * This consolidates multiple domain events into a single efficient notification.

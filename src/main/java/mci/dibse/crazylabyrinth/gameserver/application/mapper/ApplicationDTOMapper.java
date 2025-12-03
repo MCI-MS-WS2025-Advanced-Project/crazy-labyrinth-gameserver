@@ -1,7 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.mapper;
 
 import mci.dibse.crazylabyrinth.gameserver.application.model.*;
-import mci.dibse.crazylabyrinth.gameserver.application.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManager;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -54,9 +53,9 @@ public class ApplicationDTOMapper {
      * @param game the game domain model
      * @return list of PlayerInfo
      */
-    public List<PlayerInfo> mapToPlayerInfoList(Game game) {
+    public List<LobbyPlayer> mapToPlayerInfoList(Game game) {
         return game.getPlayers().stream()
-            .map(player -> new PlayerInfo(
+            .map(player -> new LobbyPlayer(
                 player.getId(),
                 player.getName(),
                 player.getColor(),
@@ -78,63 +77,39 @@ public class ApplicationDTOMapper {
         return new PlayerTurn(
             player.getId(),
             player.getName(),
-            mapTileToDTO(extraTile),
+            extraTile,  // Use domain Tile directly
             turnTimeLimitSeconds
         );
     }
 
-    /**
-     * Maps winner Player and ranking to GameOverDTO.
-     * @param winner the winning player
-     * @param ranking the final ranking
-     * @return GameOverDTO
-     */
-    public GameOver mapToGameOverDTO(Player winner, List<RankingEntry> ranking) {
-        return new GameOver(
-            winner != null ? winner.getId() : null,
-            winner != null ? winner.getName() : null,
-            ranking
-        );
-    }
 
     /**
      * Maps Board from Game to GameBoardDTO.
+     * Phase 3: Uses domain Tile directly, no application Tile wrapper needed.
      */
     private GameBoard mapBoardToDTO(Game game) {
         GameBoard dto = new GameBoard();
         dto.setRows(game.getBoard().getRows());
         dto.setCols(game.getBoard().getCols());
 
-        // Map tiles
-        Tile[][] tiles = new Tile[game.getBoard().getRows()][game.getBoard().getCols()];
+        // Map tiles - using domain Tile directly (no mapping needed)
+        mci.dibse.crazylabyrinth.gameserver.domain.model.Tile[][] tiles =
+            new mci.dibse.crazylabyrinth.gameserver.domain.model.Tile[game.getBoard().getRows()][game.getBoard().getCols()];
         for (int row = 0; row < game.getBoard().getRows(); row++) {
             for (int col = 0; col < game.getBoard().getCols(); col++) {
-                tiles[row][col] = mapTileToDTO(game.getBoard().getTileAt(new Coordinates(col, row)));
+                tiles[row][col] = game.getBoard().getTileAt(new Coordinates(col, row));
             }
         }
         dto.setTiles(tiles);
-        dto.setSpareTile(mapTileToDTO(game.getBoard().getSpareTile()));
+        dto.setSpareTile(game.getBoard().getSpareTile());
 
         return dto;
     }
 
     /**
-     * Maps a Tile to TileDTO.
-     */
-    private Tile mapTileToDTO(mci.dibse.crazylabyrinth.gameserver.domain.model.Tile tile) {
-        return new Tile(
-            tile.getShape(),
-            tile.isFixed(),
-            tile.getTreasure(),
-            tile.getBonus(),
-            tile.getEntrances()
-        );
-    }
-
-    /**
      * Maps list of Players to list of PlayerStateDTO.
      */
-    private List<PlayerState> mapPlayersToStateDTO(List<Player> players) {
+    private List<GamePlayer> mapPlayersToStateDTO(List<Player> players) {
         return players.stream()
             .map(this::mapPlayerToStateDTO)
             .collect(Collectors.toList());
@@ -142,69 +117,49 @@ public class ApplicationDTOMapper {
 
     /**
      * Maps a single Player to PlayerStateDTO.
+     * Phase 4: Updated to work with composition-based PlayerState.
      */
-    private PlayerState mapPlayerToStateDTO(Player player) {
-        PlayerState dto = new PlayerState();
-        // Set PlayerInfo fields (from parent class)
+    private GamePlayer mapPlayerToStateDTO(Player player) {
+        GamePlayer dto = new GamePlayer();
+        // Set PlayerInfo fields (now direct fields, not from parent)
         dto.setId(player.getId());
         dto.setName(player.getName());
         dto.setColor(player.getColor());
         dto.setAdmin(sessionStateManager.isAdmin(player.getId()));
         dto.setReady(sessionStateManager.isReady(player.getId()));
         dto.setAiControlled(sessionStateManager.isAiControlled(player.getId()));
-        // Set PlayerStateDTO specific fields
+
+        // Set PlayerState specific fields
         dto.setCurrentPosition(player.getCurrentPosition());
         dto.setHomePosition(player.getHomePosition());
         dto.setTreasuresFound(new ArrayList<>(player.getTreasuresFound()));
         dto.setCurrentTreasure(player.getCurrentTarget());
         dto.setRemainingTreasureCount(player.getTreasureDeck().size());
         dto.setAchievements(new ArrayList<>(player.getAchievements()));
-        // DTOs now use domain enums directly - no mapping needed
         dto.setAvailableBonuses(new ArrayList<>(player.getAvailableBonuses()));
+
         return dto;
     }
 
     /**
-     * Maps a domain Treasure to TreasureDTO.
-     * @param treasure the domain treasure
-     * @return TreasureDTO
+     * Returns domain Treasure directly - no mapping needed.
+     * Application layer can use domain Treasure as it's immutable value object.
+     * Phase 3: No longer creates application Treasure wrapper.
      */
-    public Treasure mapToTreasureDTO(mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure treasure) {
-        if (treasure == null) {
-            return null;
-        }
-        return new Treasure(treasure.id(), treasure.name());
+    public mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure mapToTreasureDTO(
+            mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure treasure) {
+        return treasure;  // Use domain Treasure directly
     }
 
     /**
-     * Maps domain AchievementType to application AchievementType.
-     * @param domainAchievement the domain achievement type
-     * @return application layer AchievementType
+     * Returns domain Tile directly - no mapping needed.
+     * Application layer can use domain Tile as it's immutable entity.
+     * Phase 3: No longer creates application Tile wrapper.
      */
-    public AchievementType mapToAchievementType(
-            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType domainAchievement) {
-        if (domainAchievement == null) {
-            return null;
-        }
-        return AchievementType.valueOf(domainAchievement.name());
+    public mci.dibse.crazylabyrinth.gameserver.domain.model.Tile mapToTileDTO(
+            mci.dibse.crazylabyrinth.gameserver.domain.model.Tile tile) {
+        return tile;  // Use domain Tile directly
     }
 
-    /**
-     * Maps a domain Tile to TileDTO.
-     * @param tile the domain tile
-     * @return TileDTO
-     */
-    public Tile mapToTileDTO(mci.dibse.crazylabyrinth.gameserver.domain.model.Tile tile) {
-        if (tile == null) {
-            return null;
-        }
-        return new Tile(
-            tile.getShape(),
-            tile.isFixed(),
-            tile.getTreasure(),
-            tile.getBonus(),
-            tile.getEntrances()
-        );
-    }
 }
 

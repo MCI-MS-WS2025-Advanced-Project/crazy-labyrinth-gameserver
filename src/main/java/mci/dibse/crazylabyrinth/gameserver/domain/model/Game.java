@@ -6,6 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,6 +18,10 @@ import java.util.UUID;
  * <p>
  * This is a rich domain entity that encapsulates all game logic and enforces business rules.
  * Manages turn order, player actions, game status, and winner determination.
+ * </p>
+ * <p>
+ * Domain services like PathFindingService are injected via constructor to maintain
+ * clean architecture and proper dependency injection within the domain layer.
  * </p>
  */
 public class Game {
@@ -32,6 +37,9 @@ public class Game {
 
     /** Index for fast player lookup by ID - improves performance from O(n) to O(1). */
     private final java.util.Map<String, Player> playerIndex = new java.util.HashMap<>();
+
+    /** Domain service for pathfinding - injected to maintain clean architecture. */
+    private final PathFindingService pathFindingService;
 
     /** Current game status (LOBBY, IN_PROGRESS, FINISHED). */
     private GameStatus status = GameStatus.LOBBY;
@@ -49,13 +57,15 @@ public class Game {
     private final List<DomainEvent> domainEvents = new ArrayList<>();
 
     /**
-     * Constructs a Game instance with the given board and players.
+     * Constructs a Game instance with the given board, players, and domain services.
      * @param board the game board
      * @param players the list of players
+     * @param pathFindingService the pathfinding domain service
      */
-    public Game(Board board, List<Player> players) {
+    public Game(Board board, List<Player> players, PathFindingService pathFindingService) {
         this.board = board;
         this.players = players;
+        this.pathFindingService = pathFindingService;
         // Build player index for fast lookups
         if (players != null) {
             for (Player player : players) {
@@ -275,12 +285,12 @@ public class Game {
      * Executes a pawn move action for the current player.
      * Handles tile interaction (treasure collection and bonus pickup).
      * Checks for win condition and finishes game if player has won.
+     * Uses injected PathFindingService directly - proper domain-driven design.
      * @param playerId the ID of the player performing the move
      * @param targetCoordinates the target coordinates to move to
-     * @param pathValidator function to validate the path (injected to avoid infrastructure dependency)
      * @throws GameException if validation fails
      */
-    public void executeMove(String playerId, Coordinates targetCoordinates, PathValidator pathValidator) {
+    public void executeMove(String playerId, Coordinates targetCoordinates) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_MOVE);
@@ -288,8 +298,9 @@ public class Game {
         Player player = getCurrentPlayer();
         Coordinates fromPosition = player.getCurrentPosition();
 
+        // Use injected domain service directly - no callback anti-pattern
         if (!fromPosition.equals(targetCoordinates)) {
-            if (!pathValidator.isPathValid(board, fromPosition, targetCoordinates)) {
+            if (!pathFindingService.isPathValid(board, fromPosition, targetCoordinates)) {
                 throw new GameException.InvalidMoveException("Path is blocked or invalid.");
             }
         }
@@ -531,13 +542,4 @@ public class Game {
     }
 
     // ========== End Lobby Management Operations ==========
-
-    /**
-     * Functional interface for path validation.
-     * Allows injecting path validation logic without coupling to infrastructure.
-     */
-    @FunctionalInterface
-    public interface PathValidator {
-        boolean isPathValid(Board board, Coordinates from, Coordinates to);
-    }
 }

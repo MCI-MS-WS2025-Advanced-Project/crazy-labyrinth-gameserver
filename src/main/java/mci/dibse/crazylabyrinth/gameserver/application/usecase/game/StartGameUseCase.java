@@ -8,12 +8,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.SessionStateManag
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.PlayerCreationData;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * Use case for starting a game.
@@ -60,11 +56,10 @@ public class StartGameUseCase {
         validatePlayersReady(lobbyGame);
         validateMinimumPlayers(lobbyGame);
 
-        List<PlayerCreationData> playerCreationData = extractPlayerCreationData(lobbyGame);
         var gameConfig = configService.buildGameConfiguration(config);
 
         Game initializedGame = gameFactory.createInitializedGame(
-                playerCreationData,
+                lobbyGame.getPlayers(),
                 gameConfig.boardSizeRows(),
                 gameConfig.boardSizeCols(),
                 gameConfig.treasureCardCount(),
@@ -103,12 +98,6 @@ public class StartGameUseCase {
 
     private void validateMinimumPlayers(Game lobbyGame) {
         lobbyGame.ensureMinimumPlayers();
-    }
-
-    private List<PlayerCreationData> extractPlayerCreationData(Game lobbyGame) {
-        return lobbyGame.getPlayers().stream()
-                .map(p -> new PlayerCreationData(p.getId(), p.getName(), p.getColor()))
-                .toList();
     }
 }
 

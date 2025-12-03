@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.model;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.BonusType;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 
 /**
  * Bonus item on a tile.

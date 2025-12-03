@@ -33,21 +33,18 @@ public class GameCompletionCoordinator {
     private final TurnCoordinator turnCoordinator;
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
-    private final ApplicationDTOMapper applicationDtoMapper;
 
     public GameCompletionCoordinator(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             TurnCoordinator turnCoordinator,
             DomainEventPublisher domainEventPublisher,
-            ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper) {
+            ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.turnCoordinator = turnCoordinator;
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
     }
 
     /**
@@ -87,8 +84,8 @@ public class GameCompletionCoordinator {
 
     private void notifyGameOver(Game game) {
         //TODO create ranking
-        var gameOverDTO = applicationDtoMapper.mapToGameOverDTO(game.getWinner(), List.of());
-        applicationEventPublisher.publish(new GameOverNotificationEvent(gameOverDTO));
+        String winnerId = game.getWinner() != null ? game.getWinner().getId() : null;
+        applicationEventPublisher.publish(new GameOverNotificationEvent(winnerId, List.of()));
     }
 }
 

@@ -4,7 +4,12 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.PushActionInfo;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 
+/**
+ * Application layer GameBoard DTO.
+ * Phase 3: Now uses domain Tile directly instead of application Tile wrapper.
+ */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

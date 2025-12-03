@@ -1,7 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.command;
 
 import jakarta.validation.constraints.NotBlank;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandType;
 
 /**
  * Command for using the Swap bonus to swap positions with another player.

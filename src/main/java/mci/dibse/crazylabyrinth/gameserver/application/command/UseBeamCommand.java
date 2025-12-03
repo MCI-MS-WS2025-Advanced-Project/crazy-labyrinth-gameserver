@@ -3,7 +3,6 @@ package mci.dibse.crazylabyrinth.gameserver.application.command;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandType;
 
 /**
  * Command for using the Beam bonus to teleport to any tile.

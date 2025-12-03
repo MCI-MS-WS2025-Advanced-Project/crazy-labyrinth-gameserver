@@ -1,26 +1,49 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.GameOver;
+import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
+import java.util.List;
 
 /**
  * Application event fired when the game ends and game over notification needs to be sent.
  * Contains ranking information which is calculated at the application layer.
  * <p>
- * Uses DTOs instead of domain models to maintain clean architecture boundaries.
- * This event should be emitted by application services after mapping domain models to DTOs.
+ * Refactored to hold game over data directly instead of using a wrapper class,
+ * making it consistent with other application events like LobbyStateChangedEvent.
+ * </p>
+ * <p>
+ * Note: winnerName was removed as it was never used - only winnerId is needed.
  * </p>
  */
 public class GameOverNotificationEvent extends ApplicationEvent {
 
-    private final GameOver gameOverData;
+    private final String winnerId;
+    private final List<RankingEntry> ranking;
 
-    public GameOverNotificationEvent(GameOver gameOverData) {
+    /**
+     * Constructs a GameOverNotificationEvent with game over data.
+     * @param winnerId the ID of the winning player (may be null if no winner)
+     * @param ranking the final ranking of all players
+     */
+    public GameOverNotificationEvent(String winnerId, List<RankingEntry> ranking) {
         super();
-        this.gameOverData = gameOverData;
+        this.winnerId = winnerId;
+        this.ranking = ranking;
     }
 
-    public GameOver getGameOverData() {
-        return gameOverData;
+    /**
+     * Gets the winner's player ID.
+     * @return the winner ID, or null if no winner
+     */
+    public String getWinnerId() {
+        return winnerId;
+    }
+
+    /**
+     * Gets the final ranking.
+     * @return list of ranking entries
+     */
+    public List<RankingEntry> getRanking() {
+        return ranking;
     }
 }
 

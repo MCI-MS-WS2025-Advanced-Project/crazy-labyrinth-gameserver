@@ -14,7 +14,7 @@ public class GameState {
     private String gameId;
     private String gameStatus;
     private GameBoard board;
-    private List<PlayerState> players;
+    private List<GamePlayer> players;
     private String currentPlayerId;
     private String currentTurnState;
 
@@ -22,7 +22,7 @@ public class GameState {
     }
 
     public GameState(String gameId, String gameStatus, GameBoard board,
-                     List<PlayerState> players, String currentPlayerId,
+                     List<GamePlayer> players, String currentPlayerId,
                      String currentTurnState) {
         this.gameId = gameId;
         this.gameStatus = gameStatus;
@@ -56,11 +56,11 @@ public class GameState {
         this.board = board;
     }
 
-    public List<PlayerState> getPlayers() {
+    public List<GamePlayer> getPlayers() {
         return players;
     }
 
-    public void setPlayers(List<PlayerState> players) {
+    public void setPlayers(List<GamePlayer> players) {
         this.players = players;
     }
 
