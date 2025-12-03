@@ -10,9 +10,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Use case for executing a tile push action.
- * Delegates business logic to domain model and publishes appropriate events.
- * Follows single responsibility: orchestrates the tile push flow.
+ * Executes a tile push action, delegating logic to the domain model and publishing events.
  */
 @Service
 public class ExecutePushTileUseCase {
@@ -55,4 +53,3 @@ public class ExecutePushTileUseCase {
         return game;
     }
 }
-

@@ -14,17 +14,41 @@ import java.util.List;
 
 /**
  * Use case for disconnecting a player from the game lobby.
- * Handles player removal, admin reassignment, and lobby cleanup.
- * Follows single responsibility: orchestrates the player disconnection flow in lobby.
+ * <p>
+ * Removes the player from the lobby, reassigns admin role if necessary,
+ * cleans up empty lobbies, and publishes events to notify remaining clients.
+ * </p>
  */
 @Service
 public class DisconnectPlayerUseCase {
 
+    /**
+     * Repository for persisting and retrieving game state.
+     */
     private final GameRepositoryPort gameRepository;
+
+    /**
+     * Service for managing player session state.
+     */
     private final PlayerSessionService playerSessionService;
+
+    /**
+     * Event publisher for publishing application events.
+     */
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    /**
+     * Mapper for transforming models to DTOs.
+     */
     private final ApplicationDTOMapper applicationDtoMapper;
 
+    /**
+     * Constructs a DisconnectPlayerUseCase with required dependencies.
+     * @param gameRepository repository for game state
+     * @param playerSessionService service for session management
+     * @param applicationEventPublisher event publisher
+     * @param applicationDtoMapper mapper for models to DTOs
+     */
     public DisconnectPlayerUseCase(
             GameRepositoryPort gameRepository,
             PlayerSessionService playerSessionService,
@@ -37,8 +61,12 @@ public class DisconnectPlayerUseCase {
     }
 
     /**
-     * Executes the player disconnection use case for lobby.
-     * @param playerId The ID of the disconnecting player
+     * Executes the player disconnection use case.
+     * <p>
+     * Removes the player from the lobby, handles admin reassignment if necessary,
+     * cleans up empty lobbies, and publishes updated lobby state to remaining players.
+     * </p>
+     * @param playerId the ID of the player disconnecting
      */
     public void execute(String playerId) {
         Game game = gameRepository.getGame();
@@ -62,10 +90,6 @@ public class DisconnectPlayerUseCase {
     }
 
     private void reassignAdminIfNeeded(Game game) {
-        List<String> remainingPlayerIds = game.getPlayers().stream()
-                .map(Player::getId)
-                .toList();
-
         if (!playerSessionService.hasAnyAdmin()) {
             playerSessionService.promoteFirstToAdmin();
         }
@@ -83,4 +107,3 @@ public class DisconnectPlayerUseCase {
         }
     }
 }
-

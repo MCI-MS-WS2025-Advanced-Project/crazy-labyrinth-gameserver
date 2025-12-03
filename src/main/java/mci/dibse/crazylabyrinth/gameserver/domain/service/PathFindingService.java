@@ -7,28 +7,45 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 /**
- * Domain service for pathfinding on the game board using the A* algorithm.
+ * Domain service for pathfinding operations on the game board.
  * <p>
- * Considers tile entrances to determine valid moves between tiles.
- * Uses Manhattan distance heuristic for optimal performance on larger boards.
+ * Uses the A* algorithm to determine if a valid path exists between two coordinates,
+ * considering tile entrances as constraints. The Manhattan distance heuristic provides
+ * efficient pathfinding on typical game board sizes.
  * </p>
  * <p>
- * This is a pure domain service with zero external dependencies.
- * Instantiated directly by GameFactory, keeping all domain concerns within the domain layer.
+ * This is a pure domain service with no external dependencies, instantiated directly by
+ * the GameFactory to keep all game logic concerns within the domain layer.
  * </p>
  */
 public class PathFindingService {
 
-
     /**
-     * Internal node class for A* algorithm.
-     * Represents a position on the board with associated cost values.
+     * Internal node class for the A* pathfinding algorithm.
+     * Represents a board position with associated cost values used by the algorithm.
      */
     private static class Node {
+        /**
+         * The board coordinates of this node.
+         */
         Coordinates coordinates;
-        int gScore; // Actual cost from start
-        int fScore; // gScore + heuristic
 
+        /**
+         * The actual movement cost from the start position to this node.
+         */
+        int gScore;
+
+        /**
+         * The estimated total cost (gScore + heuristic) from start to goal through this node.
+         */
+        int fScore;
+
+        /**
+         * Constructs a Node with the specified coordinates and cost values.
+         * @param coordinates the board position
+         * @param gScore the actual cost from start
+         * @param fScore the estimated total cost
+         */
         Node(Coordinates coordinates, int gScore, int fScore) {
             this.coordinates = coordinates;
             this.gScore = gScore;
@@ -37,11 +54,15 @@ public class PathFindingService {
     }
 
     /**
-     * Checks if a valid path exists between start and target coordinates on the board.
-     * @param board the game board
+     * Checks if a valid path exists between two board coordinates.
+     * <p>
+     * Returns immediately if the start and target are the same position.
+     * Validates that both positions are within board bounds.
+     * </p>
+     * @param board the game board to search
      * @param start the starting coordinates
      * @param target the target coordinates
-     * @return true if a path exists, false otherwise
+     * @return true if a valid path exists from start to target, false otherwise
      */
     public boolean isPathValid(Board board, Coordinates start, Coordinates target) {
         if (board == null || start == null || target == null) {
@@ -60,11 +81,15 @@ public class PathFindingService {
     }
 
     /**
-     * Finds a path between start and target coordinates on the board using A* algorithm.
-     * @param board the game board
+     * Finds the shortest path between two board coordinates.
+     * <p>
+     * Returns a list of coordinates representing the path from start to target,
+     * or an empty list if no path exists. Returns a single-element list if start equals target.
+     * </p>
+     * @param board the game board to search
      * @param start the starting coordinates
      * @param target the target coordinates
-     * @return list of coordinates representing the path, or empty list if no path exists
+     * @return a list of coordinates representing the path, or an empty list if no path exists
      */
     public List<Coordinates> findPath(Board board, Coordinates start, Coordinates target) {
         if (board == null || start == null || target == null) {
@@ -84,14 +109,17 @@ public class PathFindingService {
     }
 
     /**
-     * A* algorithm implementation for pathfinding.
-     * Uses Manhattan distance as the heuristic function.
+     * Implements the A* pathfinding algorithm for finding the shortest path on the board.
+     * <p>
+     * Uses Manhattan distance as the heuristic function for efficiency.
+     * Considers tile entrances when determining valid moves between adjacent tiles.
+     * </p>
      * @param tiles the board tiles
      * @param start the starting coordinates
-     * @param target the target coordinates
-     * @param rows number of rows in the board
-     * @param cols number of columns in the board
-     * @return list of coordinates representing the path, or null if no path exists
+     * @param target the goal coordinates
+     * @param rows the number of rows on the board
+     * @param cols the number of columns on the board
+     * @return a list of coordinates representing the path, or null if no path exists
      */
     private List<Coordinates> aStar(
             Tile[][] tiles, Coordinates start, Coordinates target, int rows, int cols) {
@@ -99,6 +127,8 @@ public class PathFindingService {
         Map<Coordinates, Coordinates> cameFrom = new HashMap<>();
         Map<Coordinates, Integer> gScore = new HashMap<>();
         Set<Coordinates> closedSet = new HashSet<>();
+
+        // ... existing code ...
         int h = manhattanDistance(start, target);
         openSet.offer(new Node(start, 0, h));
         gScore.put(start, 0);

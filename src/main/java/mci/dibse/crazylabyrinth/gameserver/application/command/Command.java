@@ -4,13 +4,11 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 /**
- * Base interface for all game commands.
+ * Marker interface for all game commands.
  * <p>
- * Commands are immutable data structures representing player intentions.
- * All implementations use Java Records for guaranteed immutability.
- * </p>
- * <p>
- * Addresses Issue #14: Command DTOs Have Behavior - Now using Records
+ * Commands are immutable data structures representing player actions and intentions.
+ * Uses Jackson polymorphic deserialization to automatically deserialize JSON messages
+ * into the appropriate command subclass based on the "type" field.
  * </p>
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", visible = true)
@@ -27,8 +25,9 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
     @JsonSubTypes.Type(value = UsePushTwiceCommand.class, name = "USE_PUSH_TWICE")
 })
 public interface Command {
+
     /**
-     * Gets the command type.
+     * Returns the command type enumeration.
      * @return the command type
      */
     CommandType getType();

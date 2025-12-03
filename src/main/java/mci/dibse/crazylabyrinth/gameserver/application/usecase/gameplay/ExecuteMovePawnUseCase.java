@@ -11,13 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Use case for executing a pawn move action.
- * Delegates business logic to domain model and publishes appropriate events.
- * Follows single responsibility: orchestrates the pawn move flow.
- * <p>
- * PathFindingService is now properly injected into the Game entity itself,
- * following DDD and Hexagonal Architecture principles.
- * </p>
+ * Executes a pawn move action, delegating logic to the domain model and publishing events.
  */
 @Service
 public class ExecuteMovePawnUseCase {
@@ -63,4 +57,3 @@ public class ExecuteMovePawnUseCase {
         return game;
     }
 }
-

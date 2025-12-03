@@ -9,17 +9,36 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Use case for toggling AI control for a player.
- * Switches player between human and AI control strategies.
- * Follows single responsibility: orchestrates the AI control toggle flow.
+ * Use case for toggling AI control of a player.
+ * <p>
+ * Switches a player's control strategy between human and AI control.
+ * Updates session state and publishes events to notify clients of the change.
+ * </p>
  */
 @Service
 public class TogglePlayerAiControlUseCase {
 
+    /**
+     * Repository for persisting and retrieving game state.
+     */
     private final GameRepositoryPort gameRepository;
+
+    /**
+     * Service for managing player session state.
+     */
     private final PlayerSessionService playerSessionService;
+
+    /**
+     * Event publisher for publishing application events.
+     */
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * Constructs a TogglePlayerAiControlUseCase with required dependencies.
+     * @param gameRepository repository for game state
+     * @param playerSessionService service for session management
+     * @param applicationEventPublisher event publisher
+     */
     public TogglePlayerAiControlUseCase(
             GameRepositoryPort gameRepository,
             PlayerSessionService playerSessionService,
@@ -31,8 +50,12 @@ public class TogglePlayerAiControlUseCase {
 
     /**
      * Executes the toggle AI control use case.
-     * @param playerId ID of the player
-     * @param enabled true to enable AI, false to disable
+     * <p>
+     * Updates the player's control strategy to either AI or HUMAN and publishes
+     * an event to notify clients of the change.
+     * </p>
+     * @param playerId the ID of the player
+     * @param enabled true to enable AI control, false for human control
      */
     public void execute(String playerId, boolean enabled) {
         Game game = gameRepository.getGame();
@@ -49,4 +72,3 @@ public class TogglePlayerAiControlUseCase {
         applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy));
     }
 }
-

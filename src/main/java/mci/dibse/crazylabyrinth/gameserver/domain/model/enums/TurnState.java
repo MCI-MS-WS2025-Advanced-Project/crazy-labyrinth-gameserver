@@ -1,13 +1,21 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model.enums;
 
 /**
- * Represents the turn state within a game turn.
- * Part of the domain model - describes game flow state.
+ * Enumeration representing the different phases within a single player's turn.
+ * <p>
+ * A turn progresses through these states in order: WAITING_FOR_PUSH -> WAITING_FOR_MOVE.
+ * Players must complete actions in this sequence before their turn ends.
+ * </p>
  */
 public enum TurnState {
-    /** Player needs to push a tile before moving. */
+
+    /**
+     * The player is required to push a tile before they can move their pawn.
+     */
     WAITING_FOR_PUSH,
-    /** Player needs to move their pawn after pushing. */
+
+    /**
+     * The player is required to move their pawn after pushing a tile.
+     */
     WAITING_FOR_MOVE
 }
-

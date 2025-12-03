@@ -20,19 +20,53 @@ import java.util.UUID;
 
 /**
  * Use case for connecting a player to the game lobby.
- * Handles player connection validation, lobby creation/reset, color assignment, and admin designation.
- * Follows single responsibility: orchestrates the player connection flow.
+ * <p>
+ * Validates player credentials, assigns a color and admin role if applicable, creates or
+ * reuses a lobby game, and publishes events to notify other connected clients.
+ * </p>
  */
 @Service
 public class ConnectPlayerUseCase {
 
+    /**
+     * Repository for persisting and retrieving game state.
+     */
     private final GameRepositoryPort gameRepository;
+
+    /**
+     * Factory for creating new game lobbies.
+     */
     private final GameFactory gameFactory;
+
+    /**
+     * Service for managing player session state.
+     */
     private final PlayerSessionService playerSessionService;
+
+    /**
+     * Event publisher for publishing application events.
+     */
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    /**
+     * Mapper for transforming models to DTOs.
+     */
     private final ApplicationDTOMapper applicationDtoMapper;
+
+    /**
+     * Maximum number of concurrent players allowed in a game.
+     */
     private final Integer maxPlayers;
 
+    /**
+     * Constructs a ConnectPlayerUseCase with required dependencies.
+     * @param gameRepository repository for game state
+     * @param gameFactory factory for creating lobbies
+     * @param playerSessionService service for session management
+     * @param applicationEventPublisher event publisher
+     * @param applicationDtoMapper mapper for models to DTOs
+     * @param maxPlayers maximum players configuration
+     */
     public ConnectPlayerUseCase(
             GameRepositoryPort gameRepository,
             GameFactory gameFactory,
@@ -50,8 +84,13 @@ public class ConnectPlayerUseCase {
 
     /**
      * Executes the player connection use case.
-     * @param cmd The connect command containing player info
-     * @return The assigned player ID
+     * <p>
+     * Validates that the player can join (lobby not full, game not in progress),
+     * validates username uniqueness, assigns an available color, creates or reuses
+     * a lobby, and publishes events to notify other clients.
+     * </p>
+     * @param cmd the connect command with player information
+     * @return the assigned player ID
      * @throws GameException.GeneralGameException if validation fails
      */
     public String execute(ConnectCommand cmd) {

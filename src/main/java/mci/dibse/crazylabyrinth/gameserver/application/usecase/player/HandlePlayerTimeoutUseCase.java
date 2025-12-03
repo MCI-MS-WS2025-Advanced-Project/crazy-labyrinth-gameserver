@@ -7,16 +7,30 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Use case for handling turn timeout for a player.
- * Closes player connection which triggers AI takeover via HandlePlayerDisconnectionUseCase.
- * Follows single responsibility: orchestrates the turn timeout flow.
+ * Use case for handling player turn timeout.
+ * <p>
+ * Disconnects a player when their turn time expires, triggering AI takeover
+ * or other disconnection handling logic.
+ * </p>
  */
 @Service
 public class HandlePlayerTimeoutUseCase {
 
+    /**
+     * Repository for persisting and retrieving game state.
+     */
     private final GameRepositoryPort gameRepository;
+
+    /**
+     * Port for closing WebSocket connections.
+     */
     private final ConnectionServicePort connectionService;
 
+    /**
+     * Constructs a HandlePlayerTimeoutUseCase with required dependencies.
+     * @param gameRepository repository for game state
+     * @param connectionService port for connection management
+     */
     public HandlePlayerTimeoutUseCase(
             GameRepositoryPort gameRepository,
             ConnectionServicePort connectionService) {
@@ -26,8 +40,12 @@ public class HandlePlayerTimeoutUseCase {
 
     /**
      * Executes the turn timeout use case.
-     * Disconnects the player which will trigger AI takeover.
-     * @param playerId ID of the player whose turn timed out
+     * <p>
+     * Validates that the game is in progress and the specified player is the current player,
+     * then closes their WebSocket connection with a timeout message.
+     * This triggers HandlePlayerDisconnectionUseCase which switches them to AI control.
+     * </p>
+     * @param playerId the ID of the player whose turn timed out
      */
     public void execute(String playerId) {
         Game game = gameRepository.getGame();
@@ -43,4 +61,3 @@ public class HandlePlayerTimeoutUseCase {
         connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
     }
 }
-

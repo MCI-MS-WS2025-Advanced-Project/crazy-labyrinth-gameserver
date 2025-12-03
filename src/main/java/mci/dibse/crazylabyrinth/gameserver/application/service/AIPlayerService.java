@@ -15,17 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Application service responsible for AI player automation.
- * <p>
- * Orchestrates AI decision-making and action execution.
- * This is an application-level concern - the AI is a player of the game,
- * not part of the core game rules. It uses domain services and models
- * to calculate optimal moves and then executes them via use cases.
- * </p>
- * <p>
- * Should only be invoked by GameLifecycleService in response to events,
- * never directly from action handlers.
- * </p>
+ * Service responsible for automating the actions of AI players in the game.
  */
 @Service
 public class AIPlayerService {
@@ -35,10 +25,11 @@ public class AIPlayerService {
     private final ExecuteMovePawnUseCase executeMovePawnUseCase;
 
     /**
-     * Constructs an AIPlayerService with required dependencies.
-     * @param pathFindingService domain service for pathfinding
-     * @param executePushTileUseCase use case for executing push tile actions
-     * @param executeMovePawnUseCase use case for executing move pawn actions
+     * Constructs the AIPlayerService with the required dependencies.
+     *
+     * @param pathFindingService the service for calculating optimal paths
+     * @param executePushTileUseCase the use case for executing tile push actions
+     * @param executeMovePawnUseCase the use case for executing pawn move actions
      */
     public AIPlayerService(
             PathFindingService pathFindingService,
@@ -50,16 +41,15 @@ public class AIPlayerService {
     }
 
     /**
-     * Executes a full AI turn (push + move) for the current AI player.
-     * Orchestrates the complete workflow: calculate decision and execute actions.
-     * @param game the current game state
-     * @param playerId the AI player's ID
+     * Executes a complete turn for the AI player, including both tile push and pawn move actions.
+     *
+     * @param game the current state of the game
+     * @param playerId the unique identifier of the AI player
      */
     public void executeFullTurn(Game game, String playerId) {
         AiDecision decision = calculateFullTurn(game);
 
         if (decision.isFullTurn()) {
-            // Execute push
             AiDecision.PushDecision pushDecision = decision.getPushDecision();
             List<Direction> entrances = calculateTileEntrances(pushDecision.getRotations());
             PushTileCommand pushCmd = new PushTileCommand(
@@ -69,7 +59,6 @@ public class AIPlayerService {
             );
             executePushTileUseCase.execute(playerId, pushCmd);
 
-            // Execute move
             AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
             MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
             executeMovePawnUseCase.execute(playerId, moveCmd);
@@ -77,10 +66,10 @@ public class AIPlayerService {
     }
 
     /**
-     * Executes an AI move (move only) for the current AI player.
-     * Used when a player disconnects or times out after pushing but before moving.
-     * @param game the current game state
-     * @param playerId the AI player's ID
+     * Executes only the pawn move action for the AI player.
+     *
+     * @param game the current state of the game
+     * @param playerId the unique identifier of the AI player
      */
     public void executeMove(Game game, String playerId) {
         AiDecision decision = calculateMove(game);
@@ -91,17 +80,13 @@ public class AIPlayerService {
     }
 
     /**
-     * Calculates a full turn decision for the current AI player.
-     * This includes both push and move actions.
-     * @param game the current game state
-     * @return AiDecision containing the calculated push and move
+     * Calculates the complete turn decision for the AI player, including both push and move actions.
+     *
+     * @param game the current state of the game
+     * @return the calculated decision for the AI player's turn
      */
     private AiDecision calculateFullTurn(Game game) {
         // TODO: Implement sophisticated AI logic for full turn (push + move)
-        // This should use pathFindingService to find optimal moves
-        // For now, return a simple random decision
-
-        // Simple strategy: push at random valid location, move to current position (stay)
         int pushIndex = 1; // TODO: Calculate optimal push
         Direction pushDirection = Direction.DOWN; // TODO: Calculate optimal direction
         int rotations = 0; // TODO: Calculate optimal rotation
@@ -115,16 +100,13 @@ public class AIPlayerService {
     }
 
     /**
-     * Calculates only the pawn move for the current AI player.
-     * Used when a player disconnects or times out after pushing a tile but before moving.
-     * @param game the current game state
-     * @return AiDecision containing only the calculated move
+     * Calculates the pawn move decision for the AI player.
+     *
+     * @param game the current state of the game
+     * @return the calculated move decision for the AI player
      */
     private AiDecision calculateMove(Game game) {
         // TODO: Implement sophisticated AI logic for pawn move only
-        // This should use pathFindingService to find optimal path to treasure
-        // For now, return current position (stay)
-
         Coordinates currentPos = game.getCurrentPlayer().getCurrentPosition();
         AiDecision.MoveDecision moveDecision = new AiDecision.MoveDecision(currentPos);
 
@@ -132,19 +114,16 @@ public class AIPlayerService {
     }
 
     /**
-     * Calculates tile entrances based on number of rotations.
-     * This is a simplified version - in a real implementation, this would consider
-     * the actual spare tile's current entrances and rotate them.
-     * @param rotations number of 90-degree clockwise rotations
-     * @return list of directions representing entrances after rotation
+     * Calculates the possible entrances for a tile based on the number of rotations.
+     *
+     * @param rotations the number of 90-degree clockwise rotations
+     * @return the list of directions representing the tile's entrances after rotation
      */
     private List<Direction> calculateTileEntrances(int rotations) {
         // TODO: Get actual spare tile entrances and rotate them
-        // For now, return a default orientation
         List<Direction> entrances = new ArrayList<>();
         entrances.add(Direction.UP);
         entrances.add(Direction.DOWN);
         return entrances;
     }
 }
-

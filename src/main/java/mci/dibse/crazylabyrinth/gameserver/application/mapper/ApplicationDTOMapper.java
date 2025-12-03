@@ -10,14 +10,8 @@ import java.util.stream.Collectors;
 
 /**
  * Mapper service that converts domain models to DTOs.
- * <p>
  * Provides a clean boundary between the domain and application layers,
  * preventing infrastructure from depending directly on domain models.
- * </p>
- * <p>
- * Addresses Issue #27: No Clear Application Boundary
- * Addresses Issue #13: Notification Service Interface Uses Domain Models
- * </p>
  */
 @Component
 public class ApplicationDTOMapper {
@@ -31,7 +25,7 @@ public class ApplicationDTOMapper {
 
     /**
      * Maps a Game domain model to GameStateDTO.
-     * Enriches players with session state to avoid infrastructure depending on application services.
+     *
      * @param game the game domain model
      * @return GameStateDTO representing the game state
      */
@@ -48,7 +42,7 @@ public class ApplicationDTOMapper {
             game.getId(),
             game.getStatus().name(),
             mapBoardToDTO(game),
-                playerWithSessionStates,  // Enriched players with session state
+                playerWithSessionStates,
             game.getCurrentPlayer() != null ? game.getCurrentPlayer().getId() : null,
             game.getTurnState().name()
         );
@@ -56,7 +50,7 @@ public class ApplicationDTOMapper {
 
     /**
      * Returns enriched players for lobby state.
-     * Enriches domain Players with session state before passing to infrastructure.
+     *
      * @param game the game domain model
      * @return list of enriched players
      */
@@ -72,14 +66,15 @@ public class ApplicationDTOMapper {
 
     /**
      * Maps Board from Game to GameBoardDTO.
-     * Phase 3: Uses domain Tile directly, no application Tile wrapper needed.
+     *
+     * @param game the game domain model
+     * @return GameBoardDTO representing the game board
      */
     private GameBoard mapBoardToDTO(Game game) {
         GameBoard dto = new GameBoard();
         dto.setRows(game.getBoard().getRows());
         dto.setCols(game.getBoard().getCols());
 
-        // Map tiles - using domain Tile directly (no mapping needed)
         Tile[][] tiles =
             new Tile[game.getBoard().getRows()][game.getBoard().getCols()];
         for (int row = 0; row < game.getBoard().getRows(); row++) {
@@ -94,23 +89,22 @@ public class ApplicationDTOMapper {
     }
 
     /**
-     * Returns domain Treasure directly - no mapping needed.
-     * Application layer can use domain Treasure as it's immutable value object.
-     * Phase 3: No longer creates application Treasure wrapper.
+     * Returns domain Treasure directly.
+     *
+     * @param treasure the domain Treasure object
+     * @return the same Treasure object
      */
-    public Treasure mapToTreasureDTO(
-            Treasure treasure) {
-        return treasure;  // Use domain Treasure directly
+    public Treasure mapToTreasureDTO(Treasure treasure) {
+        return treasure;
     }
 
     /**
-     * Returns domain Tile directly - no mapping needed.
-     * Application layer can use domain Tile as it's immutable entity.
-     * Phase 3: No longer creates application Tile wrapper.
+     * Returns domain Tile directly.
+     *
+     * @param tile the domain Tile object
+     * @return the same Tile object
      */
-    public Tile mapToTileDTO(
-            Tile tile) {
-        return tile;  // Use domain Tile directly
+    public Tile mapToTileDTO(Tile tile) {
+        return tile;
     }
 }
-

@@ -6,8 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Command for a player disconnecting from the game.
- * Matches API spec DisconnectCommandPayload: username (minLength: 1, maxLength: 50).
+ * Represents a command for a player disconnecting from the game.
+ * This command includes the player's username.
  */
 public record DisconnectCommand(
     @NotBlank(message = "Username cannot be blank")
@@ -15,11 +15,21 @@ public record DisconnectCommand(
     String username
 ) implements Command {
 
+    /**
+     * Constructs a DisconnectCommand with the specified username.
+     *
+     * @param username the username of the player
+     */
     @JsonCreator
     public DisconnectCommand(@JsonProperty("username") String username) {
         this.username = username;
     }
 
+    /**
+     * Retrieves the type of this command.
+     *
+     * @return the command type, which is CommandType.DISCONNECT
+     */
     @Override
     public CommandType getType() {
         return CommandType.DISCONNECT;

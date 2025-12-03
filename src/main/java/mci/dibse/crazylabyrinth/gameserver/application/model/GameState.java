@@ -3,13 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.model;
 import java.util.List;
 
 /**
- * Data Transfer Object representing the complete game state.
- * Used as a boundary between application and infrastructure layers.
- * <p>
- * Phase 5 Refactoring: Uses EnrichedPlayer to combine domain state with session state.
- * Application layer enriches players before passing to infrastructure, maintaining
- * proper dependency direction (infrastructure does not depend on application services).
- * </p>
+ * Represents the complete state of the game.
+ * Contains information about the game ID, status, board, players, and current turn state.
  */
 public class GameState {
 
@@ -82,4 +77,3 @@ public class GameState {
         this.currentTurnState = currentTurnState;
     }
 }
-

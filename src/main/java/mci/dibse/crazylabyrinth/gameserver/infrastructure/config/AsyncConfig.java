@@ -8,13 +8,10 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import java.util.concurrent.Executor;
 
 /**
- * Configuration for asynchronous task execution.
+ * Configuration for asynchronous task execution using Spring @Async.
  * <p>
- * Configures a thread pool for @Async methods, particularly for AI decision making.
- * This prevents AI calculations from blocking game threads.
- * </p>
- * <p>
- * Addresses Issue #3.4: AI Service Integration Issues - Async Execution
+ * Enables asynchronous processing and configures a dedicated thread pool for @Async methods.
+ * Primarily used for AI decision-making to prevent blocking of game threads.
  * </p>
  */
 @Configuration
@@ -26,11 +23,12 @@ public class AsyncConfig implements AsyncConfigurer {
      * <p>
      * Thread pool configuration:
      * - Core pool size: 2 (minimum threads always alive)
-     * - Max pool size: 4 (maximum concurrent AI calculations)
-     * - Queue capacity: 10 (pending AI requests)
-     * - Thread name prefix: "AI-Executor-" for easy identification in logs
+     * - Max pool size: 4 (maximum concurrent async tasks)
+     * - Queue capacity: 10 (pending async requests)
+     * - Thread name prefix: "AI-Executor-" for identification in logs
+     * - Graceful shutdown: waits up to 30 seconds for tasks to complete
      * </p>
-     * @return configured executor
+     * @return a configured Executor for asynchronous task execution
      */
     @Override
     public Executor getAsyncExecutor() {

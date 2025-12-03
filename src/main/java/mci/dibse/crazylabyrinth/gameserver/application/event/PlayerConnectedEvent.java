@@ -3,16 +3,26 @@ package mci.dibse.crazylabyrinth.gameserver.application.event;
 import lombok.Getter;
 
 /**
- * Event that is published when a player disconnects from the game.
- * This triggers notifications to all other players about the disconnection.
+ * Application event published when a player connects to the game server.
+ * <p>
+ * Triggers notification to the newly connected player and triggers infrastructure
+ * setup for their session such as sending server information.
+ * </p>
  */
 @Getter
 public class PlayerConnectedEvent extends ApplicationEvent {
+
+    /**
+     * The ID of the newly connected player.
+     */
     private final String newPlayerId;
 
+    /**
+     * Constructs a PlayerConnectedEvent for the newly connected player.
+     * @param newPlayerId the ID of the player who just connected
+     */
     public PlayerConnectedEvent(String newPlayerId) {
         super();
         this.newPlayerId = newPlayerId;
     }
 }
-

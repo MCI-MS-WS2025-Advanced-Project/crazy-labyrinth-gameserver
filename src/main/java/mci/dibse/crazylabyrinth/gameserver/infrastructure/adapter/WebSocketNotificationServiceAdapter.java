@@ -26,46 +26,63 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Implementation of NotificationService that sends game events to clients via WebSocket.
- * Pure infrastructure adapter - only depends on application ports and models.
+ * Adapter implementing NotificationServicePort using WebSocket for client communication.
  * <p>
- * Phase 5 Refactoring: Removed SessionStateManager dependency.
- * Now receives EnrichedPlayer from application layer, maintaining proper
- * hexagonal architecture (infrastructure does not depend on application services).
+ * Sends game events to connected players via WebSocket, transforming application layer
+ * models to presentation layer DTOs. Handles JSON serialization and message delivery.
+ * </p>
+ * <p>
+ * This is an infrastructure adapter - a concrete implementation of the application port.
+ * Receives enriched application models from the application layer and transforms them
+ * to presentation DTOs for client consumption.
  * </p>
  */
 @Component
 public class WebSocketNotificationServiceAdapter implements NotificationServicePort {
 
-    /** Logger for logging error and debug messages. */
+    /**
+     * Logger for diagnostic and error messages.
+     */
     private static final Logger log = LoggerFactory.getLogger(WebSocketNotificationServiceAdapter.class);
 
-    /** Manages WebSocket connections and message delivery to clients. */
+    /**
+     * Manages WebSocket connections and handles message delivery to individual clients.
+     */
     private final WebSocketConnectionManager connectionManager;
 
-    /** Serializes objects to JSON for WebSocket transmission. */
+    /**
+     * Serializes application objects to JSON for transmission over WebSocket.
+     */
     private final ObjectMapper objectMapper;
 
-    /** Mapper for transforming application models to presentation DTOs. */
+    /**
+     * Transforms application layer models to presentation layer DTOs.
+     */
     private final PresentationDTOMapper presentationMapper;
 
-    /** The current version of the game server. */
+    /**
+     * The game server version, provided via configuration.
+     */
     private final String serverVersion;
 
-    /** The protocol version used for client-server communication. */
+    /**
+     * The client-server protocol version, provided via configuration.
+     */
     private final String protocolVersion;
 
-    /** The message of the day displayed to clients.*/
+    /**
+     * The message of the day, provided via configuration.
+     */
     private final String motd;
 
     /**
-     * Constructs a WebSocketNotificationService with required dependencies.
-     * @param connectionManager the connection manager for WebSocket connections
-     * @param objectMapper the object mapper for JSON serialization
-     * @param presentationMapper mapper for application to presentation DTOs
-     * @param serverVersion the server version
-     * @param protocolVersion the protocol version
-     * @param motd the message of the day
+     * Constructs a WebSocketNotificationServiceAdapter with required dependencies.
+     * @param connectionManager manages WebSocket connections and message delivery
+     * @param objectMapper serializes objects to JSON
+     * @param presentationMapper transforms application models to presentation DTOs
+     * @param serverVersion the game server version from configuration
+     * @param protocolVersion the client-server protocol version from configuration
+     * @param motd the message of the day from configuration
      */
     public WebSocketNotificationServiceAdapter(
             WebSocketConnectionManager connectionManager,

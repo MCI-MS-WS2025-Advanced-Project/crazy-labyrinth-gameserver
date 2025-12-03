@@ -5,9 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * Service for assembling and providing game configuration.
- * Centralizes configuration logic including default values and validation.
- * Follows single responsibility: game configuration management.
+ * Provides configuration management for the game, including default values and validation.
  */
 @Service
 public class GameConfigurationService {
@@ -32,9 +30,10 @@ public class GameConfigurationService {
     }
 
     /**
-     * Builds a complete game configuration, applying defaults where needed.
-     * @param config The configuration command (may have null values)
-     * @return A complete game configuration with all values resolved
+     * Builds a complete game configuration, applying default values where necessary.
+     *
+     * @param config the configuration command containing optional values
+     * @return a fully resolved game configuration
      */
     public GameConfiguration buildGameConfiguration(StartGameCommand config) {
         int boardSizeRows = config.boardSize() != null ? config.boardSize().rows() : defaultBoardSizeRows;
@@ -53,12 +52,13 @@ public class GameConfigurationService {
     }
 
     /**
-     * Represents a complete game configuration with all values resolved.
-     * @param boardSizeRows Number of rows in the game board
-     * @param boardSizeCols Number of columns in the game board
-     * @param treasureCardCount Number of treasure cards
-     * @param totalBonusCount Total number of bonus items
-     * @param gameDurationInSeconds Game duration in seconds
+     * Represents a fully resolved game configuration.
+     *
+     * @param boardSizeRows the number of rows in the game board
+     * @param boardSizeCols the number of columns in the game board
+     * @param treasureCardCount the number of treasure cards
+     * @param totalBonusCount the total number of bonus items
+     * @param gameDurationInSeconds the duration of the game in seconds
      */
     public record GameConfiguration(
             int boardSizeRows,
@@ -68,4 +68,3 @@ public class GameConfigurationService {
             int gameDurationInSeconds
     ) {}
 }
-

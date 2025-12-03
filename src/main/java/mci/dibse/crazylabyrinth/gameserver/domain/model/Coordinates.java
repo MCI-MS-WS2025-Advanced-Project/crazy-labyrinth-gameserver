@@ -3,18 +3,14 @@ package mci.dibse.crazylabyrinth.gameserver.domain.model;
 import jakarta.validation.constraints.Min;
 
 /**
- * Immutable value object representing coordinates on the game board.
+ * Immutable value object representing a position on the Crazy Labyrinth game board.
  * <p>
- * This is a domain value object - it belongs in the domain layer as it represents
- * a fundamental concept in the game's domain model.
- * Matches API spec Coordinates schema.
+ * Coordinates are used to identify specific board positions and player locations.
+ * This class enforces that coordinates are always non-negative and validates them at construction.
+ * Implemented as a Java record to ensure immutability and proper value semantics.
  * </p>
- * <p>
- * Using Java record to ensure immutability and proper value semantics.
- * Jackson can deserialize this automatically without additional annotations.
- * </p>
- * @param x the x-coordinate (column)
- * @param y the y-coordinate (row)
+ * @param x the x-coordinate (column position on the board)
+ * @param y the y-coordinate (row position on the board)
  */
 public record Coordinates(
     @Min(value = 0, message = "X coordinate must be non-negative")
@@ -24,7 +20,8 @@ public record Coordinates(
     int y
 ) {
     /**
-     * Validates coordinates are non-negative.
+     * Constructs Coordinates with validation that both values are non-negative.
+     * @throws IllegalArgumentException if either coordinate is negative
      */
     public Coordinates {
         if (x < 0 || y < 0) {

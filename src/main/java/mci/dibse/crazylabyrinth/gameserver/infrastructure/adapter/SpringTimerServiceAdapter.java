@@ -11,32 +11,50 @@ import java.util.concurrent.ScheduledFuture;
 import java.time.Instant;
 
 /**
- * Implementation of GameTimerService using Spring's TaskScheduler.
+ * Spring-based adapter implementing the TimerServicePort.
  * <p>
- * Manages game and turn timers for the Crazy Labyrinth game server.
- * Schedules tasks for turn timeouts and game duration using scheduled futures.
+ * Manages game and turn timers using Spring's TaskScheduler for scheduled task execution.
+ * Publishes timer expiration events through the ApplicationEventPublisher to notify
+ * the application layer when timeouts occur.
+ * </p>
+ * <p>
+ * This is an infrastructure adapter - a concrete implementation of the application port,
+ * handling the technical details of timer scheduling and event publishing.
  * </p>
  */
 @Component
 public class SpringTimerServiceAdapter implements TimerServicePort {
 
-    /** TaskScheduler for scheduling timer tasks. */
+    /**
+     * Spring TaskScheduler for scheduling delayed tasks.
+     */
     private final TaskScheduler taskScheduler;
-    /** ApplicationEventPublisher for publishing timer events. */
+
+    /**
+     * Application event publisher for notifying the application of timer events.
+     */
     private final ApplicationEventPublisher eventPublisher;
 
-    /** Scheduled future for the game timer task. */
-    private ScheduledFuture<?> gameTask;
-    /** Scheduled future for the turn timer task. */
-    private ScheduledFuture<?> turnTask;
-    /** Stores the total turn time in seconds. */
+    /**
+     * The total turn timeout duration in seconds, configurable via application properties.
+     */
     private final Integer turnTimeoutSeconds;
 
     /**
-     * Constructs a SpringGameTimerService with required dependencies.
-     * @param taskScheduler the TaskScheduler for scheduling tasks
-     * @param eventPublisher the ApplicationEventPublisher for publishing events
-     * @param turnTimeoutSeconds the total turn time in seconds from configuration
+     * Scheduled future for the active game timer task.
+     */
+    private ScheduledFuture<?> gameTask;
+
+    /**
+     * Scheduled future for the active turn timer task.
+     */
+    private ScheduledFuture<?> turnTask;
+
+    /**
+     * Constructs a SpringTimerServiceAdapter with required dependencies.
+     * @param taskScheduler Spring TaskScheduler for scheduling tasks
+     * @param eventPublisher application event publisher for publishing timer events
+     * @param turnTimeoutSeconds the turn timeout duration in seconds from configuration
      */
     public SpringTimerServiceAdapter(
             TaskScheduler taskScheduler,
@@ -49,8 +67,11 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     }
 
     /**
-     * Starts the game timer for the specified duration in seconds.
-     * Schedules a task to end the game after the given duration.
+     * Starts a game timer that will expire after the specified duration.
+     * <p>
+     * Stops any existing game timer before starting a new one.
+     * When the timer expires, publishes a GameTimerExpiredEvent to the application layer.
+     * </p>
      * @param durationSeconds the duration of the game timer in seconds
      */
     @Override
@@ -61,8 +82,12 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
                 Instant.now().plusSeconds(durationSeconds)
         );
     }
+
     /**
      * Stops the currently running game timer, if any.
+     * <p>
+     * Safe to call even if no timer is running.
+     * </p>
      */
     @Override
     public void stopGameTimer() {
@@ -72,8 +97,12 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     }
 
     /**
-     * Starts the turn timer for the specified player, scheduling a timeout task.
-     * @param playerId the ID of the player whose turn timer is started
+     * Starts a turn timer for the specified player that will expire after the configured timeout.
+     * <p>
+     * Stops any existing turn timer before starting a new one.
+     * When the timer expires, publishes a TurnTimerExpiredEvent with the player ID.
+     * </p>
+     * @param playerId the ID of the player whose turn timer is starting
      */
     @Override
     public void startTurnTimer(String playerId) {
@@ -86,6 +115,9 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
 
     /**
      * Stops the currently running turn timer, if any.
+     * <p>
+     * Safe to call even if no timer is running.
+     * </p>
      */
     @Override
     public void stopTurnTimer() {
@@ -95,7 +127,7 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     }
 
     /**
-     * Returns the total turn time in seconds.
+     * Returns the configured turn timeout duration in seconds.
      * @return the total turn time in seconds
      */
     @Override

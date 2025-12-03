@@ -9,11 +9,8 @@ import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 /**
- * Command for pushing a tile into the board.
- * Matches API spec PushTileCommandPayload.
- * <p>
- * Addresses Issue #3.1: Missing Validation Layer
- * </p>
+ * Represents a command for pushing a tile into the board.
+ * This command includes the row or column index, the direction of the push, and the tile entrances.
  */
 public record PushTileCommand(
     @NotNull(message = "Row/column index is required")
@@ -29,9 +26,11 @@ public record PushTileCommand(
 ) implements Command {
 
     /**
-     * Constructor for Jackson deserialization.
-     * Accepts String values from JSON and converts them to Direction enums.
-     * This keeps the application layer free from infrastructure dependencies.
+     * Constructs a PushTileCommand with the specified parameters.
+     *
+     * @param rowOrColIndex the row or column index for the push
+     * @param direction the direction of the push
+     * @param tileEntrances the entrances of the tile being pushed
      */
     @JsonCreator
     public PushTileCommand(
@@ -49,7 +48,8 @@ public record PushTileCommand(
     }
 
     /**
-     * Parses a direction string to Direction enum with clear error messages.
+     * Parses a direction string to a Direction enum.
+     *
      * @param value the string value to parse
      * @param fieldName the field name for error messages
      * @return the parsed Direction
@@ -69,6 +69,11 @@ public record PushTileCommand(
         }
     }
 
+    /**
+     * Retrieves the type of this command.
+     *
+     * @return the command type, which is CommandType.PUSH_TILE
+     */
     @Override
     public CommandType getType() {
         return CommandType.PUSH_TILE;

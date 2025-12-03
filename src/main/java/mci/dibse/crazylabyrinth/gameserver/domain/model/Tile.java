@@ -10,32 +10,50 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Represents a tile on the Crazy Labyrinth game board.
+ * Domain entity representing a single tile on the Crazy Labyrinth game board.
  * <p>
- * Stores tile shape, fixed status, treasure, entrances, and bonus. Provides logic for
- * validating entrances, removing bonuses, and checking exits in a given direction.
- * Returns unmodifiable collections to protect internal state.
+ * An immutable tile that stores its shape, fixed status, treasure content, entrance configuration,
+ * and bonus content. Provides logic for validating entrance orientations, managing bonuses,
+ * and checking available exits in given directions.
  * </p>
  */
 public class Tile {
-    /** The shape of the tile (L, I, T, etc.). */
+    /**
+     * The shape of this tile (L-shaped, T-shaped, or I-shaped).
+     */
     private final TileShape shape;
-    /** Whether the tile is fixed and cannot be moved. */
+
+    /**
+     * Whether this tile is fixed to the board and cannot be moved during shifting operations.
+     */
     private final boolean isFixed;
-    /** The treasure on the tile, if any. */
+
+    /**
+     * The treasure contained on this tile, if any. Null if the tile has no treasure.
+     */
     private final Treasure treasure;
-    /** The set of entrances (directions) for the tile. */
+
+    /**
+     * The set of directions representing the tile's current entrance configuration.
+     */
     private Set<Direction> entrances;
-    /** The bonus on the tile, if any. */
+
+    /**
+     * The bonus contained on this tile, if any. Null if the tile has no bonus.
+     */
     private Bonus bonus;
 
     /**
-     * Constructs a tile with the specified shape, entrances, treasure, bonus, and fixed status.
+     * Constructs a tile with the specified properties.
+     * <p>
+     * The initial entrances are validated against the tile's shape to ensure compatibility.
+     * </p>
      * @param shape the shape of the tile
-     * @param initialEntrances the initial entrances (directions)
-     * @param treasure the treasure on the tile
-     * @param bonus the bonus on the tile
-     * @param isFixed whether the tile is fixed
+     * @param initialEntrances the initial entrance directions for this tile
+     * @param treasure the treasure on this tile, or null
+     * @param bonus the bonus on this tile, or null
+     * @param isFixed whether this tile is fixed and immovable
+     * @throws GameException.InvalidPushException if entrances do not match the shape
      */
     public Tile(TileShape shape, List<Direction> initialEntrances, Treasure treasure, Bonus bonus, boolean isFixed) {
         this.shape = shape;
@@ -46,10 +64,13 @@ public class Tile {
     }
 
     /**
-     * Rotates the tile to a new orientation by setting its entrances.
-     * This is a domain operation used when pushing the spare tile into the board.
-     * @param newEntrances the new entrances (directions) for the rotated tile
-     * @throws GameException.InvalidPushException if entrances do not match the shape
+     * Rotates this tile to a new orientation by updating its entrance configuration.
+     * <p>
+     * This is a domain operation invoked when the spare tile is pushed into the board
+     * to establish its connectivity with adjacent tiles.
+     * </p>
+     * @param newEntrances the new entrance directions for this tile
+     * @throws GameException.InvalidPushException if the entrances do not form a valid orientation for this tile's shape
      */
     public void rotateToOrientation(List<Direction> newEntrances) {
         if (!shape.isValidOrientation(newEntrances)) {
@@ -59,42 +80,56 @@ public class Tile {
     }
 
     /**
-     * Removes the bonus from the tile.
+     * Removes the bonus from this tile.
      */
     public void removeBonus() {
         this.bonus = null;
     }
 
-    // Getters
-
+    /**
+     * Returns the shape of this tile.
+     * @return the tile shape
+     */
     public TileShape getShape() {
         return shape;
     }
 
+    /**
+     * Checks whether this tile is fixed and immovable.
+     * @return true if the tile is fixed, false if it is movable
+     */
     public boolean isFixed() {
         return isFixed;
     }
 
+    /**
+     * Returns the treasure on this tile, if any.
+     * @return the treasure, or null if the tile has no treasure
+     */
     public Treasure getTreasure() {
         return treasure;
     }
 
     /**
-     * Gets an unmodifiable view of the tile's entrances.
-     * @return unmodifiable set of directions
+     * Returns an unmodifiable view of this tile's entrance directions.
+     * @return an immutable set of the entrance directions
      */
     public Set<Direction> getEntrances() {
         return Collections.unmodifiableSet(entrances);
     }
 
+    /**
+     * Returns the bonus on this tile, if any.
+     * @return the bonus, or null if the tile has no bonus
+     */
     public Bonus getBonus() {
         return bonus;
     }
 
     /**
-     * Checks if the tile has an exit in the specified direction.
+     * Checks if this tile has an exit in the specified direction.
      * @param dir the direction to check
-     * @return true if the tile has an exit in the direction, false otherwise
+     * @return true if the tile has an entrance/exit in the given direction, false otherwise
      */
     public boolean hasExit(Direction dir) {
         return entrances.contains(dir);

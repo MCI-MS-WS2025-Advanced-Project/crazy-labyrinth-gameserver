@@ -10,23 +10,24 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Mapper that transforms application models to presentation layer DTOs.
- * This is a pure mapper - it only transforms data structures, does not query services.
+ * Mapper for transforming application layer models to presentation layer DTOs.
  * <p>
- * Phase 5 Refactoring: Uses EnrichedPlayer from application layer.
- * Application layer enriches players with session state, keeping infrastructure
- * free from application service dependencies (proper hexagonal architecture).
+ * Pure data transformation component - transforms application models to presentation DTOs
+ * for client communication without querying services or modifying state.
+ * Maintains clean separation between application and presentation concerns.
+ * </p>
+ * <p>
+ * Receives enriched application models from the application layer (with session state already
+ * included) and maps them to presentation DTOs for JSON serialization and client transmission.
  * </p>
  */
 @Component
 public class PresentationDTOMapper {
 
-    // ========== Player Mapping Methods ==========
-
     /**
-     * Maps EnrichedPlayer to PlayerInfoDTO.
-     * @param playerWithSessionState the enriched player from application layer
-     * @return PlayerInfoDTO for presentation
+     * Maps an enriched player to a PlayerInfoDTO for basic player information.
+     * @param playerWithSessionState the enriched player with session state from application layer
+     * @return PlayerInfoDTO for presentation, or null if input is null
      */
     public PlayerInfoDTO toPresentation(PlayerWithSessionState playerWithSessionState) {
         if (playerWithSessionState == null) return null;
@@ -40,9 +41,9 @@ public class PresentationDTOMapper {
     }
 
     /**
-     * Maps EnrichedPlayer to PlayerStateDTO with full game state.
-     * @param playerWithSessionState the enriched player from application layer
-     * @return PlayerStateDTO for presentation
+     * Maps an enriched player to a PlayerStateDTO with complete game state information.
+     * @param playerWithSessionState the enriched player with session state from application layer
+     * @return PlayerStateDTO with full player game state, or null if input is null
      */
     public PlayerStateDTO toPresentationState(PlayerWithSessionState playerWithSessionState) {
         if (playerWithSessionState == null) return null;
@@ -75,9 +76,9 @@ public class PresentationDTOMapper {
     }
 
     /**
-     * Maps list of EnrichedPlayers to list of PlayerStateDTOs.
-     * @param playerWithSessionStates the enriched players
-     * @return list of PlayerStateDTOs
+     * Maps a list of enriched players to a list of PlayerStateDTOs.
+     * @param playerWithSessionStates the enriched players from application layer
+     * @return list of PlayerStateDTOs with full game state for each player
      */
     public List<PlayerStateDTO> toPresentationPlayerStates(List<PlayerWithSessionState> playerWithSessionStates) {
         return playerWithSessionStates.stream()

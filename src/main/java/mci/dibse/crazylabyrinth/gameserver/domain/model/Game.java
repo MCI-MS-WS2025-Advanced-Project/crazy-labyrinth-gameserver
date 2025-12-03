@@ -14,59 +14,84 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Represents a Crazy Labyrinth game instance, including board, players, and game state.
+ * Domain aggregate root representing a Crazy Labyrinth game instance.
  * <p>
- * This is a rich domain entity that encapsulates all game logic and enforces business rules.
- * Manages turn order, player actions, game status, and winner determination.
+ * Encapsulates all game state including the board, players, game status, and turn management.
+ * Enforces all game business rules and domain logic. Publishes domain events for significant
+ * game occurrences.
  * </p>
  * <p>
- * Domain services like PathFindingService are injected via constructor to maintain
- * clean architecture and proper dependency injection within the domain layer.
+ * As an aggregate root, Game controls access to its contained entities (Board, Players) and
+ * ensures consistency of the entire game state. Domain services like PathFindingService are
+ * injected to maintain clean architecture and dependency injection within the domain layer.
  * </p>
  */
 public class Game {
 
-    /** Unique identifier for the game instance. */
+    /**
+     * Unique identifier for this game instance.
+     */
     private final String id = UUID.randomUUID().toString();
 
-    /** The game board. */
+    /**
+     * The game board containing all tiles and game layout.
+     */
     private final Board board;
 
-    /** List of players in the game. */
+    /**
+     * The list of players participating in this game.
+     */
     private final List<Player> players;
 
-    /** Index for fast player lookup by ID - improves performance from O(n) to O(1). */
+    /**
+     * Index map for fast O(1) player lookup by ID instead of O(n) list search.
+     */
     private final java.util.Map<String, Player> playerIndex = new java.util.HashMap<>();
 
-    /** Domain service for pathfinding - injected to maintain clean architecture. */
+    /**
+     * Domain service for pathfinding operations during gameplay.
+     */
     private final PathFindingService pathFindingService;
 
-    /** Current game status (LOBBY, IN_PROGRESS, FINISHED). */
+    /**
+     * The current lifecycle status of the game (LOBBY, IN_PROGRESS, or FINISHED).
+     */
     private GameStatus status = GameStatus.LOBBY;
 
-    /** Current turn phase (WAITING_FOR_PUSH, WAITING_FOR_MOVE, etc.). */
+    /**
+     * The current turn phase of the active player (WAITING_FOR_PUSH or WAITING_FOR_MOVE).
+     */
     private TurnState turnState = TurnState.WAITING_FOR_PUSH;
 
-    /** The winning player, if the game is finished. */
+    /**
+     * The player who has won the game, if the game is finished. Null otherwise.
+     */
     private Player winner;
 
-    /** Index of the current player in the players list. */
+    /**
+     * The index of the current player in the players list.
+     */
     private int currentPlayerIndex = 0;
 
-    /** Domain events that have occurred during this aggregate's operations. */
+    /**
+     * List of domain events that have occurred during game operations.
+     * Events are collected for publication to interested subscribers.
+     */
     private final List<DomainEvent> domainEvents = new ArrayList<>();
 
     /**
-     * Constructs a Game instance with the given board, players, and domain services.
-     * @param board the game board
-     * @param players the list of players
-     * @param pathFindingService the pathfinding domain service
+     * Constructs a Game instance with the specified board, players, and dependencies.
+     * <p>
+     * Builds an internal player index for fast lookups.
+     * </p>
+     * @param board the game board (may be null for a lobby game)
+     * @param players the list of players (may be empty for a new lobby)
+     * @param pathFindingService the pathfinding domain service for validating moves
      */
     public Game(Board board, List<Player> players, PathFindingService pathFindingService) {
         this.board = board;
         this.players = players;
         this.pathFindingService = pathFindingService;
-        // Build player index for fast lookups
         if (players != null) {
             for (Player player : players) {
                 playerIndex.put(player.getId(), player);
@@ -74,35 +99,61 @@ public class Game {
         }
     }
 
-    // Getters
-
+    /**
+     * Returns the unique identifier of this game.
+     * @return the game ID
+     */
     public String getId() {
         return id;
     }
 
+    /**
+     * Returns the game board.
+     * @return the board
+     */
     public Board getBoard() {
         return board;
     }
 
+    /**
+     * Returns an unmodifiable view of all players in this game.
+     * @return the player list
+     */
     public List<Player> getPlayers() {
         return Collections.unmodifiableList(players);
     }
 
+    /**
+     * Returns the current lifecycle status of the game.
+     * @return the game status
+     */
     public GameStatus getStatus() {
         return status;
     }
 
+    /**
+     * Returns the current turn phase of the active player.
+     * @return the turn state
+     */
     public TurnState getTurnState() {
         return turnState;
     }
 
+    /**
+     * Returns the player who has won the game, if finished.
+     * @return the winning player, or null if no winner
+     */
     public Player getWinner() {
         return winner;
     }
 
     /**
      * Returns all domain events that have occurred and clears the list.
-     * @return list of domain events
+     * <p>
+     * Allows the application layer to collect and publish events to interested subscribers.
+     * Events are cleared after retrieval to prevent duplicate publishing.
+     * </p>
+     * @return a list of domain events
      */
     public List<DomainEvent> getDomainEvents() {
         return new ArrayList<>(domainEvents);
@@ -116,7 +167,10 @@ public class Game {
     }
 
     /**
-     * Registers a domain event.
+     * Registers a domain event with the aggregate.
+     * <p>
+     * Events are stored internally and provided to the application layer for publishing.
+     * </p>
      * @param event the domain event to register
      */
     private void registerEvent(DomainEvent event) {
@@ -124,7 +178,11 @@ public class Game {
     }
 
     /**
-     * Starts the game: randomizes turn order, sets status to IN_PROGRESS, and resets turn state.
+     * Starts the game, initializing gameplay.
+     * <p>
+     * Randomizes player turn order, sets status to IN_PROGRESS, and resets the turn state
+     * to WAITING_FOR_PUSH. Publishes a GameStartedEvent.
+     * </p>
      */
     public void start() {
         Collections.shuffle(players);
@@ -137,15 +195,16 @@ public class Game {
     }
 
     /**
-     * Advances to the next player's turn and resets the turn phase.
+     * Advances the game to the next player's turn.
+     * <p>
+     * Cycles the current player index, resets the turn state to WAITING_FOR_PUSH,
+     * and publishes a TurnAdvancedEvent.
+     * </p>
      */
     private void nextTurn() {
         String previousPlayerId = getCurrentPlayer() != null ? getCurrentPlayer().getId() : null;
 
-        // Cycle to next player
         this.currentPlayerIndex = (this.currentPlayerIndex + 1) % players.size();
-
-        // Reset phase for the new player
         this.turnState = TurnState.WAITING_FOR_PUSH;
 
         String currentPlayerId = getCurrentPlayer() != null ? getCurrentPlayer().getId() : null;
@@ -153,8 +212,8 @@ public class Game {
     }
 
     /**
-     * Returns the current player whose turn it is.
-     * @return the current Player, or null if no players exist
+     * Returns the player whose turn it currently is.
+     * @return the current player, or null if no players exist
      */
     public Player getCurrentPlayer() {
         if (players.isEmpty()) return null;
@@ -162,7 +221,7 @@ public class Game {
     }
 
     /**
-     * Checks if the given player ID matches the current player.
+     * Checks if the specified player is the current player whose turn it is.
      * @param playerId the player ID to check
      * @return true if the player is the current player, false otherwise
      */
@@ -171,11 +230,10 @@ public class Game {
     }
 
     /**
-     * Finds and returns the player with the given ID.
-     * Uses index for O(1) lookup performance.
-     * @param playerId the player ID to look up
+     * Retrieves a player by ID using fast index lookup.
+     * @param playerId the ID of the player to find
      * @return the Player with the specified ID
-     * @throws GameException.GeneralGameException if not found
+     * @throws GameException.GeneralGameException if the player is not found
      */
     public Player getPlayer(String playerId) {
         Player player = playerIndex.get(playerId);
@@ -186,9 +244,9 @@ public class Game {
     }
 
     /**
-     * Swaps the positions of two players by their IDs.
-     * @param p1Id the first player's ID
-     * @param p2Id the second player's ID
+     * Swaps the board positions of two players.
+     * @param p1Id the ID of the first player
+     * @param p2Id the ID of the second player
      */
     public void executeSwap(String p1Id, String p2Id) {
         Player p1 = getPlayer(p1Id);
@@ -200,8 +258,11 @@ public class Game {
     }
 
     /**
-     * Validates that the game is in a running state.
-     * @throws GameException if game is not initialized, not started, or finished
+     * Validates that the game is currently in progress.
+     * <p>
+     * Throws an exception if the game is in LOBBY or FINISHED status.
+     * </p>
+     * @throws GameException.GeneralGameException if the game is not in progress
      */
     public void ensureGameIsRunning() {
         if (status == GameStatus.LOBBY) {
@@ -213,9 +274,9 @@ public class Game {
     }
 
     /**
-     * Validates that it's the specified player's turn.
+     * Validates that the specified player's turn is active.
      * @param playerId the player ID to validate
-     * @throws GameException.NotYourTurnException if it's not the player's turn
+     * @throws GameException.NotYourTurnException if it is not the player's turn
      */
     public void ensureIsPlayerTurn(String playerId) {
         if (!isCurrentPlayer(playerId)) {
@@ -225,8 +286,8 @@ public class Game {
 
     /**
      * Validates that the game is in the required turn state.
-     * @param requiredState the required turn state
-     * @throws GameException if the game is in the wrong phase
+     * @param requiredState the expected turn state
+     * @throws GameException.GeneralGameException if the game is in a different turn state
      */
     public void ensureTurnState(TurnState requiredState) {
         if (requiredState != null && turnState != requiredState) {
@@ -235,8 +296,8 @@ public class Game {
     }
 
     /**
-     * Validates that the game is in the lobby state.
-     * @throws GameException if game has already started or finished
+     * Validates that the game is in the lobby phase.
+     * @throws GameException.GeneralGameException if the game has already started or finished
      */
     public void ensureInLobby() {
         if (status != GameStatus.LOBBY) {
@@ -244,10 +305,9 @@ public class Game {
         }
     }
 
-
     /**
-     * Validates that there are enough players to start the game.
-     * @throws GameException if there are fewer than 2 players
+     * Validates that the minimum number of players to start a game are present.
+     * @throws GameException.GeneralGameException if fewer than 2 players are in the game
      */
     public void ensureMinimumPlayers() {
         if (players.size() < 2) {
@@ -256,11 +316,14 @@ public class Game {
     }
 
     /**
-     * Executes a tile push action for the current player.
-     * Updates board state and all player positions affected by the shift.
+     * Executes a standard tile push action by the current player.
+     * <p>
+     * Validates game state, player turn, and turn phase. Shifts the board, updates all player
+     * positions if affected, transitions to WAITING_FOR_MOVE phase, and publishes a BoardShiftedEvent.
+     * </p>
      * @param playerId the ID of the player performing the push
-     * @param rowOrColIndex the row or column index to push
-     * @param direction the direction to push
+     * @param rowOrColIndex the row or column index to shift
+     * @param direction the direction to shift
      * @param tileEntrances the new entrance configuration for the spare tile
      * @throws GameException if validation fails
      */
@@ -282,13 +345,16 @@ public class Game {
     }
 
     /**
-     * Executes a pawn move action for the current player.
-     * Handles tile interaction (treasure collection and bonus pickup).
-     * Checks for win condition and finishes game if player has won.
-     * Uses injected PathFindingService directly - proper domain-driven design.
-     * @param playerId the ID of the player performing the move
-     * @param targetCoordinates the target coordinates to move to
-     * @throws GameException if validation fails
+     * Executes a standard pawn movement action by the current player.
+     * <p>
+     * Validates game state, player turn, and turn phase. Uses the PathFindingService to verify
+     * the path is valid. Moves the player, handles tile interactions (treasures and bonuses),
+     * checks for win condition, and either finishes the game or advances to the next turn.
+     * Publishes PlayerMovedEvent and related tile interaction events.
+     * </p>
+     * @param playerId the ID of the player moving
+     * @param targetCoordinates the destination coordinates
+     * @throws GameException if validation or pathfinding fails
      */
     public void executeMove(String playerId, Coordinates targetCoordinates) {
         ensureGameIsRunning();
@@ -319,10 +385,13 @@ public class Game {
     }
 
     /**
-     * Executes the Beam bonus, allowing the player to teleport to any tile.
-     * Checks for win condition and finishes game if player has won.
+     * Executes the Beam bonus, allowing the current player to teleport to any tile.
+     * <p>
+     * Validates game state, player turn, turn phase, and bonus availability. Moves the player
+     * to the target location, handles tile interactions, checks for win condition, and publishes events.
+     * </p>
      * @param playerId the ID of the player using the bonus
-     * @param targetCoordinates the target coordinates to beam to
+     * @param targetCoordinates the destination to beam to
      * @throws GameException if validation fails or bonus not available
      */
     public void executeBeamBonus(String playerId, Coordinates targetCoordinates) {
@@ -353,8 +422,11 @@ public class Game {
     }
 
     /**
-     * Executes the Swap bonus, swapping positions with another player.
-     * Checks for win condition and finishes game if player has won.
+     * Executes the Swap bonus, exchanging the current player's position with another player's.
+     * <p>
+     * Validates game state, player turn, turn phase, and bonus availability. Swaps positions,
+     * handles tile interactions for the acting player, checks for win condition, and publishes events.
+     * </p>
      * @param playerId the ID of the player using the bonus
      * @param targetPlayerId the ID of the player to swap with
      * @throws GameException if validation fails or bonus not available
@@ -387,7 +459,11 @@ public class Game {
     }
 
     /**
-     * Executes the Push Fixed bonus, allowing pushing a normally fixed row/column.
+     * Executes the Push Fixed bonus, allowing the current player to push a normally immovable row/column.
+     * <p>
+     * Validates game state, player turn, turn phase, and bonus availability. Uses shiftForce to bypass
+     * fixed tile restrictions, updates player positions, transitions to WAITING_FOR_MOVE, and publishes events.
+     * </p>
      * @param playerId the ID of the player using the bonus
      * @param rowOrColIndex the row or column index to push
      * @param direction the direction to push
@@ -419,7 +495,11 @@ public class Game {
     }
 
     /**
-     * Executes the Push Twice bonus, allowing the player to push again.
+     * Executes the Push Twice bonus, allowing the current player to push again in the same turn.
+     * <p>
+     * Validates game state, player turn, turn phase, and bonus availability. Transitions the
+     * turn state back to WAITING_FOR_PUSH and publishes a BonusUsedEvent.
+     * </p>
      * @param playerId the ID of the player using the bonus
      * @throws GameException if validation fails or bonus not available
      */
@@ -440,8 +520,12 @@ public class Game {
     }
 
     /**
-     * Handles tile interaction when a player lands on a tile.
-     * Manages treasure collection and bonus pickup.
+     * Handles tile interactions when a player lands on a tile.
+     * <p>
+     * Manages treasure collection and bonus pickup. If the tile contains the player's current
+     * target treasure, it is collected and the next target is assigned. Bonuses on the tile
+     * are added to the player's inventory and removed from the tile.
+     * </p>
      * @param player the player landing on the tile
      * @param coordinates the coordinates of the tile
      */
@@ -470,16 +554,19 @@ public class Game {
 
     /**
      * Checks if the current player has won the game.
-     * @return true if the current player has won, false otherwise
+     * @return true if the current player has satisfied the win condition, false otherwise
      */
     public boolean hasCurrentPlayerWon() {
         return getCurrentPlayer() != null && getCurrentPlayer().hasWon();
     }
 
     /**
-     * Finishes the game with the current player as winner.
-     * Business rule: Called when a player achieves the win condition (all treasures + home).
-     * Sets the game status to FINISHED and records the current player as winner.
+     * Finishes the game with the current player as the winner.
+     * <p>
+     * Sets the game status to FINISHED and records the current player as the winner.
+     * Publishes a GameFinishedEvent.
+     * Business rule: Called when a player collects all treasures and returns home.
+     * </p>
      */
     public void finishWithCurrentPlayerAsWinner() {
         Player winner = getCurrentPlayer();
@@ -489,10 +576,12 @@ public class Game {
     }
 
     /**
-     * Finishes the game early due to time expiration.
-     * Business rule: Player with the most treasures found wins.
-     * If there's a tie, the first player found with max treasures wins.
-     * Sets the game status to FINISHED and records the winner.
+     * Finishes the game early due to time expiration or other game-ending conditions.
+     * <p>
+     * Determines the winner by finding the player with the most treasures collected.
+     * In case of a tie, the first player encountered with the maximum treasures wins.
+     * Sets the game status to FINISHED and publishes a GameFinishedEvent.
+     * </p>
      */
     public void finishGameEarly() {
         Player winner = players.stream()
@@ -505,10 +594,12 @@ public class Game {
     }
 
     /**
-     * Cancels the game with a specified reason.
-     * Sets the game status to FINISHED without a winner.
-     * Generic domain operation - doesn't know about AI or specific cancellation reasons.
-     * @param reason the reason for cancellation
+     * Cancels the game early with a specified reason.
+     * <p>
+     * Sets the game status to FINISHED without declaring a winner.
+     * Publishes a GameCancelledEvent with the cancellation reason.
+     * </p>
+     * @param reason a description of why the game was cancelled
      */
     public void cancel(String reason) {
         this.status = GameStatus.FINISHED;
@@ -516,13 +607,15 @@ public class Game {
         registerEvent(new GameCancelledEvent(id, reason));
     }
 
-    // ========== Lobby Management Operations ==========
-
     /**
-     * Adds a player to the lobby.
-     * This method maintains aggregate boundaries by controlling player addition.
+     * Adds a player to the game during the lobby phase.
+     * <p>
+     * Validates that the game is in the LOBBY status and that the player is not null.
+     * Maintains the player index for fast lookups.
+     * </p>
      * @param player the player to add
      * @throws GameException if game is not in lobby state
+     * @throws IllegalArgumentException if player is null
      */
     public void addPlayer(Player player) {
         ensureInLobby();
@@ -534,12 +627,10 @@ public class Game {
     }
 
     /**
-     * Gets the count of players currently in the game/lobby.
-     * @return the number of players
+     * Gets the current number of players in the game.
+     * @return the player count
      */
     public int getPlayerCount() {
         return players.size();
     }
-
-    // ========== End Lobby Management Operations ==========
 }

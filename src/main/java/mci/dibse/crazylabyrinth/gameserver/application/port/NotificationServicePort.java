@@ -7,81 +7,75 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import java.util.List;
 
 /**
- * NotificationService provides methods for broadcasting game events and updates to clients.
+ * Application port defining the contract for client notifications.
  * <p>
- * Phase 5 Refactoring: Uses EnrichedPlayer to combine domain state with session state.
- * Application layer enriches players before passing to infrastructure, keeping infrastructure
- * free from application service dependencies (proper hexagonal architecture).
- * </p>
- * <p>
- * Addresses Issue #27: No Clear Application Boundary
- * Addresses Issue #13: Notification Service Interface Uses Domain Models
+ * Abstracts the infrastructure concern of sending events to connected clients.
+ * Allows for different notification implementations (WebSocket, polling, etc.)
+ * while keeping the application layer decoupled from transport specifics.
  * </p>
  */
 public interface NotificationServicePort {
 
     /**
-     * Broadcasts the current list of players in the lobby to all clients.
-     * Players are enriched with session state by application layer.
-     * @param players the list of enriched players
+     * Broadcasts the current lobby state to all connected clients.
+     * @param players the list of players with their session state
      */
     void notifyLobbyState(List<PlayerWithSessionState> players);
 
     /**
-     * Broadcasts that the game has officially started, including the initial board state.
-     * @param gameState the initial game state
+     * Broadcasts game start notification to all clients with initial game state.
+     * @param gameState the initial game state after starting
      */
     void notifyGameStarted(GameState gameState);
 
     /**
-     * Broadcasts the full current state of the game (board and players) to all clients.
-     * Should be called after every move or push.
-     * @param gameState the current game state as DTO
+     * Broadcasts the current game state to all connected clients.
+     * @param gameState the current game state
      */
     void notifyGameStateUpdate(GameState gameState);
 
     /**
-     * Broadcasts whose turn it is and the current spare tile to all clients.
-     * @param playerTurn the player turn information as DTO
+     * Broadcasts turn information to all clients.
+     * @param playerTurn the details of the current player's turn
      */
     void notifyPlayerTurn(PlayerTurn playerTurn);
 
     /**
-     * Broadcasts that a player has unlocked an achievement to all clients.
+     * Broadcasts achievement unlocked notification to all clients.
      * @param playerId the ID of the player who unlocked the achievement
      * @param achievementType the type of achievement unlocked
      */
     void notifyAchievementUnlocked(String playerId, AchievementType achievementType);
 
     /**
-     * Broadcasts the final results of the game, including the winner and ranking.
-     * @param winnerId the ID of the winning player (may be null if no winner)
+     * Broadcasts game over notification with final results and rankings to all clients.
+     * @param winnerId the ID of the winning player (or null if no winner)
      * @param ranking the final ranking of all players
      */
     void notifyGameOver(String winnerId, List<RankingEntry> ranking);
 
     /**
-     * Broadcasts that a player has disconnected from the game to all clients.
-     * @param playerId the ID of the disconnected player
+     * Broadcasts player disconnection notification to all clients.
+     * @param playerId the ID of the player who disconnected
      */
     void notifyPlayerDisconnected(String playerId);
 
     /**
-     * Sends a unicast notification to a specific player about their next target treasure card.
-     * @param playerId the ID of the player to notify
-     * @param treasure the next treasure card for the player as DTO
+     * Sends next treasure card notification to a specific player.
+     * @param playerId the ID of the player
+     * @param treasure the next treasure card assigned to the player
      */
     void sendNextTreasure(String playerId, Treasure treasure);
 
     /**
-     * Sends a unicast acknowledgement to a player for a successful connection, including their assigned Player ID.
+     * Sends connection acknowledgement to a specific player.
      * @param playerId the ID of the player to acknowledge
      */
     void sendConnectAck(String playerId);
 
     /**
-     * Sends a unicast notification to a player with their current game information.
-     * @param playerId the ID of the player to notify
+     * Sends server information to a specific player.
+     * @param playerId the ID of the player
      */
     void sendServerInfo(String playerId);
 }

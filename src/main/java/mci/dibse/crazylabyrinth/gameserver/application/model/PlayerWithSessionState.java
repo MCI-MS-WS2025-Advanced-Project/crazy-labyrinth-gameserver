@@ -3,9 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.model;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 
 /**
- * Enriched player view that combines domain Player with session state.
+ * Represents an enriched player view combining domain player data with session state.
  * Used as a boundary object between application and infrastructure layers.
- * This allows infrastructure to remain free of session state dependencies.
  */
 public class PlayerWithSessionState {
     private final Player player;
@@ -30,4 +29,3 @@ public class PlayerWithSessionState {
         return isReady;
     }
 }
-

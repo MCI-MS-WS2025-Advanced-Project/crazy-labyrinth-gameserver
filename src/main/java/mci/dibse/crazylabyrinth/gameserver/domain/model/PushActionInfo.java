@@ -3,20 +3,24 @@ package mci.dibse.crazylabyrinth.gameserver.domain.model;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 /**
- * Immutable value object representing information about a push action.
+ * Immutable value object representing information about a board push action.
  * <p>
- * This is a domain value object - it belongs in the domain layer as it represents
- * game state information.
+ * Tracks the row or column index and direction of a tile push operation.
+ * Used by the Board entity to prevent immediate move reversals, enforcing the rule
+ * that a player cannot push the same row/column back in the opposite direction immediately
+ * after another player's push.
+ * This is implemented as a Java record to ensure immutability and proper value semantics.
  * </p>
- * <p>
- * Used to track the last push action to prevent immediate reversals.
- * </p>
- * @param index the row or column index that was pushed
- * @param direction the direction of the push
+ * @param index the row or column index that was pushed (0-based)
+ * @param direction the direction of the push (LEFT, RIGHT, UP, or DOWN)
  */
 public record PushActionInfo(int index, Direction direction) {
     /**
-     * Validates push action info.
+     * Constructs a PushActionInfo with validation of its properties.
+     * <p>
+     * Ensures the index is non-negative and the direction is not null.
+     * </p>
+     * @throws IllegalArgumentException if index is negative or direction is null
      */
     public PushActionInfo {
         if (index < 0) {
@@ -28,10 +32,14 @@ public record PushActionInfo(int index, Direction direction) {
     }
 
     /**
-     * Checks if this push action is the reverse of another push action.
-     * @param otherIndex the other push index
-     * @param otherDir the other push direction
-     * @return true if this is the reverse action
+     * Determines if this push action is the reverse of another push action.
+     * <p>
+     * A push is considered a reversal if it affects the same index and moves in
+     * the opposite direction (e.g., LEFT vs RIGHT, UP vs DOWN).
+     * </p>
+     * @param otherIndex the row or column index of the potential reverse action
+     * @param otherDir the direction of the potential reverse action
+     * @return true if the other action would reverse this push, false otherwise
      */
     public boolean isReverseOf(int otherIndex, Direction otherDir) {
         if (this.index != otherIndex) {

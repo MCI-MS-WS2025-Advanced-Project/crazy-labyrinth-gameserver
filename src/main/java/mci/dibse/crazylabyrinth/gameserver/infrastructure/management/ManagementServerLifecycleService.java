@@ -27,54 +27,88 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Service responsible for managing the lifecycle of the game server's registration with the management server.
+ * Service for managing the game server's lifecycle with the management server.
  * <p>
- * Handles initial registration, periodic heartbeats, and graceful deregistration.
+ * Handles server registration on startup, periodic heartbeat updates to indicate
+ * availability, and graceful deregistration on shutdown. Enables the central
+ * management server to track and coordinate multiple game server instances.
  * </p>
  */
 @Service
 public class ManagementServerLifecycleService {
 
-    /** Logger for lifecycle and heartbeat events. */
+    /**
+     * Logger for lifecycle events, registration, and heartbeat operations.
+     */
     private static final Logger log = LoggerFactory.getLogger(ManagementServerLifecycleService.class);
 
-    /** HTTP client for communicating with the management server. */
+    /**
+     * HTTP client for communicating with the management server.
+     */
     private final ManagementServerClient managementServerClient;
-    /** Repository for accessing current game state. */
+
+    /**
+     * Repository for accessing the current game state.
+     */
     private final GameRepositoryPort gameRepository;
 
-    /** Server name for registration. */
+    /**
+     * The name of this game server instance.
+     */
     private final String serverName;
-    /** Server URI for registration. */
+
+    /**
+     * The URI (host) where this game server is running.
+     */
     private final String serverUri;
-    /** Server port for WebSocket connections. */
+
+    /**
+     * The port number for WebSocket connections.
+     */
     private final int serverPort;
-    /** WebSocket endpoint path. */
+
+    /**
+     * The WebSocket endpoint path for game connections.
+     */
     private final String websocketEndpoint;
-    /** Maximum number of players allowed. */
+
+    /**
+     * Maximum number of concurrent players allowed in a game.
+     */
     private final int maxPlayers;
-    /** Heartbeat interval in seconds. */
+
+    /**
+     * Interval in seconds between heartbeat updates to the management server.
+     */
     private final long heartbeatIntervalSeconds;
-    /** Whether to auto-register on startup. */
+
+    /**
+     * Whether to automatically register with the management server on startup.
+     */
     private final boolean autoRegister;
 
-    /** Registered server ID from management server. */
+    /**
+     * The server ID assigned by the management server upon registration.
+     */
     @Getter
     private String registeredServerId;
-    /** Scheduler for periodic heartbeat tasks. */
+
+    /**
+     * Scheduler for executing periodic heartbeat tasks.
+     */
     private ScheduledExecutorService scheduler;
 
     /**
-     * Constructs the lifecycle service with required dependencies and configuration.
+     * Constructs the lifecycle service with required dependencies and configuration values.
      * @param managementServerClient HTTP client for management server communication
-     * @param gameRepository GameRepository for game state
-     * @param serverName Name of the server
-     * @param serverUri URI of the server
-     * @param serverPort WebSocket port
+     * @param gameRepository repository for accessing game state
+     * @param serverName name of this game server instance
+     * @param serverUri URI where this game server is running
+     * @param serverPort port for WebSocket connections
      * @param websocketEndpoint WebSocket endpoint path
-     * @param maxPlayers Maximum allowed players
-     * @param heartbeatIntervalSeconds Heartbeat interval in seconds
-     * @param autoRegister Whether to auto-register on startup
+     * @param maxPlayers maximum concurrent players allowed
+     * @param heartbeatIntervalSeconds interval between heartbeats in seconds
+     * @param autoRegister whether to auto-register on startup
      */
     public ManagementServerLifecycleService(
             ManagementServerClient managementServerClient,

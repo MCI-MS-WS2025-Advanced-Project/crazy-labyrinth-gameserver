@@ -13,20 +13,54 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Handles application events and triggers appropriate notifications and use cases.
- * Coordinates infrastructure concerns in response to application-level events.
+ * Handler for application-level events and coordinator of related infrastructure concerns.
+ * <p>
+ * Listens for application events (lobbies, connections, notifications, timers) and
+ * coordinates appropriate infrastructure responses such as client notifications and
+ * service invocations.
+ * </p>
  */
 @Component
 public class ApplicationEventHandler {
 
+    /**
+     * Logger for event handling diagnostics and errors.
+     */
     private static final Logger log = LoggerFactory.getLogger(ApplicationEventHandler.class);
 
+    /**
+     * Port for sending notifications to connected clients.
+     */
     private final NotificationServicePort notificationService;
+
+    /**
+     * Mapper for transforming application models to DTOs.
+     */
     private final ApplicationDTOMapper applicationDtoMapper;
+
+    /**
+     * Service for coordinating game completion and finalization.
+     */
     private final GameFinalizationService gameFinalizationService;
+
+    /**
+     * Use case for handling player timeout scenarios.
+     */
     private final HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase;
+
+    /**
+     * Repository for accessing the current game state.
+     */
     private final GameRepositoryPort gameRepository;
 
+    /**
+     * Constructs an ApplicationEventHandler with required dependencies.
+     * @param notificationService port for sending notifications to clients
+     * @param applicationDtoMapper mapper for application models
+     * @param gameFinalizationService service for game completion
+     * @param handlePlayerTimeoutUseCase use case for timeout handling
+     * @param gameRepository repository for game state
+     */
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
@@ -42,7 +76,7 @@ public class ApplicationEventHandler {
 
     /**
      * Handles LobbyStateChangedEvent by notifying all clients of the updated lobby state.
-     * This is an application-level concern related to lobby management.
+     *
      * @param event the lobby state changed event
      */
     @EventListener
@@ -52,7 +86,7 @@ public class ApplicationEventHandler {
 
     /**
      * Handles PlayerConnectedEvent by sending connection acknowledgment and server info.
-     * This is an application-level concern related to player connectivity.
+     *
      * @param event the player connected event
      */
     @EventListener
@@ -63,8 +97,7 @@ public class ApplicationEventHandler {
 
     /**
      * Handles PlayerTurnStartedEvent by notifying all clients whose turn it is.
-     * This event contains timer information which is an application-layer concern.
-     * Event already contains DTOs, so no mapping is needed.
+     *
      * @param event the player turn started event
      */
     @EventListener
@@ -140,4 +173,3 @@ public class ApplicationEventHandler {
         }
     }
 }
-

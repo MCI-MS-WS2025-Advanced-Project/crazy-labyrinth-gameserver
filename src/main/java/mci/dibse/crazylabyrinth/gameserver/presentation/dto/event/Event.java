@@ -7,6 +7,17 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
 
+/**
+ * Abstract base class for all presentation layer events sent to WebSocket clients.
+ * <p>
+ * Uses Jackson polymorphic deserialization to automatically deserialize JSON messages
+ * into the appropriate event subclass based on the "type" field.
+ * </p>
+ * <p>
+ * All events are sent over WebSocket and include a type field for client-side routing.
+ * Uses Lombok for automatic generation of getters, setters, equals, and hashCode.
+ * </p>
+ */
 @Data
 @EqualsAndHashCode
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", visible = true)
@@ -24,11 +35,21 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
     @JsonSubTypes.Type(value = NextTreasureCardEvent.class, name = "NEXT_TREASURE")
 })
 public abstract class Event {
+    /**
+     * The event type, used for polymorphic deserialization in JSON.
+     */
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private EventType type;
 
+    /**
+     * Default constructor for deserialization.
+     */
     public Event() {}
 
+    /**
+     * Constructs an Event with the specified type.
+     * @param type the event type
+     */
     public Event(EventType type) {
         this.type = type;
     }

@@ -1,22 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.application.model.enums;
 
 /**
- * Represents who/what is controlling a player's actions.
- * <p>
- * This is an application-layer concept - the domain doesn't care about this.
- * The domain only enforces game rules; the application layer determines
- * whether moves come from humans, AI, or other sources.
- * </p>
+ * Enum representing the control strategy for a player in the Crazy Labyrinth game.
+ * Specifies whether the player is controlled by a human or an AI.
  */
 public enum PlayerControlStrategy {
+
     /**
-     * Controlled by a connected human player via WebSocket.
+     * Indicates that the player is controlled by a human.
      */
     HUMAN,
 
     /**
-     * Controlled by AI (disconnected player or manual toggle).
+     * Indicates that the player is controlled by an AI.
      */
-    AI,
+    AI
 }
-

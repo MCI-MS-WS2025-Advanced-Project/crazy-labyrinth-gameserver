@@ -14,25 +14,38 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Manages WebSocket connections and player-session associations for the game server.
  * <p>
- * Provides methods to add/remove connections, bind player IDs to sessions, broadcast messages,
- * and send messages to specific players. Acts as the bridge between player IDs and network connections.
- * Pure infrastructure concern - provides low-level connection management for adapters.
+ * Provides thread-safe methods to add/remove connections, bind player IDs to sessions,
+ * broadcast messages, and send messages to specific players. Serves as the bridge between
+ * application layer player IDs and the underlying WebSocket infrastructure.
+ * </p>
+ * <p>
+ * This is a low-level infrastructure component handling pure connection management concerns.
  * </p>
  */
 @Component
 public class WebSocketConnectionManager {
 
-    /** Logger for connection management events and errors. */
+    /**
+     * Logger for connection management events and error conditions.
+     */
     private static final Logger log = LoggerFactory.getLogger(WebSocketConnectionManager.class);
 
-    /** Stores active WebSocket sessions by session ID. */
+    /**
+     * Thread-safe map storing all active WebSocket sessions indexed by session ID.
+     */
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
 
-    /** Maps player IDs to session IDs for reverse lookup. */
+    /**
+     * Thread-safe map mapping player IDs to their associated session IDs for reverse lookup.
+     */
     private final Map<String, String> playerSessionMap = new ConcurrentHashMap<>();
 
     /**
-     * Adds a new WebSocket session to the manager.
+     * Adds a new WebSocket session to the connection manager.
+     * <p>
+     * Called when a new WebSocket connection is established but before the player
+     * has identified themselves.
+     * </p>
      * @param session the WebSocketSession to add
      */
     public void addSession(WebSocketSession session) {

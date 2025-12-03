@@ -1,35 +1,44 @@
 package mci.dibse.crazylabyrinth.gameserver.application.port;
 
 /**
- * Service interface for managing game and turn timers.
- * Provides methods to start and stop timers for the game and individual turns,
- * as well as retrieving the total turn time in seconds.
+ * Application port defining the contract for timer management services.
+ * <p>
+ * Abstracts the infrastructure concern of scheduling and managing game and turn timers.
+ * Allows for different timer implementations while keeping the application layer decoupled.
+ * </p>
  */
 public interface TimerServicePort {
+
     /**
-     * Starts the game timer for the specified duration in seconds.
+     * Starts a timer for the duration of the entire game.
+     * <p>
+     * When the timer expires, a GameTimerExpiredEvent will be published.
+     * </p>
      * @param durationSeconds the duration of the game timer in seconds
      */
     void startGameTimer(long durationSeconds);
 
     /**
-     * Stops the game timer.
+     * Stops the currently running game timer.
      */
     void stopGameTimer();
 
     /**
-     * Starts the turn timer for the specified player.
-     * @param playerId the ID of the player whose turn timer is started
+     * Starts a timer for a specific player's turn.
+     * <p>
+     * When the timer expires, a TurnTimerExpiredEvent will be published.
+     * </p>
+     * @param playerId the unique identifier of the player whose turn is starting
      */
     void startTurnTimer(String playerId);
 
     /**
-     * Stops the turn timer.
+     * Stops the currently running turn timer.
      */
     void stopTurnTimer();
 
     /**
-     * Returns the total turn time in seconds.
+     * Returns the configured turn timeout duration.
      * @return the total turn time in seconds
      */
     Integer getTotalTurnTimeSeconds();

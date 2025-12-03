@@ -27,37 +27,51 @@ import java.util.stream.Collectors;
 /**
  * WebSocket handler for the Crazy Labyrinth game server.
  * <p>
- * Handles WebSocket connections, deserializes JSON messages, and delegates to the application facade.
- * This is a thin presentation layer that translates WebSocket-specific concerns
- * (sessions, JSON) into application service calls.
+ * Implements Spring's TextWebSocketHandler to manage WebSocket connections and process
+ * incoming game commands. Serves as the presentation layer interface for WebSocket clients,
+ * handling JSON deserialization and validation before delegating to the application facade.
  * </p>
  * <p>
  * Responsibilities:
- * - WebSocket session lifecycle management
- * - JSON serialization/deserialization
- * - Player-session association
- * - Exception handling and error message formatting
+ * - WebSocket session lifecycle management (connection established, closed)
+ * - JSON message parsing and command deserialization
+ * - Input validation and error handling
+ * - Player-session association via connection manager
+ * - Exception handling with appropriate error responses
  * </p>
  */
 @Component
 public class GameWebSocketHandler extends TextWebSocketHandler {
 
-    /** Logger for error and event reporting. */
+    /**
+     * Logger for diagnostic and error reporting.
+     */
     private static final Logger log = LoggerFactory.getLogger(GameWebSocketHandler.class);
 
-    /** Manages active WebSocket connections and player associations. */
+    /**
+     * Manages active WebSocket connections and player-session associations.
+     */
     private final WebSocketConnectionManager connectionManager;
-    /** Application facade - single entry point to application layer. */
+
+    /**
+     * Application facade - single entry point to the application layer for all game commands.
+     */
     private final GameApplicationFacade applicationFacade;
-    /** ObjectMapper for JSON serialization/deserialization. */
+
+    /**
+     * Serializes and deserializes JSON messages for WebSocket communication.
+     */
     private final ObjectMapper objectMapper;
-    /** Jakarta Validator for validating command DTOs. */
+
+    /**
+     * Jakarta validator for validating game command DTOs against constraints.
+     */
     private final Validator validator;
 
     /**
      * Constructs a GameWebSocketHandler with required dependencies.
      * @param connectionManager manages WebSocket connections and player associations
-     * @param applicationFacade application facade for executing commands
+     * @param applicationFacade application facade for executing game commands
      * @param objectMapper for JSON serialization/deserialization
      * @param validator Jakarta validator for DTO validation
      */
@@ -72,8 +86,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     }
 
     /**
-     * Invoked after a new WebSocket connection is established.
-     * Adds the session to the connection manager.
+     * Invoked immediately after a new WebSocket connection is established.
+     * <p>
+     * Registers the session with the connection manager and sends a server info message to the client.
+     * </p>
      * @param session the newly established WebSocketSession
      */
     @Override
@@ -82,10 +98,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     }
 
     /**
-     * Invoked after a WebSocket connection is closed.
-     * Removes the session and handles player disconnect logic.
+     * Invoked after a WebSocket connection is closed or after a connection error occurs.
+     * <p>
+     * Removes the session from the connection manager, retrieves the associated player ID,
+     * and notifies the application layer of the disconnection.
+     * </p>
      * @param session the closed WebSocketSession
-     * @param status the close status
+     * @param status the close status code and reason
      */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
