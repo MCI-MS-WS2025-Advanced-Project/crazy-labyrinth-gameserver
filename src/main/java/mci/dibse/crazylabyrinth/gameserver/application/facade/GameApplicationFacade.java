@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.facade;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.command.*;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameplayService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.LobbyService;
 import org.springframework.stereotype.Component;
@@ -73,10 +73,10 @@ public class GameApplicationFacade {
     /**
      * Toggles AI control for a player.
      * @param playerId the ID of the player
-     * @param enabled true to enable AI control, false to disable
+     * @param command the toggle AI command
      */
-    public void toggleAiControl(String playerId, boolean enabled) {
-        gameplayService.toggleAi(playerId, enabled);
+    public void toggleAiControl(String playerId, ToggleAICommand command) {
+        gameplayService.toggleAi(playerId, command.enabled());
     }
 
     // ========== Gameplay Operations ==========
@@ -113,10 +113,10 @@ public class GameApplicationFacade {
     /**
      * Handles use of Swap bonus by a player.
      * @param playerId the ID of the acting player
-     * @param targetPlayerId the ID of the target player to swap with
+     * @param command the use swap command
      */
-    public void useSwapBonus(String playerId, String targetPlayerId) {
-        gameplayService.useSwapBonus(playerId, targetPlayerId);
+    public void useSwapBonus(String playerId, UseSwapCommand command) {
+        gameplayService.useSwapBonus(playerId, command.targetPlayerId());
     }
 
     /**
@@ -131,8 +131,9 @@ public class GameApplicationFacade {
     /**
      * Handles use of Push Twice bonus by a player.
      * @param playerId the ID of the acting player
+     * @param command the use push twice command
      */
-    public void usePushTwiceBonus(String playerId) {
+    public void usePushTwiceBonus(String playerId, UsePushTwiceCommand command) {
         gameplayService.usePushTwiceBonus(playerId);
     }
 }

@@ -4,9 +4,11 @@ import java.util.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 /**
  * Domain service for pathfinding on the game board using the A* algorithm.
@@ -19,6 +21,7 @@ import org.slf4j.LoggerFactory;
  * It is registered as a Spring bean in DomainServiceConfiguration.
  * </p>
  */
+@Service
 public class PathFindingService {
 
     /** Logger for debugging and error reporting. */

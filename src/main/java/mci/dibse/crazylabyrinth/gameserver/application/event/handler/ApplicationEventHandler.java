@@ -1,11 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameOverNotificationEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.event.NextTreasureAssignedEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerTurnStartedEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameStateDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.service.NotificationService;
+import mci.dibse.crazylabyrinth.gameserver.application.event.*;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.DTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerConnectionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -19,14 +18,20 @@ public class ApplicationEventHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApplicationEventHandler.class);
 
-    private final NotificationService notificationService;
-    private final GameStateDTOMapper dtoMapper;
+    private final NotificationServicePort notificationService;
+    private final DTOMapper dtoMapper;
+    private final GameLifecycleService gameLifecycleService;
+    private final PlayerConnectionService playerConnectionService;
 
     public ApplicationEventHandler(
-            NotificationService notificationService,
-            GameStateDTOMapper dtoMapper) {
+            NotificationServicePort notificationService,
+            DTOMapper dtoMapper,
+            GameLifecycleService gameLifecycleService,
+            PlayerConnectionService playerConnectionService) {
         this.notificationService = notificationService;
         this.dtoMapper = dtoMapper;
+        this.gameLifecycleService = gameLifecycleService;
+        this.playerConnectionService = playerConnectionService;
     }
 
     /**
@@ -37,6 +42,17 @@ public class ApplicationEventHandler {
     @EventListener
     public void handleLobbyStateChanged(LobbyStateChangedEvent event) {
         notificationService.notifyLobbyState(event.getPlayers());
+    }
+
+    /**
+     * Handles PlayerConnectedEvent by sending connection acknowledgment and server info.
+     * This is an application-level concern related to player connectivity.
+     * @param event the player connected event
+     */
+    @EventListener
+    public void handlePlayerConnected(PlayerConnectedEvent event) {
+        notificationService.sendConnectAck(event.getNewPlayerId());
+        notificationService.sendServerInfo(event.getNewPlayerId());
     }
 
     /**
@@ -55,15 +71,6 @@ public class ApplicationEventHandler {
         );
     }
 
-    /**
-     * Handles NextTreasureAssignedEvent by sending a player their next treasure target.
-     * This is an application concern related to player-specific notifications.
-     * @param event the next treasure assigned event
-     */
-    @EventListener
-    public void handleNextTreasureAssigned(NextTreasureAssignedEvent event) {
-        notificationService.sendNextTreasure(event.getPlayerId(), event.getTreasure());
-    }
 
     /**
      * Handles GameOverNotificationEvent by notifying all clients of the final results.
@@ -75,6 +82,41 @@ public class ApplicationEventHandler {
         notificationService.notifyGameOver(
                 dtoMapper.mapToGameOverDTO(event.getWinner(), event.getRanking())
         );
+    }
+
+    /**
+     * Handles PlayerDisconnectedEvent by notifying all clients about the disconnection.
+     * This is an application-level concern related to player connectivity.
+     * @param event the player disconnected event
+     */
+    @EventListener
+    public void handlePlayerDisconnected(PlayerDisconnectedEvent event) {
+        notificationService.notifyPlayerDisconnected(event.getPlayerId());
+    }
+
+    /**
+     * Handles GameTimerExpiredEvent by coordinating game completion.
+     * This is an application-level infrastructure concern (timers).
+     * Delegates to GameLifecycleService for orchestration.
+     * @param event the game timer expired event
+     */
+    @EventListener
+    public void handleGameTimerExpired(GameTimerExpiredEvent event) {
+        log.debug("Game timer expired");
+        gameLifecycleService.onGameTimerExpired();
+    }
+
+    /**
+     * Handles TurnTimerExpiredEvent by treating it as a player timeout.
+     * This is an application-level infrastructure concern (timers).
+     * When a player times out, we disconnect them, which triggers AI control.
+     * Delegates to PlayerConnectionService for orchestration.
+     * @param event the turn timer expired event
+     */
+    @EventListener
+    public void handleTurnTimerExpired(TurnTimerExpiredEvent event) {
+        log.debug("Turn timer expired for player: {}", event.getPlayerId());
+        playerConnectionService.handleTurnTimeout(event.getPlayerId());
     }
 
 }

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.client.ManagementServerClient;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerRegistration;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.management.dto.GameServerResponse;
@@ -27,7 +27,7 @@ class RegisterTest {
     @Mock private ManagementServerClient client;
 
 
-    @Mock private GameRepository gameRepository;
+    @Mock private GameRepositoryPort gameRepository;
 
     private ManagementServerLifecycleService lifecycleService;
 

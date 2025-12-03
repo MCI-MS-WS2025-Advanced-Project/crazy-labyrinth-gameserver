@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.command.*;
 import org.springframework.stereotype.Service;
 
 /**

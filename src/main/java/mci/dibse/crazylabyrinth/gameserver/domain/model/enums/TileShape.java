@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model.enums;
 
 import lombok.Getter;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 import java.util.HashSet;
 import java.util.List;

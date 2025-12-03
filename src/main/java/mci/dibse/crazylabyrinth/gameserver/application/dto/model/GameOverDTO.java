@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.dto.model;
 
-import mci.dibse.crazylabyrinth.gameserver.shared.model.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.RankingEntry;
 
 import java.util.List;
 

@@ -44,8 +44,8 @@ public class ManagementServerClient {
      * @param objectMapper ObjectMapper for JSON serialization/deserialization
      */
     public ManagementServerClient(
-            @Value("${management.server.url:}") String managementServerUrl,
-            @Value("${management.server.request.timeout.milliseconds:5000}") long timeoutMillis,
+            @Value("${management.server.url}") String managementServerUrl,
+            @Value("${management.server.request.timeout.milliseconds}") long timeoutMillis,
             ObjectMapper objectMapper) {
         this.managementServerUrl = managementServerUrl;
         this.objectMapper = objectMapper;

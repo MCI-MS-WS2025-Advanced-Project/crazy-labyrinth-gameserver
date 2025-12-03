@@ -1,14 +1,16 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.StartGameCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerTurnStartedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.config.GameConfiguration;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.PlayerInfo;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,7 +19,7 @@ import java.util.List;
  * Application service responsible for game initialization and starting.
  * Handles game start validation, configuration, and initial notifications.
  * <p>
- * Uses centralized GameConfiguration to avoid scattered @Value annotations (Issue #24).
+ * Follows DDD layered architecture - application layer does not depend on infrastructure.
  * Uses event-driven architecture - publishes events instead of calling NotificationService.
  * </p>
  */
@@ -25,31 +27,43 @@ import java.util.List;
 public class GameStartService {
 
     private final GameFactory gameFactory;
-    private final GameRepository gameRepository;
-    private final GameTimerService timerService;
-    private final mci.dibse.crazylabyrinth.gameserver.application.validation.StartGameCommandValidator validator;
-    private final GameConfiguration gameConfiguration;
-    private final mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher;
+    private final GameRepositoryPort gameRepository;
+    private final TimerServicePort timerService;
+    private final DomainEventPublisher eventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    // Default configuration values injected from properties
+    private final int defaultBoardSizeRows;
+    private final int defaultBoardSizeCols;
+    private final int defaultTreasureCount;
+    private final int defaultBonusCount;
+    private final int defaultGameDurationSeconds;
 
     /**
      * Constructs a GameStartService with required dependencies.
+     * Configuration values are injected directly to avoid infrastructure layer dependency.
      */
     public GameStartService(
             GameFactory gameFactory,
-            GameRepository gameRepository,
-            GameTimerService timerService,
-            mci.dibse.crazylabyrinth.gameserver.application.validation.StartGameCommandValidator validator,
-            GameConfiguration gameConfiguration,
-            mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher eventPublisher,
-            ApplicationEventPublisher applicationEventPublisher) {
+            GameRepositoryPort gameRepository,
+            TimerServicePort timerService,
+            DomainEventPublisher eventPublisher,
+            ApplicationEventPublisher applicationEventPublisher,
+            @Value("${game.default.board-size.rows}") int defaultBoardSizeRows,
+            @Value("${game.default.board-size.cols}") int defaultBoardSizeCols,
+            @Value("${game.default.treasure-count}") int defaultTreasureCount,
+            @Value("${game.default.bonus-count}") int defaultBonusCount,
+            @Value("${game.default.game-duration.seconds}") int defaultGameDurationSeconds) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
-        this.validator = validator;
-        this.gameConfiguration = gameConfiguration;
         this.eventPublisher = eventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.defaultBoardSizeRows = defaultBoardSizeRows;
+        this.defaultBoardSizeCols = defaultBoardSizeCols;
+        this.defaultTreasureCount = defaultTreasureCount;
+        this.defaultBonusCount = defaultBonusCount;
+        this.defaultGameDurationSeconds = defaultGameDurationSeconds;
     }
 
     /**
@@ -59,8 +73,6 @@ public class GameStartService {
      * @param config Game configuration command
      */
     public void startGame(String adminId, StartGameCommand config) {
-        // Validate input parameters first
-        validator.validate(config);
 
         Game lobbyGame = gameRepository.getGame();
 
@@ -68,24 +80,20 @@ public class GameStartService {
             throw new GameException.GeneralGameException("No lobby found. Connect players first.");
         }
 
-        // Delegate validation to domain
         lobbyGame.ensureInLobby();
         lobbyGame.ensurePlayerIsAdmin(adminId);
         lobbyGame.ensureMinimumPlayers();
 
-        // Extract player info for game initialization
         List<PlayerInfo> currentInfos = lobbyGame.getPlayers().stream()
                 .map(p -> new PlayerInfo(p.getId(), p.getName(), p.getColor(), p.isAdmin(), p.isReady()))
                 .toList();
 
-        // Apply configuration defaults
-        int finalBoardSizeRows = config.boardSize() != null ? config.boardSize().rows() : gameConfiguration.getBoardSize().rows();
-        int finalBoardSizeCols = config.boardSize() != null ? config.boardSize().cols() : gameConfiguration.getBoardSize().cols();
-        int finalTreasureCardCount = config.treasureCardCount() != null ? config.treasureCardCount() : gameConfiguration.getTreasureCount();
-        int finalTotalBonusCount = config.totalBonusCount() != null ? config.totalBonusCount() : gameConfiguration.getBonusCount();
-        int finalGameDurationInSeconds = config.gameDurationInSeconds() != null ? config.gameDurationInSeconds() : gameConfiguration.getGameDurationInSeconds();
+        int finalBoardSizeRows = config.boardSize() != null ? config.boardSize().rows() : defaultBoardSizeRows;
+        int finalBoardSizeCols = config.boardSize() != null ? config.boardSize().cols() : defaultBoardSizeCols;
+        int finalTreasureCardCount = config.treasureCardCount() != null ? config.treasureCardCount() : defaultTreasureCount;
+        int finalTotalBonusCount = config.totalBonusCount() != null ? config.totalBonusCount() : defaultBonusCount;
+        int finalGameDurationInSeconds = config.gameDurationInSeconds() != null ? config.gameDurationInSeconds() : defaultGameDurationSeconds;
 
-        // Create and start game
         Game initializedGame = gameFactory.createInitializedGame(
                 currentInfos,
                 finalBoardSizeRows,
@@ -96,13 +104,11 @@ public class GameStartService {
 
         initializedGame.start();
         gameRepository.save(initializedGame);
-        eventPublisher.publishEventsFrom(initializedGame); // Publishes GameStartedEvent
+        eventPublisher.publishEventsFrom(initializedGame);
 
-        // Start timers
         timerService.startGameTimer(finalGameDurationInSeconds);
         timerService.startTurnTimer(initializedGame.getCurrentPlayer().getId());
 
-        // Publish player turn started event (includes timer context not available in domain event)
         applicationEventPublisher.publish(
                 new PlayerTurnStartedEvent(
                         initializedGame.getCurrentPlayer(),
