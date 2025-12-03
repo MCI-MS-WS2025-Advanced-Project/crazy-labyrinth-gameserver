@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TileShape;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 import java.util.Collections;
 import java.util.HashSet;

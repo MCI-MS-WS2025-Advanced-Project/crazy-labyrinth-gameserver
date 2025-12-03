@@ -1,18 +1,20 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.MovePawnCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.PushTileCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameTimerExpiredEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.event.TurnTimedOutEvent;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.domain.service.AiDecisionService;
+import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
-import org.springframework.context.event.EventListener;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -33,32 +35,32 @@ import java.util.List;
 @Service
 public class PlayerConnectionService {
 
-    private final GameRepository gameRepository;
-    private final GameTimerService timerService;
-    private final ConnectionService connectionService;
+    private final GameRepositoryPort gameRepository;
+    private final TimerServicePort timerService;
+    private final ConnectionServicePort connectionService;
     private final AiDecisionService aiService;
-    private final TurnManagementService turnManagementService;
     private final PlayerActionService playerActionService;
-    private final DomainEventPublisher eventPublisher;
+    private final DomainEventPublisher domainEventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * Constructs a PlayerConnectionService with required dependencies.
      */
     public PlayerConnectionService(
-            GameRepository gameRepository,
-            GameTimerService timerService,
-            ConnectionService connectionService,
+            GameRepositoryPort gameRepository,
+            TimerServicePort timerService,
+            ConnectionServicePort connectionService,
             AiDecisionService aiService,
-            TurnManagementService turnManagementService,
             PlayerActionService playerActionService,
-            DomainEventPublisher eventPublisher) {
+            DomainEventPublisher domainEventPublisher,
+            ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.connectionService = connectionService;
         this.aiService = aiService;
-        this.turnManagementService = turnManagementService;
         this.playerActionService = playerActionService;
-        this.eventPublisher = eventPublisher;
+        this.domainEventPublisher = domainEventPublisher;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -71,7 +73,7 @@ public class PlayerConnectionService {
         if (game == null) return;
 
         game.toggleAiControl(playerId, enabled);
-        eventPublisher.publishEventsFrom(game);
+        domainEventPublisher.publishEventsFrom(game);
         gameRepository.save(game);
 
         if (game.getStatus() == GameStatus.IN_PROGRESS && enabled && game.isCurrentPlayer(playerId)) {
@@ -99,21 +101,21 @@ public class PlayerConnectionService {
         }
 
         game.toggleAiControl(playerId, true);
-        eventPublisher.publishEventsFrom(game);
 
-        // Check if all players are now AI-controlled
-        if (game.areAllPlayersAiControlled()) {
+        domainEventPublisher.publishEventsFrom(game);
+        applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
+
+        if (game.areAllPlayersAiControlled()) { //TODO is this domain logic?
             game.cancel();
             timerService.stopTurnTimer();
             timerService.stopGameTimer();
-            eventPublisher.publishEventsFrom(game);
+            domainEventPublisher.publishEventsFrom(game);
             gameRepository.save(game);
             return;
         }
 
         gameRepository.save(game);
 
-        // If it's this player's turn, let AI take over
         if (game.isCurrentPlayer(playerId)) {
             timerService.stopTurnTimer();
 
@@ -126,30 +128,13 @@ public class PlayerConnectionService {
     }
 
     /**
-     * Event listener for turn timeout events.
-     * @param event TurnTimedOutEvent containing player ID
-     */
-    @EventListener
-    public void onTurnTimeout(TurnTimedOutEvent event) {
-        handlePlayerTurnTimeout(event.getPlayerId());
-    }
-
-    /**
-     * Event listener for game timer expiration events.
-     * @param event GameTimerExpiredEvent
-     */
-    @EventListener
-    public void onGameTimerExpired(GameTimerExpiredEvent event) {
-        turnManagementService.handleGameTimeExpired();
-    }
-
-    /**
      * Handles turn timeout for a player.
+     * Called by ApplicationEventHandler in response to TurnTimerExpiredEvent.
      * Forces AI control, disconnects the player, and triggers AI actions if needed.
      * Cancels the game if AI has replaced all players.
      * @param playerId ID of the player whose turn timed out
      */
-    private void handlePlayerTurnTimeout(String playerId) {
+    public void handleTurnTimeout(String playerId) {
         Game game = gameRepository.getGame();
 
         if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
@@ -161,28 +146,6 @@ public class PlayerConnectionService {
         }
 
         connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
-
-        game.toggleAiControl(playerId, true);
-        eventPublisher.publishEventsFrom(game);
-
-        // Check if all players are now AI-controlled
-        if (game.areAllPlayersAiControlled()) {
-            game.cancel();
-            timerService.stopTurnTimer();
-            timerService.stopGameTimer();
-            eventPublisher.publishEventsFrom(game);
-            gameRepository.save(game);
-            return;
-        }
-
-        gameRepository.save(game);
-
-        // Let AI complete the turn
-        if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-            executeAiFullTurn(game, playerId);
-        } else if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
-            executeAiMove(game, playerId);
-        }
     }
 
     /**

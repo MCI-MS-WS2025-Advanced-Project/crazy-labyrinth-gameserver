@@ -51,6 +51,14 @@ public class SessionManager {
     }
 
     /**
+     * Removes the player-session association for cleanup (e.g., on connection failure).
+     * @param playerId the player ID to unregister
+     */
+    public void unregisterPlayerSession(String playerId) {
+        playerSessionMap.remove(playerId);
+    }
+
+    /**
      * Retrieves the player ID associated with a given session ID.
      * @param sessionId the session ID
      * @return the player ID, or null if not found

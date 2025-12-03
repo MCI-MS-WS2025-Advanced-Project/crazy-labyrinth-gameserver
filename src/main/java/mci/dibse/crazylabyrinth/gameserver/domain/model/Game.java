@@ -5,7 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -130,7 +130,7 @@ public class Game {
     /**
      * Advances to the next player's turn and resets the turn phase.
      */
-    public void nextTurn() {
+    private void nextTurn() {
         String previousPlayerId = getCurrentPlayer() != null ? getCurrentPlayer().getId() : null;
 
         // Cycle to next player
@@ -286,14 +286,13 @@ public class Game {
     /**
      * Executes a pawn move action for the current player.
      * Handles tile interaction (treasure collection and bonus pickup).
-     * Returns the next treasure target if a treasure was found, or null otherwise.
+     * Checks for win condition and finishes game if player has won.
      * @param playerId the ID of the player performing the move
      * @param targetCoordinates the target coordinates to move to
      * @param pathValidator function to validate the path (injected to avoid infrastructure dependency)
-     * @return the next treasure the player should find, or null
      * @throws GameException if validation fails
      */
-    public Treasure executeMove(String playerId, Coordinates targetCoordinates, PathValidator pathValidator) {
+    public void executeMove(String playerId, Coordinates targetCoordinates, PathValidator pathValidator) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_MOVE);
@@ -310,25 +309,30 @@ public class Game {
         player.moveTo(targetCoordinates);
         registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, targetCoordinates));
 
-        Treasure result = handleTileInteraction(player, targetCoordinates);
+        handleTileInteraction(player, targetCoordinates);
+
+        if (player.hasWon()) {
+            finishWithCurrentPlayerAsWinner();
+        } else {
+            nextTurn();
+        }
+
         registerEvent(new GameStateChangedEvent(id));
-        return result;
     }
 
     /**
      * Executes the Beam bonus, allowing the player to teleport to any tile.
+     * Checks for win condition and finishes game if player has won.
      * @param playerId the ID of the player using the bonus
      * @param targetCoordinates the target coordinates to beam to
-     * @return the next treasure the player should find, or null
      * @throws GameException if validation fails or bonus not available
      */
-    public Treasure executeBeamBonus(String playerId, Coordinates targetCoordinates) {
+    public void executeBeamBonus(String playerId, Coordinates targetCoordinates) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
-        ensureTurnState(TurnState.WAITING_FOR_MOVE);
+        ensureTurnState(TurnState.WAITING_FOR_PUSH);
 
         Player player = getCurrentPlayer();
-        Coordinates fromPosition = player.getCurrentPosition();
 
         if (!player.useBonus(BonusType.BEAM)) {
             throw new GameException.BonusNotAvailableException("You do not have a Beam bonus.");
@@ -338,15 +342,22 @@ public class Game {
 
         board.getTileAt(targetCoordinates);
         player.moveTo(targetCoordinates);
-        registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, targetCoordinates));
 
-        Treasure result = handleTileInteraction(player, targetCoordinates);
+        registerEvent(new PlayerMovedEvent(id, playerId, player.getCurrentPosition(), targetCoordinates));
+
+        handleTileInteraction(player, targetCoordinates);
+
+        // Check win condition - game finishes itself when player wins
+        if (player.hasWon()) {
+            finishWithCurrentPlayerAsWinner();
+        }
+
         registerEvent(new GameStateChangedEvent(id));
-        return result;
     }
 
     /**
      * Executes the Swap bonus, swapping positions with another player.
+     * Checks for win condition and finishes game if player has won.
      * @param playerId the ID of the player using the bonus
      * @param targetPlayerId the ID of the player to swap with
      * @throws GameException if validation fails or bonus not available
@@ -365,6 +376,17 @@ public class Game {
         registerEvent(new BonusUsedEvent(id, playerId, BonusType.SWAP));
 
         executeSwap(playerId, targetPlayerId);
+
+        Player targetPlayer = getPlayer(targetPlayerId);
+        registerEvent(new PlayerMovedEvent(id, playerId, actor.getCurrentPosition(), targetPlayer.getCurrentPosition()));
+
+        handleTileInteraction(actor, actor.getCurrentPosition());
+
+        // Check win condition - game finishes itself when player wins
+        if (actor.hasWon()) {
+            finishWithCurrentPlayerAsWinner();
+        }
+
         registerEvent(new GameStateChangedEvent(id));
     }
 
@@ -428,9 +450,8 @@ public class Game {
      * Manages treasure collection and bonus pickup.
      * @param player the player landing on the tile
      * @param coordinates the coordinates of the tile
-     * @return the next treasure the player should find, or null
      */
-    private Treasure handleTileInteraction(Player player, Coordinates coordinates) {
+    private void handleTileInteraction(Player player, Coordinates coordinates) {
         Tile tile = board.getTileAt(coordinates);
 
         Treasure foundTreasure = tile.getTreasure();
@@ -439,6 +460,10 @@ public class Game {
         // If nextTarget is not null, it means a treasure was collected
         if (nextTarget != null || (foundTreasure != null && player.getTreasuresFound().contains(foundTreasure))) {
             registerEvent(new TreasureCollectedEvent(id, player.getId(), foundTreasure));
+
+            if (nextTarget != null) {
+                registerEvent(new NextTreasureAssignedEvent(id, player.getId(), nextTarget));
+            }
         }
 
         if (tile.getBonus() != null) {
@@ -447,8 +472,6 @@ public class Game {
             tile.removeBonus();
             registerEvent(new BonusCollectedEvent(id, player.getId(), bonusType));
         }
-
-        return nextTarget;
     }
 
     /**
@@ -460,11 +483,28 @@ public class Game {
     }
 
     /**
-     * Finishes the game with the specified winner.
-     * Sets the game status to FINISHED and records the winner.
-     * @param winner the winning player
+     * Finishes the game with the current player as winner.
+     * Business rule: Called when a player achieves the win condition (all treasures + home).
+     * Sets the game status to FINISHED and records the current player as winner.
      */
-    public void finish(Player winner) {
+    public void finishWithCurrentPlayerAsWinner() {
+        Player winner = getCurrentPlayer();
+        this.status = GameStatus.FINISHED;
+        this.winner = winner;
+        registerEvent(new GameFinishedEvent(id, winner != null ? winner.getId() : null));
+    }
+
+    /**
+     * Finishes the game early due to time expiration.
+     * Business rule: Player with the most treasures found wins.
+     * If there's a tie, the first player found with max treasures wins.
+     * Sets the game status to FINISHED and records the winner.
+     */
+    public void finishGameEarly() {
+        Player winner = players.stream()
+                .max(java.util.Comparator.comparingInt(p -> p.getTreasuresFound().size()))
+                .orElse(null);
+
         this.status = GameStatus.FINISHED;
         this.winner = winner;
         registerEvent(new GameFinishedEvent(id, winner != null ? winner.getId() : null));
@@ -480,6 +520,8 @@ public class Game {
 
     /**
      * Toggles AI control for a specific player and raises a domain event.
+     * Does not trigger game state update - only notifies about disconnection.
+     * Subsequent AI actions will trigger their own game state updates.
      * @param playerId the ID of the player to toggle AI control for
      * @param enabled true to enable AI, false to disable
      */
@@ -487,7 +529,6 @@ public class Game {
         Player player = getPlayer(playerId);
         player.setAiControlled(enabled);
         registerEvent(new PlayerAiControlToggledEvent(id, playerId, enabled));
-        registerEvent(new GameStateChangedEvent(id));
     }
 
     /**

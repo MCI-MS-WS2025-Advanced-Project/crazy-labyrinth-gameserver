@@ -1,22 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.application.exception;
 
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.ErrorCode;
-
 /**
- * Represents an application-level error with an associated error code.
- * This is the boundary between domain exceptions and presentation layer errors.
+ * Represents an application-level error.
+ * This is the boundary between domain exceptions and presentation layer.
+ * Error code mapping to API ErrorCodes happens in the presentation layer.
  */
 public class ApplicationException extends RuntimeException {
 
-    private final ErrorCode errorCode;
-
-    public ApplicationException(ErrorCode errorCode, String message) {
+    public ApplicationException(String message) {
         super(message);
-        this.errorCode = errorCode;
     }
 
-    public ErrorCode getErrorCode() {
-        return errorCode;
+    public ApplicationException(String message, Throwable cause) {
+        super(message, cause);
     }
 }
 

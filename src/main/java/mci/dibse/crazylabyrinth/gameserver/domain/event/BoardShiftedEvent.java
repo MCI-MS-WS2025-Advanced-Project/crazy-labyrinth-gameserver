@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.event;
 
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
 /**
  * Domain event fired when the board is shifted (tile pushed).

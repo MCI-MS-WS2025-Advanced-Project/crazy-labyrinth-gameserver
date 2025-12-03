@@ -1,13 +1,12 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.*;
-import mci.dibse.crazylabyrinth.gameserver.application.event.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,9 +16,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class PlayerActionService {
 
-    private final GameRepository gameRepository;
+    private final GameRepositoryPort gameRepository;
     private final PathFindingService pathFinder;
-    private final TurnManagementService turnManagementService;
     private final DomainEventPublisher domainEventPublisher;
 
     /**
@@ -27,13 +25,11 @@ public class PlayerActionService {
      * Notifications are handled by DomainEventHandler in response to published events.
      */
     public PlayerActionService(
-            GameRepository gameRepository,
+            GameRepositoryPort gameRepository,
             PathFindingService pathFinder,
-            TurnManagementService turnManagementService,
             DomainEventPublisher domainEventPublisher) {
         this.gameRepository = gameRepository;
         this.pathFinder = pathFinder;
-        this.turnManagementService = turnManagementService;
         this.domainEventPublisher = domainEventPublisher;
     }
 
@@ -55,7 +51,7 @@ public class PlayerActionService {
 
     /**
      * Handles pawn movement for a player.
-     * Delegates to domain model and handles turn completion.
+     * Delegates to domain model. Game handles its own turn advancement and win detection.
      * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Move pawn command
@@ -64,17 +60,16 @@ public class PlayerActionService {
         Game game = getGameOrThrow();
 
         Coordinates target = cmd.targetCoordinates();
-        Treasure nextTreasure = game.executeMove(playerId, target, pathFinder::isPathValid);
+        game.executeMove(playerId, target, pathFinder::isPathValid);
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
-
-        turnManagementService.handleMoveCompletion(game, nextTreasure);
     }
 
     /**
      * Handles use of Beam bonus for a player.
-     * Delegates to domain model and handles turn completion.
+     * Delegates to domain model. Game finishes itself if win condition is met.
+     * Does not advance turn - player continues with normal push/move actions.
      * Notifications are handled by event listeners.
      * @param playerId ID of the player
      * @param cmd Use beam command
@@ -82,17 +77,16 @@ public class PlayerActionService {
     public void useBeamBonus(String playerId, UseBeamCommand cmd) {
         Game game = getGameOrThrow();
 
-        Treasure nextTreasure = game.executeBeamBonus(playerId, cmd.targetCoordinates());
+        game.executeBeamBonus(playerId, cmd.targetCoordinates());
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
-
-        turnManagementService.handleMoveCompletion(game, nextTreasure); //TODO CHECK
     }
 
     /**
      * Handles use of Swap bonus for a player.
-     * Delegates to domain model and publishes events.
+     * Delegates to domain model. Game finishes itself if win condition is met.
+     * Does not advance turn - player continues with normal push/move actions.
      * Notifications are handled by event listeners.
      * @param playerId ID of the acting player
      * @param targetPlayerId ID of the target player

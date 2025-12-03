@@ -1,15 +1,17 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.message.command.ConnectCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.DTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepository;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.PlayerColor;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +27,7 @@ import java.util.UUID;
 public class LobbyService {
 
     /** Repository for game state management. */
-    private final GameRepository gameRepository;
+    private final GameRepositoryPort gameRepository;
     /** Factory for creating new game instances. */
     private final GameFactory gameFactory;
     /** Publisher for application events. */
@@ -33,7 +35,7 @@ public class LobbyService {
     /** Maximum number of players allowed in the lobby. */
     private final Integer maxPlayers;
     /** Mapper for converting domain models to DTOs. */
-    private final GameStateDTOMapper dtoMapper;
+    private final DTOMapper dtoMapper;
 
     /**
      * Constructs a LobbyService with required dependencies.
@@ -43,11 +45,11 @@ public class LobbyService {
      * @param maxPlayers Maximum players allowed in lobby
      * @param dtoMapper Mapper for DTOs
      */
-    public LobbyService(GameRepository gameRepository,
+    public LobbyService(GameRepositoryPort gameRepository,
                         GameFactory gameFactory,
                         ApplicationEventPublisher applicationEventPublisher,
-                        @Value("${game.lobby.max-players:4}") Integer maxPlayers,
-                        GameStateDTOMapper dtoMapper) {
+                        @Value("${game.lobby.max-players}") Integer maxPlayers,
+                        DTOMapper dtoMapper) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.applicationEventPublisher = applicationEventPublisher;
@@ -58,6 +60,7 @@ public class LobbyService {
     /**
      * Handles a player trying to join the game lobby.
      * Creates a new lobby if none exists, assigns admin and color, and notifies clients.
+     * Reinitializes the game if the previous game has finished.
      * @param cmd The connect command containing player info
      * @return The new or existing Player ID
      * @throws GameException.GeneralGameException if joining a game in progress
@@ -66,6 +69,12 @@ public class LobbyService {
         Game game = gameRepository.getGame();
 
         if (game == null) {
+            game = gameFactory.createLobby();
+            gameRepository.save(game);
+        }
+
+        if (game.getStatus() == GameStatus.FINISHED) {
+            gameRepository.clear();
             game = gameFactory.createLobby();
             gameRepository.save(game);
         }
@@ -87,7 +96,11 @@ public class LobbyService {
         }
 
         boolean isAdmin = players.isEmpty();
-        String newPlayerId = UUID.randomUUID().toString();
+
+        String newPlayerId = (cmd.playerId() != null && !cmd.playerId().isBlank())
+            ? cmd.playerId()
+            : UUID.randomUUID().toString();
+
         PlayerColor assignedColor = assignNextAvailableColor(game);
 
         Player newPlayer = new Player(
@@ -97,8 +110,10 @@ public class LobbyService {
                 assignedColor
         );
 
-        players.add(newPlayer);
+        game.addPlayer(newPlayer);
+        gameRepository.save(game);
 
+        applicationEventPublisher.publish(new PlayerConnectedEvent(newPlayerId));
         applicationEventPublisher.publish(new LobbyStateChangedEvent(dtoMapper.mapToPlayerInfoList(game)));
 
         return newPlayerId;
