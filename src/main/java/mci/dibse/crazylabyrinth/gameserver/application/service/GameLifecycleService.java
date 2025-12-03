@@ -32,7 +32,7 @@ public class GameLifecycleService {
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
     private final AIPlayerService aiPlayerService;
-    private final GameSessionService gameSessionService;
+    private final PlayerSessionService playerSessionService;
     private final DomainEventPublisher eventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
@@ -44,17 +44,21 @@ public class GameLifecycleService {
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             AIPlayerService aiPlayerService,
-            GameSessionService gameSessionService,
+            PlayerSessionService playerSessionService,
             DomainEventPublisher eventPublisher,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.aiPlayerService = aiPlayerService;
-        this.gameSessionService = gameSessionService;
+        this.playerSessionService = playerSessionService;
         this.eventPublisher = eventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
+    }
+
+    public void onGameStarted(String playerId) {
+        onTurnAdvanced(playerId);
     }
 
     /**
@@ -86,7 +90,7 @@ public class GameLifecycleService {
                 )
         );
 
-        if (gameSessionService.isAiControlled(currentPlayer.getId())) {
+        if (playerSessionService.isAiControlled(currentPlayer.getId())) {
             aiPlayerService.executeFullTurn(game, currentPlayer.getId());
         }
     }
