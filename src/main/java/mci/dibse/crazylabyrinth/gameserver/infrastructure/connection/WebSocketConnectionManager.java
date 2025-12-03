@@ -1,7 +1,10 @@
-package mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket;
+package mci.dibse.crazylabyrinth.gameserver.infrastructure.connection;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
@@ -9,18 +12,22 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Manages WebSocket sessions and player-session associations for the game server.
+ * Manages WebSocket connections and player-session associations for the game server.
  * <p>
- * Provides methods to add/remove sessions, bind player IDs to sessions, broadcast messages,
+ * Provides methods to add/remove connections, bind player IDs to sessions, broadcast messages,
  * and send messages to specific players. Acts as the bridge between player IDs and network connections.
- * Pure infrastructure concern - does not implement application interfaces directly.
+ * Pure infrastructure concern - provides low-level connection management for adapters.
  * </p>
  */
 @Component
-public class SessionManager {
+public class WebSocketConnectionManager {
+
+    /** Logger for connection management events and errors. */
+    private static final Logger log = LoggerFactory.getLogger(WebSocketConnectionManager.class);
 
     /** Stores active WebSocket sessions by session ID. */
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+
     /** Maps player IDs to session IDs for reverse lookup. */
     private final Map<String, String> playerSessionMap = new ConcurrentHashMap<>();
 
@@ -104,8 +111,7 @@ public class SessionManager {
             sendToSession(session, message);
         } else {
             // Session not found - player may have disconnected
-            org.slf4j.LoggerFactory.getLogger(SessionManager.class)
-                .debug("Cannot send message to player {}: session not found", playerId);
+            log.debug("Cannot send message to player {}: session not found", playerId);
         }
     }
 
@@ -118,14 +124,12 @@ public class SessionManager {
     private void sendToSession(WebSocketSession session, String message) {
         try {
             if (session.isOpen()) {
-                session.sendMessage(new org.springframework.web.socket.TextMessage(message));
+                session.sendMessage(new TextMessage(message));
             } else {
-                org.slf4j.LoggerFactory.getLogger(SessionManager.class)
-                    .debug("Attempted to send to closed session: {}", session.getId());
+                log.debug("Attempted to send to closed session: {}", session.getId());
             }
         } catch (IOException e) {
-            org.slf4j.LoggerFactory.getLogger(SessionManager.class)
-                .warn("Failed to send message to session {}: {}", session.getId(), e.getMessage());
+            log.warn("Failed to send message to session {}: {}", session.getId(), e.getMessage());
             // Session is likely dead, consider it for removal
             sessions.remove(session.getId());
         }
@@ -136,14 +140,15 @@ public class SessionManager {
      * @param playerId the player ID
      * @param reason the reason for closing the connection
      */
-    public void closeConnection(String playerId, String reason){
+    public void closeConnection(String playerId, String reason) {
         WebSocketSession session = getSessionByPlayerId(playerId);
         if (session != null && session.isOpen()) {
             try {
                 session.close(CloseStatus.POLICY_VIOLATION.withReason(reason));
             } catch (IOException e) {
-                //TODO: Log error
+                log.error("Failed to close connection for player {}: {}", playerId, e.getMessage());
             }
         }
     }
 }
+

@@ -1,20 +1,20 @@
 package mci.dibse.crazylabyrinth.gameserver.infrastructure.adapter;
 
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionServicePort;
-import mci.dibse.crazylabyrinth.gameserver.infrastructure.websocket.SessionManager;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.springframework.stereotype.Component;
 
 /**
- * Adapter that implements ConnectionService using WebSocket SessionManager.
+ * Adapter that implements ConnectionService using WebSocket connection management.
  * Provides clean separation between application interface and infrastructure implementation.
  */
 @Component
 public class WebSocketConnectionServiceAdapter implements ConnectionServicePort {
 
-    private final SessionManager sessionManager;
+    private final WebSocketConnectionManager connectionManager;
 
-    public WebSocketConnectionServiceAdapter(SessionManager sessionManager) {
-        this.sessionManager = sessionManager;
+    public WebSocketConnectionServiceAdapter(WebSocketConnectionManager connectionManager) {
+        this.connectionManager = connectionManager;
     }
 
     /**
@@ -24,7 +24,7 @@ public class WebSocketConnectionServiceAdapter implements ConnectionServicePort 
      */
     @Override
     public void closeConnection(String playerId, String reason) {
-        sessionManager.closeConnection(playerId, reason);
+        connectionManager.closeConnection(playerId, reason);
     }
 }
 

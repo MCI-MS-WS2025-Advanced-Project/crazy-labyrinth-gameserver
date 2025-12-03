@@ -1,6 +1,5 @@
-package mci.dibse.crazylabyrinth.gameserver.infrastructure.adapter;
+package mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper;
 
-import mci.dibse.crazylabyrinth.gameserver.application.dto.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.PlayerInfo;
 import mci.dibse.crazylabyrinth.gameserver.application.dto.RankingEntry;
