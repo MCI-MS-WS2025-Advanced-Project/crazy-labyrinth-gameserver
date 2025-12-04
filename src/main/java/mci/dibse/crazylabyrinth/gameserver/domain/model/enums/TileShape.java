@@ -1,22 +1,26 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model.enums;
 
 import lombok.Getter;
-import mci.dibse.crazylabyrinth.gameserver.shared.model.enums.Direction;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Enum representing the possible shapes of tiles in the Crazy Labyrinth game.
+ * Enumeration representing the three possible tile shapes in the Crazy Labyrinth game.
  * <p>
- * Each shape defines its valid entrance permutations for orientation validation.
- * Provides logic to check if a given set of directions matches a valid orientation for the shape.
+ * Each tile shape defines the valid entrance permutations (rotations) for that tile type.
+ * Tiles can be rotated to different orientations, but only certain entrance combinations
+ * are valid for each shape.
  * </p>
  */
 @Getter
 public enum TileShape {
-    /** L-shaped tile with four valid orientations. */
+
+    /**
+     * L-shaped tile with two perpendicular paths.
+     * Supports four possible orientations (rotations by 90-degree increments).
+     */
     L_SHAPE(List.of(
             Set.of(Direction.UP, Direction.RIGHT),
             Set.of(Direction.RIGHT, Direction.DOWN),
@@ -24,35 +28,46 @@ public enum TileShape {
             Set.of(Direction.LEFT, Direction.UP)
     )),
 
-    /** T-shaped tile with four valid orientations. */
+    /**
+     * T-shaped tile with three paths meeting at a junction.
+     * Supports four possible orientations (rotations by 90-degree increments).
+     */
     T_SHAPE(List.of(
-            Set.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT), // Point Down
-            Set.of(Direction.UP, Direction.LEFT, Direction.DOWN),    // Point Left
-            Set.of(Direction.UP, Direction.LEFT, Direction.RIGHT),   // Point Up
-            Set.of(Direction.UP, Direction.RIGHT, Direction.DOWN)    // Point Right
+            Set.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT),
+            Set.of(Direction.UP, Direction.LEFT, Direction.DOWN),
+            Set.of(Direction.UP, Direction.LEFT, Direction.RIGHT),
+            Set.of(Direction.UP, Direction.RIGHT, Direction.DOWN)
     )),
 
-    /** I-shaped tile with two valid orientations. */
+    /**
+     * I-shaped tile with two opposite paths forming a straight line.
+     * Supports two possible orientations (horizontal and vertical).
+     */
     I_SHAPE(List.of(
             Set.of(Direction.UP, Direction.DOWN),
             Set.of(Direction.LEFT, Direction.RIGHT)
     ));
 
-    /** List of valid entrance permutations for the shape. */
+    /**
+     * List of valid entrance permutations for this tile shape.
+     */
     private final List<Set<Direction>> validPermutations;
 
     /**
      * Constructs a TileShape with its valid entrance permutations.
-     * @param validPermutations list of valid entrance sets for the shape
+     * @param validPermutations a list of valid entrance sets representing each possible orientation for this shape
      */
     TileShape(List<Set<Direction>> validPermutations) {
         this.validPermutations = validPermutations;
     }
 
     /**
-     * Checks if the provided directions match a valid orientation for this shape.
-     * @param inputs list of directions to validate
-     * @return true if the input matches a valid permutation, false otherwise
+     * Validates whether the provided entrance directions form a valid orientation for this tile shape.
+     * <p>
+     * Checks if the input directions match one of this shape's valid permutations.
+     * </p>
+     * @param inputs a list of directions to validate as a potential tile orientation
+     * @return true if the input matches a valid permutation for this shape, false otherwise
      */
     public boolean isValidOrientation(List<Direction> inputs) {
         Set<Direction> inputSet = new HashSet<>(inputs);

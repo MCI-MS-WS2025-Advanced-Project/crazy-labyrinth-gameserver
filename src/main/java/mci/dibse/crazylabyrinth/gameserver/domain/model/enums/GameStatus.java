@@ -1,28 +1,25 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model.enums;
 
 /**
- * Represents the status of a Crazy Labyrinth game instance.
+ * Enumeration representing the possible lifecycle states of a Crazy Labyrinth game.
  * <p>
- * Indicates whether the game is in the lobby phase, actively running, or finished.
- * Used to control allowed commands and game flow.
+ * A game progresses through these states in order: LOBBY -> IN_PROGRESS -> FINISHED.
  * </p>
  */
 public enum GameStatus {
+
     /**
-     * Players are connecting. The game exists but hasn't started.
-     * Only "Connect" and "Start Game" commands are allowed.
+     * The game is in the lobby phase, waiting for players to join and the admin to start the game.
      */
     LOBBY,
 
     /**
-     * The game is actively running.
-     * Move, Push, and Bonus commands are allowed.
+     * The game is actively in progress with players taking turns.
      */
     IN_PROGRESS,
 
     /**
-     * A player has won. No further moves allowed.
-     * The game is essentially read-only or waiting to be cleared.
+     * The game has ended and a winner has been determined.
      */
     FINISHED
 }
