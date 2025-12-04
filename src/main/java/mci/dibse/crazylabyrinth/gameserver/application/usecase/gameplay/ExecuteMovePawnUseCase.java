@@ -46,7 +46,7 @@ public class ExecuteMovePawnUseCase {
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
 
-        applicationEventPublisher.publish(new GameStateChangedEvent(game));
+        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 
     private Game getGameOrThrow() {
