@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.command;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Size;
  * Represents a command for a player connecting to the game.
  * This command includes the player's username and an optional player ID for reconnection.
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ConnectCommand(
     @NotBlank(message = "Username cannot be blank")
     @Size(min = 1, max = 50, message = "Username must be between 1 and 50 characters")
