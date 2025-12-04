@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.command;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -11,6 +12,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
  * Represents a command for using the Push Fixed bonus to push a normally fixed row or column.
  * This command includes the row or column index, the direction of the push, and the tile entrances.
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record UsePushFixedCommand(
     @NotNull(message = "Row/column index is required")
     Integer rowOrColIndex,

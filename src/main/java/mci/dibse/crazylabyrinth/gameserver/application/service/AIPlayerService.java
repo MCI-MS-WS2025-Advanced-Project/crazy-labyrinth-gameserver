@@ -27,15 +27,13 @@ public class AIPlayerService {
     /**
      * Constructs the AIPlayerService with the required dependencies.
      *
-     * @param pathFindingService the service for calculating optimal paths
      * @param executePushTileUseCase the use case for executing tile push actions
      * @param executeMovePawnUseCase the use case for executing pawn move actions
      */
     public AIPlayerService(
-            PathFindingService pathFindingService,
             ExecutePushTileUseCase executePushTileUseCase,
             ExecuteMovePawnUseCase executeMovePawnUseCase) {
-        this.pathFindingService = pathFindingService;
+        this.pathFindingService = new PathFindingService();
         this.executePushTileUseCase = executePushTileUseCase;
         this.executeMovePawnUseCase = executeMovePawnUseCase;
     }

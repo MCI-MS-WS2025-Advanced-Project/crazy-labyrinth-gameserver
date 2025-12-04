@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.command;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -12,6 +13,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.BoardSize;
  * Represents a command for starting a game with specified configuration.
  * This command includes the board size, treasure card count, total bonus count, and game duration.
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record StartGameCommand(
     @NotNull(message = "Board size is required")
     @Valid

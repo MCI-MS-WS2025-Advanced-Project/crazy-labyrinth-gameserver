@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.command;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
  * Represents a command for toggling AI control for a player.
  * This command includes a flag indicating whether AI control is enabled or disabled.
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ToggleAICommand(
     @NotNull(message = "Enabled flag is required")
     Boolean enabled
