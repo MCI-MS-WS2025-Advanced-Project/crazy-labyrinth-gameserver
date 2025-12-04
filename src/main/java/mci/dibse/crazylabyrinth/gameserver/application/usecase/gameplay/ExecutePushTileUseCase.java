@@ -42,7 +42,7 @@ public class ExecutePushTileUseCase {
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
 
-        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
+        applicationEventPublisher.publish(new GameStateChangedEvent(game));
     }
 
     private Game getGameOrThrow() {

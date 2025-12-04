@@ -1,33 +1,37 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+
 /**
  * Application event published when the game state changes.
  * <p>
  * Signals that significant game state has changed and the complete game state
- * should be broadcast to all connected clients.
+ * should be broadcast to all connected clients. Contains the updated game object
+ * to avoid redundant repository fetches since the publisher has just modified
+ * and saved the game.
  * </p>
  */
 public class GameStateChangedEvent extends ApplicationEvent {
 
     /**
-     * The unique identifier of the game whose state changed.
+     * The game whose state changed.
      */
-    private final String gameId;
+    private final Game game;
 
     /**
      * Constructs a GameStateChangedEvent for the specified game.
-     * @param gameId the unique identifier of the game
+     * @param game the game that changed
      */
-    public GameStateChangedEvent(String gameId) {
+    public GameStateChangedEvent(Game game) {
         super();
-        this.gameId = gameId;
+        this.game = game;
     }
 
     /**
-     * Returns the unique identifier of the game.
-     * @return the game ID
+     * Returns the game whose state changed.
+     * @return the game
      */
-    public String getGameId() {
-        return gameId;
+    public Game getGame() {
+        return game;
     }
 }

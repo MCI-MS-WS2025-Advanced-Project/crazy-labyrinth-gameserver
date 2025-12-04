@@ -49,29 +49,21 @@ public class ApplicationEventHandler {
     private final HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase;
 
     /**
-     * Repository for accessing the current game state.
-     */
-    private final GameRepositoryPort gameRepository;
-
-    /**
      * Constructs an ApplicationEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
      * @param applicationDtoMapper mapper for application models
      * @param gameFinalizationService service for game completion
      * @param handlePlayerTimeoutUseCase use case for timeout handling
-     * @param gameRepository repository for game state
      */
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
             GameFinalizationService gameFinalizationService,
-            HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase,
-            GameRepositoryPort gameRepository) {
+            HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase) {
         this.notificationService = notificationService;
         this.applicationDtoMapper = applicationDtoMapper;
         this.gameFinalizationService = gameFinalizationService;
         this.handlePlayerTimeoutUseCase = handlePlayerTimeoutUseCase;
-        this.gameRepository = gameRepository;
     }
 
     /**
@@ -158,18 +150,26 @@ public class ApplicationEventHandler {
     }
 
 
-    //TODO Refactor Event
     /**
-     * Handles GameStateUpdateRequiredEvent by broadcasting game state to all clients.
-     * This consolidates multiple domain events into a single efficient notification.
-     * This is an application-level concern (notification coordination), not domain logic.
-     * @param event the game state update required event
+     * Handles AchievementUnlockedEvent by notifying all clients.
+     * This is an application-level concern as achievements are not part of the domain.
+     * @param event the achievement unlocked event
      */
     @EventListener
-    public void handleGameStateUpdateRequired(GameStateChangedEvent event) {
-        mci.dibse.crazylabyrinth.gameserver.domain.model.Game game = gameRepository.getGame();
-        if (game != null && game.getId().equals(event.getGameId())) {
-            notificationService.notifyGameStateUpdate(applicationDtoMapper.mapToGameStateDTO(game));
-        }
+    public void handleAchievementUnlocked(AchievementUnlockedEvent event) {
+        log.debug("Achievement unlocked: {} for player {}", event.getAchievementType(), event.getPlayerId());
+        notificationService.notifyAchievementUnlocked(event.getPlayerId(), event.getAchievementType());
+    }
+
+    /**
+     * Handles GameStateChangedEvent by broadcasting game state to all clients.
+     * This consolidates multiple domain events into a single efficient notification.
+     * This is an application-level concern (notification coordination), not domain logic.
+     * The event contains the updated game object directly, avoiding a redundant repository fetch.
+     * @param event the game state changed event
+     */
+    @EventListener
+    public void handleGameStateChanged(GameStateChangedEvent event) {
+        notificationService.notifyGameStateUpdate(applicationDtoMapper.mapToGameStateDTO(event.getGame()));
     }
 }
