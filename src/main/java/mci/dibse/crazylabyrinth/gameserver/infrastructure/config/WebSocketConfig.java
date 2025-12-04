@@ -8,27 +8,37 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
 /**
- * WebSocket configuration for the Crazy Labyrinth game server.
+ * Configuration class for enabling and registering WebSocket handlers.
  * <p>
- * Registers the GameWebSocketHandler at the /game endpoint and enables WebSocket support.
+ * Configures the game server to accept WebSocket connections at a configurable endpoint
+ * and allows specifying which origins are permitted to connect.
  * </p>
  */
 @Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
-    /** Handler for game WebSocket connections. */
+    /**
+     * The handler for processing game WebSocket connections and messages.
+     */
     private final GameWebSocketHandler gameWebSocketHandler;
+
+    /**
+     * The WebSocket endpoint path, configurable via application properties (default: /game).
+     */
     private final String websocketEndpoint;
+
+    /**
+     * The allowed origins for WebSocket connections, configurable via properties (default: *).
+     */
     private final String allowedOrigins;
 
     /**
-     * Constructs the WebSocketConfig with the required handler.
+     * Constructs WebSocketConfig with required dependencies and configuration values.
      * @param gameWebSocketHandler the handler for game WebSocket events
-     * @param websocketEndpoint the WebSocket endpoint (default: /game)
-     * @param allowedOrigins the allowed origins for WebSocket connections (default: *)
+     * @param websocketEndpoint the WebSocket endpoint path from configuration
+     * @param allowedOrigins the allowed origins for WebSocket connections from configuration
      */
-
     public WebSocketConfig(
             GameWebSocketHandler gameWebSocketHandler,
             @Value("${game.server.websocket.endpoint:/game}") String websocketEndpoint,
@@ -38,10 +48,12 @@ public class WebSocketConfig implements WebSocketConfigurer {
         this.allowedOrigins = allowedOrigins;
     }
 
-
     /**
-     * Registers the game WebSocket handler at the /game endpoint.
-     * @param registry the WebSocketHandlerRegistry to register handlers
+     * Registers the game WebSocket handler at the configured endpoint.
+     * <p>
+     * Allows WebSocket connections from the configured list of origins.
+     * </p>
+     * @param registry the WebSocketHandlerRegistry for registering handlers
      */
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
