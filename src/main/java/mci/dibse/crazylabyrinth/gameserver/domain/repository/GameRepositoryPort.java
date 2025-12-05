@@ -28,12 +28,6 @@ public interface GameRepositoryPort {
     void save(Game game);
 
     /**
-     * Checks if a game instance is currently stored.
-     * @return true if a game exists, false otherwise
-     */
-    boolean exists();
-
-    /**
      * Removes the currently stored game instance.
      */
     void clear();

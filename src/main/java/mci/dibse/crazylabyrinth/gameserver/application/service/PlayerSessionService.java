@@ -49,17 +49,6 @@ public class PlayerSessionService {
     }
 
     /**
-     * Sets the admin status for a player.
-     *
-     * @param playerId the unique identifier of the player
-     * @param isAdmin true to grant admin status, false to revoke
-     */
-    public void setAdmin(String playerId, boolean isAdmin) {
-        validatePlayerId(playerId);
-        getOrCreateState(playerId).setAdmin(isAdmin);
-    }
-
-    /**
      * Checks if a player has admin status.
      *
      * @param playerId the unique identifier of the player
@@ -149,16 +138,37 @@ public class PlayerSessionService {
     }
 
     /**
-     * Checks if all registered players are AI-controlled.
+     * Sets the connection status for a player.
      *
-     * @return true if all players are AI-controlled, false otherwise
+     * @param playerId the unique identifier of the player
+     * @param isConnected true if the player is connected, false otherwise
      */
-    public boolean areAllPlayersAiControlled() {
+    public void setConnected(String playerId, boolean isConnected) {
+        validatePlayerId(playerId);
+        getOrCreateState(playerId).setConnected(isConnected);
+    }
+
+    /**
+     * Checks if a player is connected.
+     *
+     * @param playerId the unique identifier of the player
+     * @return true if the player is connected, false otherwise
+     */
+    public boolean isConnected(String playerId) {
+        PlayerSessionState state = sessions.get(playerId);
+        return state != null && state.isConnected();
+    }
+
+    /**
+     * Checks if all registered players are disconnected.
+     *
+     * @return true if all players are disconnected, false otherwise
+     */
+    public boolean areAllPlayersDisconnected() {
         if (sessions.isEmpty()) {
             return false;
         }
-        return sessions.values().stream()
-                .allMatch(state -> state.getControlStrategy() == PlayerControlStrategy.AI);
+        return sessions.values().stream().noneMatch(PlayerSessionState::isConnected);
     }
 
     private PlayerSessionState getOrCreateState(String playerId) {

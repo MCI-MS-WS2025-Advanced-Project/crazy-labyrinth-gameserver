@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameCleanupService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameFinalizationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.TurnOrchestrationService;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
@@ -54,24 +55,32 @@ public class DomainEventHandler {
     private final GameFinalizationService gameFinalizationService;
 
     /**
+     * Service for coordinating complete application cleanup.
+     */
+    private final GameCleanupService gameCleanupService;
+
+    /**
      * Constructs a DomainEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
      * @param gameRepository repository for game state
      * @param applicationDtoMapper mapper for application models
      * @param turnOrchestrationService service for turn coordination
      * @param gameFinalizationService service for game completion
+     * @param gameCleanupService service for complete application cleanup
      */
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
             TurnOrchestrationService turnOrchestrationService,
-            GameFinalizationService gameFinalizationService) {
+            GameFinalizationService gameFinalizationService,
+            GameCleanupService gameCleanupService) {
         this.notificationService = notificationService;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
         this.turnOrchestrationService = turnOrchestrationService;
         this.gameFinalizationService = gameFinalizationService;
+        this.gameCleanupService = gameCleanupService;
     }
 
     /**
@@ -124,5 +133,16 @@ public class DomainEventHandler {
             log.debug("Game finished, winner: {}", event.getWinnerId());
             gameFinalizationService.onGameFinished(game);
         }
+    }
+
+    /**
+     * Handles GameCancelledEvent by performing complete application state cleanup.
+     *
+     * @param event the game cancelled event
+     */
+    @EventListener
+    public void handleGameCancelled(GameCancelledEvent event) {
+        log.info("Game cancelled: {} - Reason: {}", event.getGameId(), event.getReason());
+        gameCleanupService.performCompleteCleanup();
     }
 }

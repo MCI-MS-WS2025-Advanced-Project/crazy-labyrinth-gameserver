@@ -5,12 +5,9 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  * Use case for disconnecting a player from the game lobby.
@@ -80,7 +77,7 @@ public class DisconnectPlayerUseCase {
             playerSessionService.unregisterPlayer(playerId);
 
             if (!game.getPlayers().isEmpty()) {
-                reassignAdminIfNeeded(game);
+                reassignAdminIfNeeded();
             } else {
                 cleanupEmptyLobby();
             }
@@ -89,7 +86,7 @@ public class DisconnectPlayerUseCase {
         }
     }
 
-    private void reassignAdminIfNeeded(Game game) {
+    private void reassignAdminIfNeeded() {
         if (!playerSessionService.hasAnyAdmin()) {
             playerSessionService.promoteFirstToAdmin();
         }
