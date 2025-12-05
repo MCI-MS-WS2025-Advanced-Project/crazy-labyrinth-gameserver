@@ -47,15 +47,6 @@ public class InMemoryGameRepositoryAdapter implements GameRepositoryPort {
     }
 
     /**
-     * Checks if an active game instance currently exists in memory in a thread-safe manner.
-     * @return true if a game is stored, false otherwise
-     */
-    @Override
-    public synchronized boolean exists() {
-        return activeGame != null;
-    }
-
-    /**
      * Clears the active game instance from memory in a thread-safe manner.
      */
     @Override

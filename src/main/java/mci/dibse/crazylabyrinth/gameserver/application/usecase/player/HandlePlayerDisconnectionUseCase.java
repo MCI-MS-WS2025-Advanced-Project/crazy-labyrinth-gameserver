@@ -5,7 +5,6 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
-import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -27,19 +26,9 @@ public class HandlePlayerDisconnectionUseCase {
     private final GameRepositoryPort gameRepository;
 
     /**
-     * Service for managing game timers.
-     */
-    private final TimerServicePort timerService;
-
-    /**
      * Service for managing player session state.
      */
     private final PlayerSessionService playerSessionService;
-
-    /**
-     * Publisher for publishing domain events.
-     */
-    private final DomainEventPublisher domainEventPublisher;
 
     /**
      * Publisher for publishing application events.
@@ -47,33 +36,30 @@ public class HandlePlayerDisconnectionUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
+     * Publisher for publishing domain events.
+     */
+    private final DomainEventPublisher domainEventPublisher;
+
+    /**
      * Constructs a HandlePlayerDisconnectionUseCase with required dependencies.
      * @param gameRepository repository for game state
-     * @param timerService service for timer management
      * @param playerSessionService service for session management
-     * @param domainEventPublisher publisher for domain events
      * @param applicationEventPublisher publisher for application events
+     * @param domainEventPublisher publisher for domain events
      */
     public HandlePlayerDisconnectionUseCase(
             GameRepositoryPort gameRepository,
-            TimerServicePort timerService,
             PlayerSessionService playerSessionService,
-            DomainEventPublisher domainEventPublisher,
-            ApplicationEventPublisher applicationEventPublisher) {
+            ApplicationEventPublisher applicationEventPublisher,
+            DomainEventPublisher domainEventPublisher) {
         this.gameRepository = gameRepository;
-        this.timerService = timerService;
         this.playerSessionService = playerSessionService;
-        this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.domainEventPublisher = domainEventPublisher;
     }
 
     /**
      * Executes the player disconnection use case during active gameplay.
-     * <p>
-     * If the player is already AI-controlled, no action is taken.
-     * Otherwise, the player is switched to AI control. If all players are now
-     * AI-controlled, the game is cancelled.
-     * </p>
      * @param playerId the ID of the disconnected player
      */
     public void execute(String playerId) {
@@ -83,30 +69,38 @@ public class HandlePlayerDisconnectionUseCase {
             return;
         }
 
-        if (playerSessionService.isAiControlled(playerId)) {
+        if (!playerSessionService.isConnected(playerId)) {
             return;
         }
 
+        playerSessionService.setConnected(playerId, false);
         playerSessionService.setControlStrategy(playerId, PlayerControlStrategy.AI);
         applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
 
-        if (shouldCancelGame(game)) {
+        if (shouldCancelGame()) {
             cancelGameDueToAllPlayersDisconnected(game);
         } else {
             gameRepository.save(game);
         }
     }
 
-    private boolean shouldCancelGame(Game game) {
-        return playerSessionService.areAllPlayersAiControlled();
+    /**
+     * Checks if the game should be cancelled based on player connectivity.
+     *
+     * @return true if all players are disconnected and the game should be cancelled
+     */
+    private boolean shouldCancelGame() {
+        return playerSessionService.areAllPlayersDisconnected();
     }
 
+    /**
+     * Cancels the game through the domain model when all players have disconnected.
+     *
+     * @param game the game to cancel
+     */
     private void cancelGameDueToAllPlayersDisconnected(Game game) {
         game.cancel("All players disconnected");
-        timerService.stopTurnTimer();
-        timerService.stopGameTimer();
-        playerSessionService.clearAll();
-        domainEventPublisher.publishEventsFrom(game);
         gameRepository.save(game);
+        domainEventPublisher.publishEventsFrom(game);
     }
 }
