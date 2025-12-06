@@ -16,13 +16,15 @@ public class PlayerConnectedEvent extends ApplicationEvent {
      * The ID of the newly connected player.
      */
     private final String newPlayerId;
+    private final String identifierToken;
 
     /**
      * Constructs a PlayerConnectedEvent for the newly connected player.
      * @param newPlayerId the ID of the player who just connected
      */
-    public PlayerConnectedEvent(String newPlayerId) {
+    public PlayerConnectedEvent(String newPlayerId, String identifierToken) {
         super();
         this.newPlayerId = newPlayerId;
+        this.identifierToken = identifierToken;
     }
 }

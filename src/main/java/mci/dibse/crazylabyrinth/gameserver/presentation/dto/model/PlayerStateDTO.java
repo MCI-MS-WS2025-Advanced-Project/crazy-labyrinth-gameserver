@@ -27,10 +27,8 @@ import java.util.List;
 @AllArgsConstructor
 public class PlayerStateDTO {
     /**
-     * The player's basic information (ID, name, color, admin status, ready status).
-     * Flattened into parent JSON via @JsonUnwrapped.
+     * Basic information about the player.
      */
-    @JsonUnwrapped
     private PlayerInfoDTO playerInfo;
 
     /**
@@ -47,11 +45,6 @@ public class PlayerStateDTO {
      * The list of treasures already found by this player.
      */
     private List<TreasureDTO> treasuresFound = new ArrayList<>();
-
-    /**
-     * The current target treasure this player is seeking.
-     */
-    private TreasureDTO currentTreasure;
 
     /**
      * The number of remaining treasures in this player's treasure deck.

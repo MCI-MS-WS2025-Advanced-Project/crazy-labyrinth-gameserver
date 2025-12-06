@@ -1,10 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
-import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerStatisticsService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -23,28 +22,24 @@ public class StatisticsEventHandler {
 
     private static final Logger log = LoggerFactory.getLogger(StatisticsEventHandler.class);
 
-    private final PlayerStatisticsService playerStatisticsService;
-    private final AchievementService achievementService;
-    private final GameRepositoryPort gameRepository;
+    private final PlayerContextService playerContextService;
+    private final ApplicationLifecycleService lifecycleCoordinator;
 
     public StatisticsEventHandler(
-            PlayerStatisticsService playerStatisticsService,
-            AchievementService achievementService,
-            GameRepositoryPort gameRepository) {
-        this.playerStatisticsService = playerStatisticsService;
-        this.achievementService = achievementService;
-        this.gameRepository = gameRepository;
+            PlayerContextService playerContextService,
+            ApplicationLifecycleService lifecycleCoordinator) {
+        this.playerContextService = playerContextService;
+        this.lifecycleCoordinator = lifecycleCoordinator;
     }
 
     /**
-     * Handles GameStartedEvent by resetting statistics for a new game.
+     * Handles GameStartedEvent by preparing application state for new game.
      * @param event the game started event
      */
     @EventListener
     public void handleGameStarted(GameStartedEvent event) {
-        log.debug("Resetting statistics for new game: {}", event.getGameId());
-        playerStatisticsService.resetAllStatistics();
-        achievementService.resetAllAchievements();
+        log.debug("Preparing for new game: {}", event.getGameId());
+        lifecycleCoordinator.prepareForGameStart();
     }
 
     /**
@@ -54,16 +49,7 @@ public class StatisticsEventHandler {
     @EventListener
     public void handleBoardShifted(BoardShiftedEvent event) {
         log.debug("Player {} pushed a tile", event.getPlayerId());
-        playerStatisticsService.incrementTilesPushed(event.getPlayerId());
-
-        var game = gameRepository.getGame();
-        if (game != null) {
-            achievementService.checkAndUnlockAchievements(
-                    event.getGameId(),
-                    event.getPlayerId(),
-                    playerStatisticsService.getStatistics(event.getPlayerId())
-            );
-        }
+        playerContextService.incrementTilesPushed(event.getPlayerId());
     }
 
     /**
@@ -77,16 +63,7 @@ public class StatisticsEventHandler {
 
         if (!from.equals(to)) {
             log.debug("Player {} took a step from {} to {}", event.getPlayerId(), from, to);
-            playerStatisticsService.incrementSteps(event.getPlayerId());
-
-            var game = gameRepository.getGame();
-            if (game != null) {
-                achievementService.checkAndUnlockAchievements(
-                        event.getGameId(),
-                        event.getPlayerId(),
-                        playerStatisticsService.getStatistics(event.getPlayerId())
-                );
-            }
+            playerContextService.incrementSteps(event.getPlayerId());
         }
     }
 
@@ -97,15 +74,6 @@ public class StatisticsEventHandler {
     @EventListener
     public void handleTreasureCollected(TreasureCollectedEvent event) {
         log.debug("Player {} collected a treasure", event.getPlayerId());
-        playerStatisticsService.incrementTreasuresCollected(event.getPlayerId());
-
-        var game = gameRepository.getGame();
-        if (game != null) {
-            achievementService.checkAndUnlockAchievements(
-                    event.getGameId(),
-                    event.getPlayerId(),
-                    playerStatisticsService.getStatistics(event.getPlayerId())
-            );
-        }
+        playerContextService.incrementTreasuresCollected(event.getPlayerId());
     }
 }

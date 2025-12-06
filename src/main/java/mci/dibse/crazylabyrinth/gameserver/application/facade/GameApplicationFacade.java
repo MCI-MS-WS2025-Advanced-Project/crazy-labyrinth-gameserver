@@ -5,9 +5,10 @@ import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.StartGameUse
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteBonusUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ConnectPlayerUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.DisconnectPlayerUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.HandlePlayerDisconnectionUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ConnectPlayerLobbyUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.DisconnectPlayerLobbyUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.ReconnectPlayerGameUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.DisconnectPlayerGameUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.TogglePlayerAiControlUseCase;
 import org.springframework.stereotype.Component;
 
@@ -19,57 +20,65 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameApplicationFacade {
 
-    private final ConnectPlayerUseCase connectPlayerUseCase;
-    private final DisconnectPlayerUseCase disconnectPlayerUseCase;
+    private final ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase;
+    private final ReconnectPlayerGameUseCase reconnectPlayerGameUseCase;
+    private final DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase;
     private final StartGameUseCase startGameUseCase;
     private final TogglePlayerAiControlUseCase togglePlayerAiControlUseCase;
     private final ExecutePushTileUseCase executePushTileUseCase;
     private final ExecuteMovePawnUseCase executeMovePawnUseCase;
     private final ExecuteBonusUseCase executeBonusUseCase;
-    private final HandlePlayerDisconnectionUseCase handlePlayerDisconnectionUseCase;
+    private final DisconnectPlayerGameUseCase disconnectPlayerGameUseCase;
 
     /**
      * Constructs the application facade with required use cases.
      */
     public GameApplicationFacade(
-            ConnectPlayerUseCase connectPlayerUseCase,
-            DisconnectPlayerUseCase disconnectPlayerUseCase,
+            ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase,
+            ReconnectPlayerGameUseCase reconnectPlayerGameUseCase,
+            DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase,
             StartGameUseCase startGameUseCase,
             TogglePlayerAiControlUseCase togglePlayerAiControlUseCase,
             ExecutePushTileUseCase executePushTileUseCase,
             ExecuteMovePawnUseCase executeMovePawnUseCase,
             ExecuteBonusUseCase executeBonusUseCase,
-            HandlePlayerDisconnectionUseCase handlePlayerDisconnectionUseCase) {
-        this.connectPlayerUseCase = connectPlayerUseCase;
-        this.disconnectPlayerUseCase = disconnectPlayerUseCase;
+            DisconnectPlayerGameUseCase disconnectPlayerGameUseCase) {
+        this.connectPlayerLobbyUseCase = connectPlayerLobbyUseCase;
+        this.reconnectPlayerGameUseCase = reconnectPlayerGameUseCase;
+        this.disconnectPlayerLobbyUseCase = disconnectPlayerLobbyUseCase;
         this.startGameUseCase = startGameUseCase;
         this.togglePlayerAiControlUseCase = togglePlayerAiControlUseCase;
         this.executePushTileUseCase = executePushTileUseCase;
         this.executeMovePawnUseCase = executeMovePawnUseCase;
         this.executeBonusUseCase = executeBonusUseCase;
-        this.handlePlayerDisconnectionUseCase = handlePlayerDisconnectionUseCase;
+        this.disconnectPlayerGameUseCase = disconnectPlayerGameUseCase;
     }
 
     // ========== Lobby Operations ==========
 
     /**
-     * Handles a player connecting to the game lobby.
+     * Handles a player connecting or reconnecting to the game.
+     * Routes to the appropriate use case based on whether an identifier token is provided.
      *
-     * @param command the connect command with player details
-     * @return the assigned player ID
+     * @param command the connect command with player details and optional identifier token
+     * @return the player ID
      */
-    public String connectPlayer(ConnectCommand command) {
-        return connectPlayerUseCase.execute(command);
+    public String connectPlayer(String playerIdToAssign, ConnectCommand command) {
+        return connectPlayerLobbyUseCase.execute(playerIdToAssign, command);
+    }
+
+    public String reconnectPlayer(String identifierToken) {
+        return reconnectPlayerGameUseCase.execute(identifierToken);
     }
 
     /**
      * Handles a player disconnecting from the game.
      *
-     * @param playerId the ID of the disconnecting player
+     * @param command the disconnect command with player ID
      */
-    public void disconnectPlayer(String playerId) {
-        disconnectPlayerUseCase.execute(playerId);
-        handlePlayerDisconnectionUseCase.execute(playerId);
+    public void disconnectPlayer(DisconnectCommand command) {
+        disconnectPlayerLobbyUseCase.execute(command.playerId());
+        disconnectPlayerGameUseCase.execute(command.playerId());
     }
 
     // ========== Game Management Operations ==========
@@ -77,21 +86,19 @@ public class GameApplicationFacade {
     /**
      * Starts a new game with the provided configuration.
      *
-     * @param adminId the ID of the admin player
-     * @param command the start game command with configuration
+     * @param command the start game command with admin player ID and configuration
      */
-    public void startGame(String adminId, StartGameCommand command) {
-        startGameUseCase.execute(adminId, command);
+    public void startGame(StartGameCommand command) {
+        startGameUseCase.execute(command.adminPlayerId(), command);
     }
 
     /**
      * Toggles AI control for a player.
      *
-     * @param playerId the ID of the player
-     * @param command the toggle AI command
+     * @param command the toggle AI command with player ID
      */
-    public void toggleAiControl(String playerId, ToggleAICommand command) {
-        togglePlayerAiControlUseCase.execute(playerId, command.enabled());
+    public void toggleAiControl(ToggleAICommand command) {
+        togglePlayerAiControlUseCase.execute(command.playerId(), command.enabled());
     }
 
     // ========== Gameplay Operations ==========
@@ -99,21 +106,19 @@ public class GameApplicationFacade {
     /**
      * Handles a tile push action by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the push tile command
+     * @param command the push tile command with player ID
      */
-    public void pushTile(String playerId, PushTileCommand command) {
-        executePushTileUseCase.execute(playerId, command);
+    public void pushTile(PushTileCommand command) {
+        executePushTileUseCase.execute(command.playerId(), command);
     }
 
     /**
      * Handles a pawn move action by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the move pawn command
+     * @param command the move pawn command with player ID
      */
-    public void movePawn(String playerId, MovePawnCommand command) {
-        executeMovePawnUseCase.execute(playerId, command);
+    public void movePawn(MovePawnCommand command) {
+        executeMovePawnUseCase.execute(command.playerId(), command);
     }
 
     // ========== Bonus Operations ==========
@@ -121,40 +126,36 @@ public class GameApplicationFacade {
     /**
      * Handles use of Beam bonus by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the use beam command
+     * @param command the use beam command with player ID
      */
-    public void useBeamBonus(String playerId, UseBeamCommand command) {
-        executeBonusUseCase.executeBeam(playerId, command);
+    public void useBeamBonus(UseBeamCommand command) {
+        executeBonusUseCase.executeBeam(command.playerId(), command);
     }
 
     /**
      * Handles use of Swap bonus by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the use swap command
+     * @param command the use swap command with player ID
      */
-    public void useSwapBonus(String playerId, UseSwapCommand command) {
-        executeBonusUseCase.executeSwap(playerId, command.targetPlayerId());
+    public void useSwapBonus(UseSwapCommand command) {
+        executeBonusUseCase.executeSwap(command.playerId(), command.targetPlayerId());
     }
 
     /**
      * Handles use of Push Fixed bonus by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the use push fixed command
+     * @param command the use push fixed command with player ID
      */
-    public void usePushFixedBonus(String playerId, UsePushFixedCommand command) {
-        executeBonusUseCase.executePushFixed(playerId, command);
+    public void usePushFixedBonus(UsePushFixedCommand command) {
+        executeBonusUseCase.executePushFixed(command.playerId(), command);
     }
 
     /**
      * Handles use of Push Twice bonus by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the use push twice command
+     * @param command the use push twice command with player ID
      */
-    public void usePushTwiceBonus(String playerId, UsePushTwiceCommand command) {
-        executeBonusUseCase.executePushTwice(playerId);
+    public void usePushTwiceBonus(UsePushTwiceCommand command) {
+        executeBonusUseCase.executePushTwice(command.playerId());
     }
 }

@@ -19,6 +19,13 @@ public class ExecutePushTileUseCase {
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * Constructs the use case with required dependencies.
+     *
+     * @param gameRepository Repository for accessing and saving game state.
+     * @param domainEventPublisher Publisher for domain events.
+     * @param applicationEventPublisher Publisher for application events.
+     */
     public ExecutePushTileUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher,

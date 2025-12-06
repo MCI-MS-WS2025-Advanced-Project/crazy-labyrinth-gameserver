@@ -1,8 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.dto.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 
@@ -39,11 +41,13 @@ public class PlayerInfoDTO {
      * Whether this player is the game administrator who can start the game.
      */
     @JsonProperty("isAdmin")
-    private boolean admin;
+    @Getter(onMethod_ = @JsonIgnore)
+    private boolean isAdmin;
 
     /**
-     * Whether this player has marked themselves as ready to begin the game.
+     * Whether this player is controlled by AI.
      */
-    @JsonProperty("isReady")
-    private boolean ready;
+    @JsonProperty("isAiControlled")
+    @Getter(onMethod_ = @JsonIgnore)
+    private boolean isAiControlled;
 }

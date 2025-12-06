@@ -20,6 +20,13 @@ public class ExecuteMovePawnUseCase {
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * Constructs the use case with required dependencies.
+     *
+     * @param gameRepository Repository for accessing and saving game state.
+     * @param domainEventPublisher Publisher for domain events.
+     * @param applicationEventPublisher Publisher for application events.
+     */
     public ExecuteMovePawnUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher,
@@ -40,7 +47,6 @@ public class ExecuteMovePawnUseCase {
         Game game = getGameOrThrow();
 
         Coordinates target = cmd.targetCoordinates();
-        // Clean: Game entity uses its injected PathFindingService directly
         game.executeMove(playerId, target);
 
         gameRepository.save(game);

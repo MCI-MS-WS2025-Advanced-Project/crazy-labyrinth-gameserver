@@ -70,12 +70,7 @@ public interface NotificationServicePort {
     /**
      * Sends connection acknowledgement to a specific player.
      * @param playerId the ID of the player to acknowledge
+     * @param identifierToken the identifier token for the player's session
      */
-    void sendConnectAck(String playerId);
-
-    /**
-     * Sends server information to a specific player.
-     * @param playerId the ID of the player
-     */
-    void sendServerInfo(String playerId);
+    void sendConnectAck(String playerId, String identifierToken);
 }
