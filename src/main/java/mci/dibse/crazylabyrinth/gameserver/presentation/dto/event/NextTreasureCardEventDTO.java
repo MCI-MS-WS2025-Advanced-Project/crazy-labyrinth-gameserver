@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.event;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TreasureDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event sent to a specific player with their next target treasure.
@@ -14,7 +14,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class NextTreasureCardEvent extends Event {
+public class NextTreasureCardEventDTO extends EventDTO {
     /**
      * The next treasure card the player should find.
      */
@@ -23,16 +23,16 @@ public class NextTreasureCardEvent extends Event {
     /**
      * Constructs a NextTreasureCardEvent for deserialization.
      */
-    public NextTreasureCardEvent() {
-        super(EventType.NEXT_TREASURE);
+    public NextTreasureCardEventDTO() {
+        super(EventTypeDTO.NEXT_TREASURE);
     }
 
     /**
      * Constructs a NextTreasureCardEvent with the next treasure.
      * @param treasure the next treasure card for the player
      */
-    public NextTreasureCardEvent(TreasureDTO treasure) {
-        super(EventType.NEXT_TREASURE);
+    public NextTreasureCardEventDTO(TreasureDTO treasure) {
+        super(EventTypeDTO.NEXT_TREASURE);
         this.treasure = treasure;
     }
 }

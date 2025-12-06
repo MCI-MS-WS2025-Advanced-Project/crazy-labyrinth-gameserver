@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.event;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event sent to all clients when a player unlocks an achievement.
@@ -13,7 +13,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AchievementUnlockedEvent extends Event {
+public class AchievementUnlockedEventDTO extends EventDTO {
     /**
      * The ID of the player who unlocked the achievement.
      */
@@ -27,8 +27,8 @@ public class AchievementUnlockedEvent extends Event {
     /**
      * Constructs an AchievementUnlockedEvent for deserialization.
      */
-    public AchievementUnlockedEvent() {
-        super(EventType.ACHIEVEMENT_UNLOCKED);
+    public AchievementUnlockedEventDTO() {
+        super(EventTypeDTO.ACHIEVEMENT_UNLOCKED);
     }
 
     /**
@@ -36,8 +36,8 @@ public class AchievementUnlockedEvent extends Event {
      * @param playerId the ID of the player who unlocked the achievement
      * @param achievement the type of achievement unlocked
      */
-    public AchievementUnlockedEvent(String playerId, AchievementType achievement) {
-        super(EventType.ACHIEVEMENT_UNLOCKED);
+    public AchievementUnlockedEventDTO(String playerId, AchievementType achievement) {
+        super(EventTypeDTO.ACHIEVEMENT_UNLOCKED);
         this.playerId = playerId;
         this.achievement = achievement;
     }

@@ -2,8 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.event;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCode;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCodeDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event sent to a client when an action fails.
@@ -14,11 +14,11 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class ActionErrorEvent extends Event {
+public class ActionErrorEventDTO extends EventDTO {
     /**
      * The error code indicating the type of failure.
      */
-    private ErrorCode errorCode;
+    private ErrorCodeDTO errorCodeDTO;
 
     /**
      * The error message describing the failure in detail.
@@ -28,18 +28,18 @@ public class ActionErrorEvent extends Event {
     /**
      * Constructs an ActionErrorEvent for deserialization.
      */
-    public ActionErrorEvent() {
-        super(EventType.ACTION_ERROR);
+    public ActionErrorEventDTO() {
+        super(EventTypeDTO.ACTION_ERROR);
     }
 
     /**
      * Constructs an ActionErrorEvent with error information.
-     * @param errorCode the error code indicating the type of failure
+     * @param errorCodeDTO the error code indicating the type of failure
      * @param message the error message describing the failure
      */
-    public ActionErrorEvent(ErrorCode errorCode, String message) {
-        super(EventType.ACTION_ERROR);
-        this.errorCode = errorCode;
+    public ActionErrorEventDTO(ErrorCodeDTO errorCodeDTO, String message) {
+        super(EventTypeDTO.ACTION_ERROR);
+        this.errorCodeDTO = errorCodeDTO;
         this.message = message;
     }
 }

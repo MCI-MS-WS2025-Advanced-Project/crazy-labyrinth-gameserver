@@ -7,7 +7,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums;
  * specific event class to instantiate.
  * </p>
  */
-public enum EventType {
+public enum EventTypeDTO {
     /**
      * Server information event sent to new clients.
      */

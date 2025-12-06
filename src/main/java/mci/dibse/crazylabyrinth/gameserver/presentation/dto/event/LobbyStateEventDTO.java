@@ -4,7 +4,7 @@ import java.util.List;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerInfoDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event representing the current lobby state.
@@ -15,7 +15,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class LobbyStateEvent extends Event {
+public class LobbyStateEventDTO extends EventDTO {
     /**
      * The current list of players in the lobby with their information.
      */
@@ -24,16 +24,16 @@ public class LobbyStateEvent extends Event {
     /**
      * Constructs a LobbyStateEvent for deserialization.
      */
-    public LobbyStateEvent() {
-        super(EventType.LOBBY_STATE);
+    public LobbyStateEventDTO() {
+        super(EventTypeDTO.LOBBY_STATE);
     }
 
     /**
      * Constructs a LobbyStateEvent with the current lobby players.
      * @param players the list of players in the lobby
      */
-    public LobbyStateEvent(List<PlayerInfoDTO> players) {
-        super(EventType.LOBBY_STATE);
+    public LobbyStateEventDTO(List<PlayerInfoDTO> players) {
+        super(EventTypeDTO.LOBBY_STATE);
         this.players = players;
     }
 }

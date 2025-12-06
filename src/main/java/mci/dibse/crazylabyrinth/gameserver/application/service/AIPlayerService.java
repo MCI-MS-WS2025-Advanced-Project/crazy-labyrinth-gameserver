@@ -51,6 +51,7 @@ public class AIPlayerService {
             AiDecision.PushDecision pushDecision = decision.getPushDecision();
             List<Direction> entrances = calculateTileEntrances(pushDecision.getRotations());
             PushTileCommand pushCmd = new PushTileCommand(
+                    playerId,
                     pushDecision.getPushIndex(),
                     pushDecision.getPushDirection(),
                     entrances
@@ -58,7 +59,7 @@ public class AIPlayerService {
             executePushTileUseCase.execute(playerId, pushCmd);
 
             AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
-            MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
+            MovePawnCommand moveCmd = new MovePawnCommand(playerId, moveDecision.getTarget());
             executeMovePawnUseCase.execute(playerId, moveCmd);
         }
     }
@@ -73,7 +74,7 @@ public class AIPlayerService {
         AiDecision decision = calculateMove(game);
 
         AiDecision.MoveDecision moveDecision = decision.getMoveDecision();
-        MovePawnCommand moveCmd = new MovePawnCommand(moveDecision.getTarget());
+        MovePawnCommand moveCmd = new MovePawnCommand(playerId, moveDecision.getTarget());
         executeMovePawnUseCase.execute(playerId, moveCmd);
     }
 

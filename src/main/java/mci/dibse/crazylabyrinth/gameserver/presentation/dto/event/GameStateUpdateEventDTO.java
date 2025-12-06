@@ -6,7 +6,7 @@ import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.GameBoardDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO;
 
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event containing updated game state sent to all clients.
@@ -17,7 +17,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class GameStateUpdateEvent extends Event {
+public class GameStateUpdateEventDTO extends EventDTO {
     /**
      * The current board state.
      */
@@ -41,8 +41,8 @@ public class GameStateUpdateEvent extends Event {
     /**
      * Constructs a GameStateUpdateEvent for deserialization.
      */
-    public GameStateUpdateEvent() {
-        super(EventType.GAME_STATE_UPDATE);
+    public GameStateUpdateEventDTO() {
+        super(EventTypeDTO.GAME_STATE_UPDATE);
     }
 
     /**
@@ -52,12 +52,12 @@ public class GameStateUpdateEvent extends Event {
      * @param currentPlayerId the ID of the current player
      * @param currentTurnState the current turn phase state
      */
-    public GameStateUpdateEvent(
+    public GameStateUpdateEventDTO(
             GameBoardDTO board,
             List<PlayerStateDTO> players,
             String currentPlayerId,
             String currentTurnState) {
-        super(EventType.GAME_STATE_UPDATE);
+        super(EventTypeDTO.GAME_STATE_UPDATE);
         this.board = board;
         this.players = players;
         this.currentPlayerId = currentPlayerId;

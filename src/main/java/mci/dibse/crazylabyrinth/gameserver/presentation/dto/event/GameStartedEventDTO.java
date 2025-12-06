@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.GameBoardDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event indicating that the game has started.
@@ -16,7 +16,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class GameStartedEvent extends Event {
+public class GameStartedEventDTO extends EventDTO {
     /**
      * The initial game board state.
      */
@@ -30,8 +30,8 @@ public class GameStartedEvent extends Event {
     /**
      * Constructs a GameStartedEvent for deserialization.
      */
-    public GameStartedEvent() {
-        super(EventType.GAME_STARTED);
+    public GameStartedEventDTO() {
+        super(EventTypeDTO.GAME_STARTED);
     }
 
     /**
@@ -39,8 +39,8 @@ public class GameStartedEvent extends Event {
      * @param initialBoard the initial board configuration
      * @param players the initial state of all players
      */
-    public GameStartedEvent(GameBoardDTO initialBoard, List<PlayerStateDTO> players) {
-        super(EventType.GAME_STARTED);
+    public GameStartedEventDTO(GameBoardDTO initialBoard, List<PlayerStateDTO> players) {
+        super(EventTypeDTO.GAME_STARTED);
         this.initialBoard = initialBoard;
         this.players = players;
     }

@@ -4,16 +4,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper.PresentationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.LobbyStateEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStartedEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStateUpdateEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerTurnEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.AchievementUnlockedEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameOverEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerDisconnectedEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.NextTreasureCardEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEvent;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEvent;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.LobbyStateEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStartedEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStateUpdateEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerTurnEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.AchievementUnlockedEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameOverEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerDisconnectedEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.NextTreasureCardEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
@@ -110,7 +110,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
                 .map(presentationMapper::toPresentation)
                 .collect(Collectors.toList());
 
-        LobbyStateEvent payload = new LobbyStateEvent(playerInfos);
+        LobbyStateEventDTO payload = new LobbyStateEventDTO(playerInfos);
         broadcast(payload);
     }
 
@@ -121,7 +121,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyGameStarted(GameState gameState) {
-        GameStartedEvent payload = new GameStartedEvent(
+        GameStartedEventDTO payload = new GameStartedEventDTO(
                 presentationMapper.toPresentation(gameState.getBoard()),
                 presentationMapper.toPresentationPlayerStates(gameState.getPlayers())
         );
@@ -135,7 +135,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyGameStateUpdate(GameState gameState) {
-        GameStateUpdateEvent payload = new GameStateUpdateEvent(
+        GameStateUpdateEventDTO payload = new GameStateUpdateEventDTO(
                 presentationMapper.toPresentation(gameState.getBoard()),
                 presentationMapper.toPresentationPlayerStates(gameState.getPlayers()),
                 gameState.getCurrentPlayerId(),
@@ -150,7 +150,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyPlayerTurn(PlayerTurn playerTurn) {
-        PlayerTurnEvent payload = new PlayerTurnEvent(
+        PlayerTurnEventDTO payload = new PlayerTurnEventDTO(
             playerTurn.getPlayerId(),
             presentationMapper.toPresentation(playerTurn.getExtraTile()),
             playerTurn.getTurnTimeLimitSeconds()
@@ -165,7 +165,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyAchievementUnlocked(String playerId, AchievementType achievementType) {
-        AchievementUnlockedEvent payload = new AchievementUnlockedEvent(
+        AchievementUnlockedEventDTO payload = new AchievementUnlockedEventDTO(
             playerId,
             achievementType  // Domain enum used directly
         );
@@ -179,7 +179,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyGameOver(String winnerId, List<RankingEntry> ranking) {
-        GameOverEvent payload = new GameOverEvent(
+        GameOverEventDTO payload = new GameOverEventDTO(
             winnerId,
             presentationMapper.toPresentationRankings(ranking)
         );
@@ -192,7 +192,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyPlayerDisconnected(String playerId) {
-        PlayerDisconnectedEvent payload = new PlayerDisconnectedEvent(playerId);
+        PlayerDisconnectedEventDTO payload = new PlayerDisconnectedEventDTO(playerId);
         broadcast(payload);
     }
 
@@ -203,7 +203,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void sendNextTreasure(String playerId, Treasure treasure) {
-        NextTreasureCardEvent payload = new NextTreasureCardEvent(
+        NextTreasureCardEventDTO payload = new NextTreasureCardEventDTO(
             presentationMapper.toPresentation(treasure)
         );
         sendToUser(playerId, payload);
@@ -216,7 +216,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void sendConnectAck(String playerId, String identifierToken) {
-        ConnectAckEvent payload = new ConnectAckEvent(identifierToken);
+        ConnectAckEventDTO payload = new ConnectAckEventDTO(identifierToken);
         sendToUser(playerId, payload);
     }
 
@@ -226,7 +226,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void sendServerInfo(String playerId){
-        ServerInfoEvent payload = new ServerInfoEvent(
+        ServerInfoEventDTO payload = new ServerInfoEventDTO(
             java.time.Instant.now().toString(),
             serverVersion,
             protocolVersion,
