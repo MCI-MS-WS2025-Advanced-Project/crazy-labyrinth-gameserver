@@ -34,7 +34,7 @@ public class ApplicationDTOMapper {
                 .map(player -> new PlayerWithSessionState(
                         player,
                         playerSessionService.isAdmin(player.getId()),
-                        playerSessionService.isReady(player.getId())
+                        playerSessionService.isAiControlled(player.getId())
                 ))
                 .collect(Collectors.toList());
 
@@ -59,7 +59,7 @@ public class ApplicationDTOMapper {
                 .map(player -> new PlayerWithSessionState(
                         player,
                         playerSessionService.isAdmin(player.getId()),
-                        playerSessionService.isReady(player.getId())
+                        playerSessionService.isAiControlled(player.getId())
                 ))
                 .collect(Collectors.toList());
     }

@@ -16,10 +16,5 @@ public enum GameStatus {
     /**
      * The game is actively in progress with players taking turns.
      */
-    IN_PROGRESS,
-
-    /**
-     * The game has ended and a winner has been determined.
-     */
-    FINISHED
+    IN_PROGRESS
 }

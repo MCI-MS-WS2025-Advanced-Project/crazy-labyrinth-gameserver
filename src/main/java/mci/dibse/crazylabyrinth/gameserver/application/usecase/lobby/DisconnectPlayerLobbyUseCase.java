@@ -3,6 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameCleanupService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -17,7 +19,7 @@ import org.springframework.stereotype.Service;
  * </p>
  */
 @Service
-public class DisconnectPlayerUseCase {
+public class DisconnectPlayerLobbyUseCase {
 
     /**
      * Repository for persisting and retrieving game state.
@@ -40,21 +42,37 @@ public class DisconnectPlayerUseCase {
     private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
+     * Service for managing player identifier tokens.
+     */
+    private final PlayerIdentifierTokenService tokenService;
+
+    /**
+     * Service for cleaning up game state.
+     */
+    private final GameCleanupService gameCleanupService;
+
+    /**
      * Constructs a DisconnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerSessionService service for session management
      * @param applicationEventPublisher event publisher
      * @param applicationDtoMapper mapper for models to DTOs
+     * @param tokenService service for managing player tokens
+     * @param gameCleanupService service for cleaning up game state
      */
-    public DisconnectPlayerUseCase(
+    public DisconnectPlayerLobbyUseCase(
             GameRepositoryPort gameRepository,
             PlayerSessionService playerSessionService,
             ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper) {
+            ApplicationDTOMapper applicationDtoMapper,
+            PlayerIdentifierTokenService tokenService,
+            GameCleanupService gameCleanupService) {
         this.gameRepository = gameRepository;
         this.playerSessionService = playerSessionService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
+        this.tokenService = tokenService;
+        this.gameCleanupService = gameCleanupService;
     }
 
     /**
@@ -75,12 +93,14 @@ public class DisconnectPlayerUseCase {
 
         if (removed) {
             playerSessionService.unregisterPlayer(playerId);
+            tokenService.invalidateTokenForPlayer(playerId);
 
-            if (!game.getPlayers().isEmpty()) {
-                reassignAdminIfNeeded();
-            } else {
-                cleanupEmptyLobby();
+            if (playerSessionService.areAllPlayersDisconnected()){
+                gameCleanupService.performCompleteCleanup();
+                return;
             }
+
+            reassignAdminIfNeeded();
 
             notifyLobbyStateChanged(game);
         }
@@ -90,11 +110,6 @@ public class DisconnectPlayerUseCase {
         if (!playerSessionService.hasAnyAdmin()) {
             playerSessionService.promoteFirstToAdmin();
         }
-    }
-
-    private void cleanupEmptyLobby() {
-        gameRepository.clear();
-        playerSessionService.clearAll();
     }
 
     private void notifyLobbyStateChanged(Game game) {

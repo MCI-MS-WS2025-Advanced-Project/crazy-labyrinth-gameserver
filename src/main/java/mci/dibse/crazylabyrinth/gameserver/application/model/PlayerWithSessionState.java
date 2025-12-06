@@ -9,12 +9,12 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 public class PlayerWithSessionState {
     private final Player player;
     private final boolean isAdmin;
-    private final boolean isReady;
+    private final boolean isAiControlled;
 
-    public PlayerWithSessionState(Player player, boolean isAdmin, boolean isReady) {
+    public PlayerWithSessionState(Player player, boolean isAdmin, boolean isAiControlled) {
         this.player = player;
         this.isAdmin = isAdmin;
-        this.isReady = isReady;
+        this.isAiControlled = isAiControlled;
     }
 
     public Player getPlayer() {
@@ -24,8 +24,7 @@ public class PlayerWithSessionState {
     public boolean isAdmin() {
         return isAdmin;
     }
-
-    public boolean isReady() {
-        return isReady;
+    public boolean isAiControlled() {
+        return isAiControlled;
     }
 }

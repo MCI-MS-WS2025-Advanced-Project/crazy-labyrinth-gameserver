@@ -52,7 +52,6 @@ public class StartGameUseCase {
         validateLobbyExists(lobbyGame);
         validateGameInLobby(lobbyGame);
         validateAdminPermission(adminId);
-        validatePlayersReady(lobbyGame);
         validateMinimumPlayers(lobbyGame);
 
         var gameConfig = configService.buildGameConfiguration(config);
@@ -70,7 +69,6 @@ public class StartGameUseCase {
         eventPublisher.publishEventsFrom(initializedGame);
 
         timerService.startGameTimer(gameConfig.gameDurationInSeconds());
-        //TODO Check if Turn by AI first player is executed
     }
 
     private void validateLobbyExists(Game lobbyGame) {
@@ -86,12 +84,6 @@ public class StartGameUseCase {
     private void validateAdminPermission(String adminId) {
         if (!playerSessionService.isAdmin(adminId)) {
             throw new GameException.GeneralGameException("Only the admin can start the game.");
-        }
-    }
-
-    private void validatePlayersReady(Game lobbyGame) {
-        if (!playerSessionService.areAllPlayersReady()) {
-            throw new GameException.GeneralGameException("Not all players are ready.");
         }
     }
 

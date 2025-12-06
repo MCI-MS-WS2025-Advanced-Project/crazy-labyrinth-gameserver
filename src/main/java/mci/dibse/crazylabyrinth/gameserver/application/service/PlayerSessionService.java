@@ -26,7 +26,6 @@ public class PlayerSessionService {
 
         PlayerSessionState state = new PlayerSessionState(playerId);
         state.setAdmin(isAdmin);
-        state.setReady(false);
         state.setControlStrategy(PlayerControlStrategy.HUMAN);
 
         sessions.put(playerId, state);
@@ -78,41 +77,6 @@ public class PlayerSessionService {
         sessions.values().stream()
                 .findFirst()
                 .ifPresent(state -> state.setAdmin(true));
-    }
-
-    /**
-     * Sets ready status for a player.
-     *
-     * @param playerId the unique identifier of the player
-     * @param isReady true if the player is ready, false otherwise
-     */
-    public void setReady(String playerId, boolean isReady) {
-        validatePlayerId(playerId);
-        getOrCreateState(playerId).setReady(isReady);
-    }
-
-    /**
-     * Checks if a player is ready.
-     *
-     * @param playerId the unique identifier of the player
-     * @return true if the player is ready, false otherwise
-     */
-    public boolean isReady(String playerId) {
-        PlayerSessionState state = sessions.get(playerId);
-        return state != null && state.isReady();
-    }
-
-    /**
-     * Checks if all registered players are ready.
-     *
-     * @return true if all players are ready, false otherwise
-     */
-    public boolean areAllPlayersReady() {
-        if (sessions.isEmpty()) {
-            return false;
-        }
-        return sessions.values().stream()
-                .allMatch(PlayerSessionState::isReady);
     }
 
     /**

@@ -211,11 +211,12 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
 
     /**
      * Sends a connection acknowledgement to a specific player.
-     * @param playerId the ID of the player to acknowledge
+     * @param playerId the identifier token for the player's session
+     * @param identifierToken the ID of the player to acknowledge
      */
     @Override
-    public void sendConnectAck(String playerId) {
-        ConnectAckEvent payload = new ConnectAckEvent(playerId);
+    public void sendConnectAck(String playerId, String identifierToken) {
+        ConnectAckEvent payload = new ConnectAckEvent(identifierToken);
         sendToUser(playerId, payload);
     }
 

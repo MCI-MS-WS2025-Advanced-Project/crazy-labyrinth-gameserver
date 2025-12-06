@@ -1,83 +1,73 @@
-package mci.dibse.crazylabyrinth.gameserver.application.service;
+package mci.dibse.crazylabyrinth.gameserver.application.usecase.game;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameOverNotificationEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerStatisticsService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 
 /**
- * Handles the finalization of games, including stopping timers and publishing notifications.
+ * Finalizes the game by stopping timers and notifying clients with final rankings.
+ * This use case is triggered when a game reaches its natural conclusion (win condition met).
  */
 @Service
-public class GameFinalizationService {
+public class GameFinishedUseCase {
 
-    private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
-    private final TurnOrchestrationService turnOrchestrationService;
-    private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final PlayerStatisticsService playerStatisticsService;
+    private final AchievementService achievementService;
 
-    public GameFinalizationService(
-            GameRepositoryPort gameRepository,
+    public GameFinishedUseCase(
             TimerServicePort timerService,
-            TurnOrchestrationService turnOrchestrationService,
-            DomainEventPublisher domainEventPublisher,
             ApplicationEventPublisher applicationEventPublisher,
-            PlayerStatisticsService playerStatisticsService) {
-        this.gameRepository = gameRepository;
+            PlayerStatisticsService playerStatisticsService,
+            AchievementService achievementService) {
         this.timerService = timerService;
-        this.turnOrchestrationService = turnOrchestrationService;
-        this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
         this.playerStatisticsService = playerStatisticsService;
+        this.achievementService = achievementService;
     }
 
     /**
-     * Finalizes the game by stopping timers and notifying clients.
+     * Executes the game finished use case.
+     * Stops all timers, evaluates achievements, calculates final rankings, notifies clients,
+     * and returns players to the lobby.
      *
-     * @param game the game to finalize
+     * @param game the finished game
      */
-    public void onGameFinished(Game game) {
-        stopAllTimers();
-        notifyGameOver(game);
-    }
-
-    /**
-     * Handles the expiration of the game timer by finishing the game early.
-     */
-    public void onGameTimerExpired() {
-        Game game = gameRepository.getGame();
-
-        if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
-            return;
-        }
-
-        game.finishGameEarly();
-        gameRepository.save(game);
-        domainEventPublisher.publishEventsFrom(game);
-    }
-
-    private void stopAllTimers() {
+    public void execute(Game game) {
         timerService.stopGameTimer();
-        turnOrchestrationService.stopTurnTimer();
-    }
+        timerService.stopTurnTimer();
 
-    private void notifyGameOver(Game game) {
+        evaluateAchievements(game);
+
         String winnerId = game.getWinner() != null ? game.getWinner().getId() : null;
         List<RankingEntry> rankings = createRankings(game);
         applicationEventPublisher.publish(new GameOverNotificationEvent(winnerId, rankings));
+    }
+
+    /**
+     * Evaluates and unlocks achievements for all players based on their statistics.
+     *
+     * @param game the finished game
+     */
+    private void evaluateAchievements(Game game) {
+        Map<String, PlayerGameStats> allPlayerStats = new HashMap<>();
+
+        for (Player player : game.getPlayers()) {
+            PlayerGameStats stats = playerStatisticsService.getStatistics(player.getId());
+            allPlayerStats.put(player.getId(), stats);
+        }
+
+        achievementService.evaluateAndUnlockAchievements(allPlayerStats);
     }
 
     /**
@@ -114,3 +104,4 @@ public class GameFinalizationService {
         return rankings;
     }
 }
+

@@ -4,6 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrate
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
@@ -58,10 +59,7 @@ public class TogglePlayerAiControlUseCase {
      * @param enabled true to enable AI control, false for human control
      */
     public void execute(String playerId, boolean enabled) {
-        Game game = gameRepository.getGame();
-        if (game == null) {
-            return;
-        }
+        throwIfGameNotInitialized();
 
         PlayerControlStrategy strategy = enabled
                 ? PlayerControlStrategy.AI
@@ -70,5 +68,12 @@ public class TogglePlayerAiControlUseCase {
         playerSessionService.setControlStrategy(playerId, strategy);
 
         applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy));
+    }
+
+    private void throwIfGameNotInitialized() {
+        Game game = gameRepository.getGame();
+        if (game == null) {
+            throw new GameException.GeneralGameException("Game not initialized.");
+        }
     }
 }

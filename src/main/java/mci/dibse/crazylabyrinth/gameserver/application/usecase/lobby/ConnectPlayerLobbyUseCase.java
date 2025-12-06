@@ -5,6 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEv
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
@@ -26,7 +27,7 @@ import java.util.UUID;
  * </p>
  */
 @Service
-public class ConnectPlayerUseCase {
+public class ConnectPlayerLobbyUseCase {
 
     /**
      * Repository for persisting and retrieving game state.
@@ -54,6 +55,11 @@ public class ConnectPlayerUseCase {
     private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
+     * Service for managing player identifier tokens.
+     */
+    private final PlayerIdentifierTokenService tokenService;
+
+    /**
      * Maximum number of concurrent players allowed in a game.
      */
     private final Integer maxPlayers;
@@ -65,42 +71,46 @@ public class ConnectPlayerUseCase {
      * @param playerSessionService service for session management
      * @param applicationEventPublisher event publisher
      * @param applicationDtoMapper mapper for models to DTOs
+     * @param tokenService service for managing player tokens
      * @param maxPlayers maximum players configuration
      */
-    public ConnectPlayerUseCase(
+    public ConnectPlayerLobbyUseCase(
             GameRepositoryPort gameRepository,
             GameFactory gameFactory,
             PlayerSessionService playerSessionService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper,
+            PlayerIdentifierTokenService tokenService,
             @Value("${game.lobby.max-players}") Integer maxPlayers) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.playerSessionService = playerSessionService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
+        this.tokenService = tokenService;
         this.maxPlayers = maxPlayers;
     }
 
     /**
-     * Executes the player connection use case.
+     * Executes the player connection use case for new players joining the lobby.
      * <p>
      * Validates that the player can join (lobby not full, game not in progress),
      * validates username uniqueness, assigns an available color, creates or reuses
-     * a lobby, and publishes events to notify other clients.
+     * a lobby, generates an identifier token, and publishes events to notify other clients.
      * </p>
+     * @param playerIdToAssign the player ID to assign to the new player
      * @param cmd the connect command with player information
-     * @return the assigned player ID
+     * @return the player ID of the newly connected player
      * @throws GameException.GeneralGameException if validation fails
      */
-    public String execute(ConnectCommand cmd) {
+    public String execute(String playerIdToAssign, ConnectCommand cmd) {
         Game game = getOrCreateLobby();
 
         validateCanJoin(game);
         validateUsername(game, cmd.username());
 
         boolean isAdmin = game.getPlayers().isEmpty();
-        String newPlayerId = generatePlayerId(cmd.playerId());
+        String newPlayerId = playerIdToAssign != null ? playerIdToAssign : UUID.randomUUID().toString();
         PlayerColor assignedColor = assignNextAvailableColor(game);
 
         Player newPlayer = new Player(newPlayerId, cmd.username(), assignedColor);
@@ -109,10 +119,9 @@ public class ConnectPlayerUseCase {
 
         playerSessionService.registerPlayer(newPlayerId, isAdmin);
 
-        //TODO temporary auto-ready until an endpoint for setting ready exists
-        playerSessionService.setReady(newPlayerId, true);
+        String identifierToken = tokenService.generateToken(newPlayerId);
 
-        publishEvents(newPlayerId, game);
+        publishEvents(newPlayerId, identifierToken, game);
 
         return newPlayerId;
     }
@@ -122,16 +131,10 @@ public class ConnectPlayerUseCase {
 
         if (game == null) {
             playerSessionService.clearAll();
+            tokenService.clearAllTokens();
             game = gameFactory.createLobby();
             gameRepository.save(game);
             return game;
-        }
-
-        if (game.getStatus() == GameStatus.FINISHED) {
-            playerSessionService.clearAll();
-            gameRepository.clear();
-            game = gameFactory.createLobby();
-            gameRepository.save(game);
         }
 
         return game;
@@ -161,11 +164,6 @@ public class ConnectPlayerUseCase {
         }
     }
 
-    private String generatePlayerId(String requestedPlayerId) {
-        return (requestedPlayerId != null && !requestedPlayerId.isBlank())
-                ? requestedPlayerId
-                : UUID.randomUUID().toString();
-    }
 
     private PlayerColor assignNextAvailableColor(Game game) {
         int count = game.getPlayerCount();
@@ -173,8 +171,8 @@ public class ConnectPlayerUseCase {
         return colors[count % colors.length];
     }
 
-    private void publishEvents(String playerId, Game game) {
-        applicationEventPublisher.publish(new PlayerConnectedEvent(playerId));
+    private void publishEvents(String playerId, String identifierToken, Game game) {
+        applicationEventPublisher.publish(new PlayerConnectedEvent(playerId, identifierToken));
         applicationEventPublisher.publish(new LobbyStateChangedEvent(
                 applicationDtoMapper.getPlayerWithSessionState(game)
         ));

@@ -5,9 +5,10 @@ import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.StartGameUse
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteBonusUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ConnectPlayerUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.DisconnectPlayerUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.HandlePlayerDisconnectionUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ConnectPlayerLobbyUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.DisconnectPlayerLobbyUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.ReconnectPlayerGameUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.DisconnectPlayerGameUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.TogglePlayerAiControlUseCase;
 import org.springframework.stereotype.Component;
 
@@ -19,47 +20,55 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameApplicationFacade {
 
-    private final ConnectPlayerUseCase connectPlayerUseCase;
-    private final DisconnectPlayerUseCase disconnectPlayerUseCase;
+    private final ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase;
+    private final ReconnectPlayerGameUseCase reconnectPlayerGameUseCase;
+    private final DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase;
     private final StartGameUseCase startGameUseCase;
     private final TogglePlayerAiControlUseCase togglePlayerAiControlUseCase;
     private final ExecutePushTileUseCase executePushTileUseCase;
     private final ExecuteMovePawnUseCase executeMovePawnUseCase;
     private final ExecuteBonusUseCase executeBonusUseCase;
-    private final HandlePlayerDisconnectionUseCase handlePlayerDisconnectionUseCase;
+    private final DisconnectPlayerGameUseCase disconnectPlayerGameUseCase;
 
     /**
      * Constructs the application facade with required use cases.
      */
     public GameApplicationFacade(
-            ConnectPlayerUseCase connectPlayerUseCase,
-            DisconnectPlayerUseCase disconnectPlayerUseCase,
+            ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase,
+            ReconnectPlayerGameUseCase reconnectPlayerGameUseCase,
+            DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase,
             StartGameUseCase startGameUseCase,
             TogglePlayerAiControlUseCase togglePlayerAiControlUseCase,
             ExecutePushTileUseCase executePushTileUseCase,
             ExecuteMovePawnUseCase executeMovePawnUseCase,
             ExecuteBonusUseCase executeBonusUseCase,
-            HandlePlayerDisconnectionUseCase handlePlayerDisconnectionUseCase) {
-        this.connectPlayerUseCase = connectPlayerUseCase;
-        this.disconnectPlayerUseCase = disconnectPlayerUseCase;
+            DisconnectPlayerGameUseCase disconnectPlayerGameUseCase) {
+        this.connectPlayerLobbyUseCase = connectPlayerLobbyUseCase;
+        this.reconnectPlayerGameUseCase = reconnectPlayerGameUseCase;
+        this.disconnectPlayerLobbyUseCase = disconnectPlayerLobbyUseCase;
         this.startGameUseCase = startGameUseCase;
         this.togglePlayerAiControlUseCase = togglePlayerAiControlUseCase;
         this.executePushTileUseCase = executePushTileUseCase;
         this.executeMovePawnUseCase = executeMovePawnUseCase;
         this.executeBonusUseCase = executeBonusUseCase;
-        this.handlePlayerDisconnectionUseCase = handlePlayerDisconnectionUseCase;
+        this.disconnectPlayerGameUseCase = disconnectPlayerGameUseCase;
     }
 
     // ========== Lobby Operations ==========
 
     /**
-     * Handles a player connecting to the game lobby.
+     * Handles a player connecting or reconnecting to the game.
+     * Routes to the appropriate use case based on whether an identifier token is provided.
      *
-     * @param command the connect command with player details
-     * @return the assigned player ID
+     * @param command the connect command with player details and optional identifier token
+     * @return the player ID
      */
-    public String connectPlayer(ConnectCommand command) {
-        return connectPlayerUseCase.execute(command);
+    public String connectPlayer(String playerIdToAssign, ConnectCommand command) {
+        return connectPlayerLobbyUseCase.execute(playerIdToAssign, command);
+    }
+
+    public String reconnectPlayer(String identifierToken) {
+        return reconnectPlayerGameUseCase.execute(identifierToken);
     }
 
     /**
@@ -68,8 +77,8 @@ public class GameApplicationFacade {
      * @param playerId the ID of the disconnecting player
      */
     public void disconnectPlayer(String playerId) {
-        disconnectPlayerUseCase.execute(playerId);
-        handlePlayerDisconnectionUseCase.execute(playerId);
+        disconnectPlayerLobbyUseCase.execute(playerId);
+        disconnectPlayerGameUseCase.execute(playerId);
     }
 
     // ========== Game Management Operations ==========
@@ -152,9 +161,8 @@ public class GameApplicationFacade {
      * Handles use of Push Twice bonus by a player.
      *
      * @param playerId the ID of the acting player
-     * @param command the use push twice command
      */
-    public void usePushTwiceBonus(String playerId, UsePushTwiceCommand command) {
+    public void usePushTwiceBonus(String playerId) {
         executeBonusUseCase.executePushTwice(playerId);
     }
 }

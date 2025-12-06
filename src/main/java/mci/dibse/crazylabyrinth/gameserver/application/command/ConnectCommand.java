@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Represents a command for a player connecting to the game.
- * This command includes the player's username and an optional player ID for reconnection.
+ * This command includes the player's username and an optional identifier token for reconnection.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ConnectCommand(
@@ -16,7 +16,7 @@ public record ConnectCommand(
     @Size(min = 1, max = 50, message = "Username must be between 1 and 50 characters")
     String username,
 
-    String playerId  // Optional: for reconnection
+    String identifierToken  // Optional: for reconnection to running games
 ) implements Command {
 
     /**
@@ -29,17 +29,17 @@ public record ConnectCommand(
     }
 
     /**
-     * Constructs a ConnectCommand with the specified username and player ID.
+     * Constructs a ConnectCommand with the specified username and identifier token.
      *
      * @param username the username of the player
-     * @param playerId the optional player ID for reconnection
+     * @param identifierToken the optional identifier token for reconnection
      */
     @JsonCreator
     public ConnectCommand(
             @JsonProperty("username") String username,
-            @JsonProperty("playerId") String playerId) {
+            @JsonProperty("identifierToken") String identifierToken) {
         this.username = username;
-        this.playerId = playerId;
+        this.identifierToken = identifierToken;
     }
 
     /**

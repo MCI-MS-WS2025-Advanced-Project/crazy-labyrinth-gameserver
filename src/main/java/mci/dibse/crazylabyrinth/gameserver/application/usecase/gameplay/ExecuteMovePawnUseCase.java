@@ -40,7 +40,6 @@ public class ExecuteMovePawnUseCase {
         Game game = getGameOrThrow();
 
         Coordinates target = cmd.targetCoordinates();
-        // Clean: Game entity uses its injected PathFindingService directly
         game.executeMove(playerId, target);
 
         gameRepository.save(game);

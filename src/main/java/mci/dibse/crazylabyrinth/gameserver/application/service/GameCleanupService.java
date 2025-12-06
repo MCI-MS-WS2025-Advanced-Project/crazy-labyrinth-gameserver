@@ -19,6 +19,7 @@ public class GameCleanupService {
     private final PlayerSessionService playerSessionService;
     private final PlayerStatisticsService playerStatisticsService;
     private final AchievementService achievementService;
+    private final PlayerIdentifierTokenService tokenService;
 
     /**
      * Constructs a GameCleanupService with all stateful services that need cleanup.
@@ -28,18 +29,21 @@ public class GameCleanupService {
      * @param playerSessionService service for managing player sessions
      * @param playerStatisticsService service for managing player statistics
      * @param achievementService service for managing achievements
+     * @param tokenService service for managing player identifier tokens
      */
     public GameCleanupService(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             PlayerSessionService playerSessionService,
             PlayerStatisticsService playerStatisticsService,
-            AchievementService achievementService) {
+            AchievementService achievementService,
+            PlayerIdentifierTokenService tokenService) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.playerSessionService = playerSessionService;
         this.playerStatisticsService = playerStatisticsService;
         this.achievementService = achievementService;
+        this.tokenService = tokenService;
     }
 
     /**
@@ -78,9 +82,9 @@ public class GameCleanupService {
     private void resetApplicationServices() {
         log.debug("Resetting application services");
 
-        playerSessionService.clearAll();
         playerStatisticsService.resetAllStatistics();
         achievementService.resetAllAchievements();
+        playerSessionService.clearAll();
+        tokenService.clearAllTokens();
     }
 }
-
