@@ -9,6 +9,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.DisconnectCommand
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.*;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ActionErrorEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCodeDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.mapper.CommandMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
@@ -18,6 +19,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.exception.ValidationExce
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -83,6 +85,21 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final CommandMapper commandMapper;
 
     /**
+     * The game server version, provided via configuration.
+     */
+    private final String serverVersion;
+
+    /**
+     * The client-server protocol version, provided via configuration.
+     */
+    private final String protocolVersion;
+
+    /**
+     * The message of the day, provided via configuration.
+     */
+    private final String motd;
+
+    /**
      * Constructs a GameWebSocketHandler with required dependencies.
      * @param connectionManager manages WebSocket connections and player associations
      * @param applicationFacade application facade for executing game commands
@@ -90,19 +107,28 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @param validator Jakarta validator for DTO validation
      * @param tokenService service for managing player identifier tokens
      * @param commandMapper mapper for converting DTOs to application commands
+     * @param serverVersion the game server version from configuration
+     * @param protocolVersion the client-server protocol version from configuration
+     * @param motd the message of the day from configuration
      */
     public GameWebSocketHandler(WebSocketConnectionManager connectionManager,
                                 GameApplicationFacade applicationFacade,
                                 ObjectMapper objectMapper,
                                 Validator validator,
                                 PlayerIdentifierTokenService tokenService,
-                                CommandMapper commandMapper) {
+                                CommandMapper commandMapper,
+                                @Value("${game.server.version}") String serverVersion,
+                                @Value("${game.server.protocol-version}") String protocolVersion,
+                                @Value("${game.server.motd}") String motd) {
         this.connectionManager = connectionManager;
         this.applicationFacade = applicationFacade;
         this.objectMapper = objectMapper;
         this.validator = validator;
         this.tokenService = tokenService;
         this.commandMapper = commandMapper;
+        this.serverVersion = serverVersion;
+        this.protocolVersion = protocolVersion;
+        this.motd = motd;
     }
 
     /**
@@ -115,6 +141,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         connectionManager.addSession(session);
+        sendServerInfoToSession(session);
     }
 
     /**
@@ -252,16 +279,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @param session the WebSocketSession
      */
     public void handleDisconnect(WebSocketSession session) {
-        String playerId = connectionManager.getPlayerId(session.getId());
-        if (playerId != null) {
-            DisconnectCommand command = new DisconnectCommand(playerId);
-            try {
-                applicationFacade.disconnectPlayer(command);
-            } catch (Exception e) {
-                log.warn("Error during disconnect for player {}: {}", playerId, e.getMessage());
-            }
-        }
-
         connectionManager.closeConnectionBySessionId(
                 session.getId(),
                 "Client requested disconnect"
@@ -390,6 +407,27 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             session.sendMessage(new TextMessage(objectMapper.writeValueAsString(error)));
         } catch (Exception e) {
             log.error("Failed to send error message to session {}", session.getId(), e);
+        }
+    }
+
+    /**
+     * Sends server information to a specific session (before authentication).
+     * This is sent immediately upon connection establishment to inform the client about server details.
+     * @param session the WebSocketSession
+     */
+    private void sendServerInfoToSession(WebSocketSession session) {
+        try {
+            ServerInfoEventDTO payload = new ServerInfoEventDTO(
+                java.time.Instant.now().toString(),
+                serverVersion,
+                protocolVersion,
+                motd
+            );
+            String json = objectMapper.writeValueAsString(payload);
+            connectionManager.sendToSessionById(session.getId(), json);
+            log.debug("Sent server info to session {}", session.getId());
+        } catch (Exception e) {
+            log.error("Failed to send server info to session {}", session.getId(), e);
         }
     }
 }

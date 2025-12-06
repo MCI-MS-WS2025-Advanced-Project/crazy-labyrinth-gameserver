@@ -13,13 +13,11 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameOverEventD
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerDisconnectedEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.NextTreasureCardEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -60,43 +58,20 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     private final PresentationDTOMapper presentationMapper;
 
-    /**
-     * The game server version, provided via configuration.
-     */
-    private final String serverVersion;
-
-    /**
-     * The client-server protocol version, provided via configuration.
-     */
-    private final String protocolVersion;
-
-    /**
-     * The message of the day, provided via configuration.
-     */
-    private final String motd;
 
     /**
      * Constructs a WebSocketNotificationServiceAdapter with required dependencies.
      * @param connectionManager manages WebSocket connections and message delivery
      * @param objectMapper serializes objects to JSON
      * @param presentationMapper transforms application models to presentation DTOs
-     * @param serverVersion the game server version from configuration
-     * @param protocolVersion the client-server protocol version from configuration
-     * @param motd the message of the day from configuration
      */
     public WebSocketNotificationServiceAdapter(
             WebSocketConnectionManager connectionManager,
             ObjectMapper objectMapper,
-            PresentationDTOMapper presentationMapper,
-            @Value("${game.server.version}") String serverVersion,
-            @Value("${game.server.protocol-version}") String protocolVersion,
-            @Value("${game.server.motd}") String motd) {
+            PresentationDTOMapper presentationMapper) {
         this.connectionManager = connectionManager;
         this.objectMapper = objectMapper;
         this.presentationMapper = presentationMapper;
-        this.serverVersion = serverVersion;
-        this.protocolVersion = protocolVersion;
-        this.motd = motd;
     }
 
     /**
@@ -217,21 +192,6 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     @Override
     public void sendConnectAck(String playerId, String identifierToken) {
         ConnectAckEventDTO payload = new ConnectAckEventDTO(identifierToken);
-        sendToUser(playerId, payload);
-    }
-
-    /**
-     * Sends server information to a specific player.
-     * @param playerId the ID of the player to notify
-     */
-    @Override
-    public void sendServerInfo(String playerId){
-        ServerInfoEventDTO payload = new ServerInfoEventDTO(
-            java.time.Instant.now().toString(),
-            serverVersion,
-            protocolVersion,
-            motd
-        );
         sendToUser(playerId, payload);
     }
 
