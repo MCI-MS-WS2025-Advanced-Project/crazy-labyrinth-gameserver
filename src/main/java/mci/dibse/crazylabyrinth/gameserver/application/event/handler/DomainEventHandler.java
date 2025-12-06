@@ -3,8 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameCleanupService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameFinalizationService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.TurnOrchestrationService;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameFinishedUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.StartPlayerTurnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -45,14 +45,14 @@ public class DomainEventHandler {
     private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
-     * Service for coordinating turn infrastructure concerns.
+     * Use case for starting player turns.
      */
-    private final TurnOrchestrationService turnOrchestrationService;
+    private final StartPlayerTurnUseCase startPlayerTurnUseCase;
 
     /**
-     * Service for coordinating game completion infrastructure.
+     * Use case for finalizing game completion.
      */
-    private final GameFinalizationService gameFinalizationService;
+    private final GameFinishedUseCase gameFinishedUseCase;
 
     /**
      * Service for coordinating complete application cleanup.
@@ -64,22 +64,22 @@ public class DomainEventHandler {
      * @param notificationService port for sending notifications to clients
      * @param gameRepository repository for game state
      * @param applicationDtoMapper mapper for application models
-     * @param turnOrchestrationService service for turn coordination
-     * @param gameFinalizationService service for game completion
+     * @param startPlayerTurnUseCase use case for starting player turns
+     * @param gameFinishedUseCase use case for game finalization
      * @param gameCleanupService service for complete application cleanup
      */
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
-            TurnOrchestrationService turnOrchestrationService,
-            GameFinalizationService gameFinalizationService,
+            StartPlayerTurnUseCase startPlayerTurnUseCase,
+            GameFinishedUseCase gameFinishedUseCase,
             GameCleanupService gameCleanupService) {
         this.notificationService = notificationService;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.turnOrchestrationService = turnOrchestrationService;
-        this.gameFinalizationService = gameFinalizationService;
+        this.startPlayerTurnUseCase = startPlayerTurnUseCase;
+        this.gameFinishedUseCase = gameFinishedUseCase;
         this.gameCleanupService = gameCleanupService;
     }
 
@@ -93,7 +93,7 @@ public class DomainEventHandler {
         Game game = gameRepository.getGame();
         if (game != null && game.getId().equals(event.getGameId())) {
             notificationService.notifyGameStarted(applicationDtoMapper.mapToGameStateDTO(game));
-            turnOrchestrationService.onTurnStarted(game.getCurrentPlayer().getId());
+            startPlayerTurnUseCase.execute(game.getCurrentPlayer().getId());
         }
     }
 
@@ -111,18 +111,18 @@ public class DomainEventHandler {
     }
 
     /**
-     * Handles TurnAdvancedEvent by coordinating turn infrastructure.
+     * Handles TurnAdvancedEvent by starting the next player's turn.
      *
      * @param event the turn advanced event
      */
     @EventListener
     public void handleTurnAdvanced(TurnAdvancedEvent event) {
         log.debug("Turn advanced from {} to {}", event.getPreviousPlayerId(), event.getCurrentPlayerId());
-        turnOrchestrationService.onTurnStarted(event.getCurrentPlayerId());
+        startPlayerTurnUseCase.execute(event.getCurrentPlayerId());
     }
 
     /**
-     * Handles GameFinishedEvent by coordinating game completion infrastructure.
+     * Handles GameFinishedEvent by executing game finalization use case.
      *
      * @param event the game finished event
      */
@@ -131,18 +131,7 @@ public class DomainEventHandler {
         Game game = gameRepository.getGame();
         if (game != null && game.getId().equals(event.getGameId())) {
             log.debug("Game finished, winner: {}", event.getWinnerId());
-            gameFinalizationService.onGameFinished(game);
+            gameFinishedUseCase.execute(game);
         }
-    }
-
-    /**
-     * Handles GameCancelledEvent by performing complete application state cleanup.
-     *
-     * @param event the game cancelled event
-     */
-    @EventListener
-    public void handleGameCancelled(GameCancelledEvent event) {
-        log.info("Game cancelled: {} - Reason: {}", event.getGameId(), event.getReason());
-        gameCleanupService.performCompleteCleanup();
     }
 }

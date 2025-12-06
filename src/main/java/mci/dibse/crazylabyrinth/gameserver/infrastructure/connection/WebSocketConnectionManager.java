@@ -163,5 +163,15 @@ public class WebSocketConnectionManager {
             }
         }
     }
-}
 
+    public void closeConnectionBySessionId(String sessionId, String reason) {
+        WebSocketSession session = sessions.get(sessionId);
+        if (session != null && session.isOpen()) {
+            try {
+                session.close(CloseStatus.POLICY_VIOLATION.withReason(reason));
+            } catch (IOException e) {
+                log.error("Failed to close connection for session {}: {}", sessionId, e.getMessage());
+            }
+        }
+    }
+}

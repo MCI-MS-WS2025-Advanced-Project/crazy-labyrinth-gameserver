@@ -4,7 +4,6 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementServic
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerStatisticsService;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -25,15 +24,12 @@ public class StatisticsEventHandler {
 
     private final PlayerStatisticsService playerStatisticsService;
     private final AchievementService achievementService;
-    private final GameRepositoryPort gameRepository;
 
     public StatisticsEventHandler(
             PlayerStatisticsService playerStatisticsService,
-            AchievementService achievementService,
-            GameRepositoryPort gameRepository) {
+            AchievementService achievementService) {
         this.playerStatisticsService = playerStatisticsService;
         this.achievementService = achievementService;
-        this.gameRepository = gameRepository;
     }
 
     /**
@@ -55,15 +51,6 @@ public class StatisticsEventHandler {
     public void handleBoardShifted(BoardShiftedEvent event) {
         log.debug("Player {} pushed a tile", event.getPlayerId());
         playerStatisticsService.incrementTilesPushed(event.getPlayerId());
-
-        var game = gameRepository.getGame();
-        if (game != null) {
-            achievementService.checkAndUnlockAchievements(
-                    event.getGameId(),
-                    event.getPlayerId(),
-                    playerStatisticsService.getStatistics(event.getPlayerId())
-            );
-        }
     }
 
     /**
@@ -78,15 +65,6 @@ public class StatisticsEventHandler {
         if (!from.equals(to)) {
             log.debug("Player {} took a step from {} to {}", event.getPlayerId(), from, to);
             playerStatisticsService.incrementSteps(event.getPlayerId());
-
-            var game = gameRepository.getGame();
-            if (game != null) {
-                achievementService.checkAndUnlockAchievements(
-                        event.getGameId(),
-                        event.getPlayerId(),
-                        playerStatisticsService.getStatistics(event.getPlayerId())
-                );
-            }
         }
     }
 
@@ -98,14 +76,5 @@ public class StatisticsEventHandler {
     public void handleTreasureCollected(TreasureCollectedEvent event) {
         log.debug("Player {} collected a treasure", event.getPlayerId());
         playerStatisticsService.incrementTreasuresCollected(event.getPlayerId());
-
-        var game = gameRepository.getGame();
-        if (game != null) {
-            achievementService.checkAndUnlockAchievements(
-                    event.getGameId(),
-                    event.getPlayerId(),
-                    playerStatisticsService.getStatistics(event.getPlayerId())
-            );
-        }
     }
 }

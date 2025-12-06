@@ -192,6 +192,9 @@ public class Game {
         this.turnState = TurnState.WAITING_FOR_PUSH;
 
         registerEvent(new GameStartedEvent(id));
+        for (Player player : players) {
+            registerEvent(new NextTreasureAssignedEvent(id, player.getId(), player.getCurrentTarget()));
+        }
     }
 
     /**
@@ -267,9 +270,6 @@ public class Game {
     public void ensureGameIsRunning() {
         if (status == GameStatus.LOBBY) {
             throw new GameException.GeneralGameException("Game has not started yet. Please wait for the admin.");
-        }
-        if (status == GameStatus.FINISHED) {
-            throw new GameException.GeneralGameException("Game is finished.");
         }
     }
 
@@ -535,7 +535,6 @@ public class Game {
         Treasure foundTreasure = tile.getTreasure();
         Treasure nextTarget = player.checkTreasureOnTile(foundTreasure);
 
-        // If nextTarget is not null, it means a treasure was collected
         if (nextTarget != null || (foundTreasure != null && player.getTreasuresFound().contains(foundTreasure))) {
             registerEvent(new TreasureCollectedEvent(id, player.getId(), foundTreasure));
 
@@ -553,14 +552,6 @@ public class Game {
     }
 
     /**
-     * Checks if the current player has won the game.
-     * @return true if the current player has satisfied the win condition, false otherwise
-     */
-    public boolean hasCurrentPlayerWon() {
-        return getCurrentPlayer() != null && getCurrentPlayer().hasWon();
-    }
-
-    /**
      * Finishes the game with the current player as the winner.
      * <p>
      * Sets the game status to FINISHED and records the current player as the winner.
@@ -570,7 +561,6 @@ public class Game {
      */
     public void finishWithCurrentPlayerAsWinner() {
         Player winner = getCurrentPlayer();
-        this.status = GameStatus.FINISHED;
         this.winner = winner;
         registerEvent(new GameFinishedEvent(id, winner != null ? winner.getId() : null));
     }
@@ -588,23 +578,9 @@ public class Game {
                 .max(java.util.Comparator.comparingInt(p -> p.getTreasuresFound().size()))
                 .orElse(null);
 
-        this.status = GameStatus.FINISHED;
         this.winner = winner;
+        this.status = GameStatus.LOBBY;
         registerEvent(new GameFinishedEvent(id, winner != null ? winner.getId() : null));
-    }
-
-    /**
-     * Cancels the game early with a specified reason.
-     * <p>
-     * Sets the game status to FINISHED without declaring a winner.
-     * Publishes a GameCancelledEvent with the cancellation reason.
-     * </p>
-     * @param reason a description of why the game was cancelled
-     */
-    public void cancel(String reason) {
-        this.status = GameStatus.FINISHED;
-        this.winner = null;
-        registerEvent(new GameCancelledEvent(id, reason));
     }
 
     /**
@@ -623,6 +599,7 @@ public class Game {
             throw new IllegalArgumentException("Player cannot be null");
         }
         this.players.add(player);
+        this.status = GameStatus.LOBBY;
         playerIndex.put(player.getId(), player);
     }
 

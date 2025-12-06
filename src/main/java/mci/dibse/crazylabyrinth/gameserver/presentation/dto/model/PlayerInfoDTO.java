@@ -38,12 +38,10 @@ public class PlayerInfoDTO {
     /**
      * Whether this player is the game administrator who can start the game.
      */
-    @JsonProperty("isAdmin")
-    private boolean admin;
+    private boolean isAdmin;
 
     /**
-     * Whether this player has marked themselves as ready to begin the game.
+     * Whether this player is controlled by AI.
      */
-    @JsonProperty("isReady")
-    private boolean ready;
+    private boolean isAiControlled;
 }

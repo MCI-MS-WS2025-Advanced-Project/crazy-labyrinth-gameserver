@@ -4,8 +4,10 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameFinalizationService;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.HandlePlayerTimeoutUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameTimerExpiredUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ReturnToLobbyUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.PlayerTurnTimeoutUseCase;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,14 +41,19 @@ public class ApplicationEventHandler {
     private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
-     * Service for coordinating game completion and finalization.
+     * Use case for handling game timer expiration.
      */
-    private final GameFinalizationService gameFinalizationService;
+    private final GameTimerExpiredUseCase gameTimerExpiredUseCase;
+
+    /**
+     * Use case for returning players to the lobby after game completion.
+     */
+    private final ReturnToLobbyUseCase returnToLobbyUseCase;
 
     /**
      * Use case for handling player timeout scenarios.
      */
-    private final HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase;
+    private final PlayerTurnTimeoutUseCase playerTurnTimeoutUseCase;
 
     /**
      * Repository for accessing the current game state.
@@ -57,20 +64,23 @@ public class ApplicationEventHandler {
      * Constructs an ApplicationEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
      * @param applicationDtoMapper mapper for application models
-     * @param gameFinalizationService service for game completion
-     * @param handlePlayerTimeoutUseCase use case for timeout handling
+     * @param gameTimerExpiredUseCase use case for game timer expiration
+     * @param returnToLobbyUseCase use case for returning players to lobby
+     * @param playerTurnTimeoutUseCase use case for timeout handling
      * @param gameRepository repository for game state
      */
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
-            GameFinalizationService gameFinalizationService,
-            HandlePlayerTimeoutUseCase handlePlayerTimeoutUseCase,
+            GameTimerExpiredUseCase gameTimerExpiredUseCase,
+            ReturnToLobbyUseCase returnToLobbyUseCase,
+            PlayerTurnTimeoutUseCase playerTurnTimeoutUseCase,
             GameRepositoryPort gameRepository) {
         this.notificationService = notificationService;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.gameFinalizationService = gameFinalizationService;
-        this.handlePlayerTimeoutUseCase = handlePlayerTimeoutUseCase;
+        this.gameTimerExpiredUseCase = gameTimerExpiredUseCase;
+        this.returnToLobbyUseCase = returnToLobbyUseCase;
+        this.playerTurnTimeoutUseCase = playerTurnTimeoutUseCase;
         this.gameRepository = gameRepository;
     }
 
@@ -91,8 +101,7 @@ public class ApplicationEventHandler {
      */
     @EventListener
     public void handlePlayerConnected(PlayerConnectedEvent event) {
-        notificationService.sendConnectAck(event.getNewPlayerId());
-        notificationService.sendServerInfo(event.getNewPlayerId());
+        notificationService.sendConnectAck(event.getNewPlayerId(), event.getIdentifierToken());
     }
 
     /**
@@ -121,6 +130,10 @@ public class ApplicationEventHandler {
     @EventListener
     public void handleGameOverNotification(GameOverNotificationEvent event) {
         notificationService.notifyGameOver(event.getWinnerId(), event.getRanking());
+        Game finishedGame = gameRepository.getGame();
+        if (finishedGame != null) {
+            returnToLobbyUseCase.execute(finishedGame);
+        }
     }
 
     /**
@@ -134,15 +147,14 @@ public class ApplicationEventHandler {
     }
 
     /**
-     * Handles GameTimerExpiredEvent by coordinating game completion.
-     * This is an application-level infrastructure concern (timers).
-     * Delegates to GameCompletionCoordinator for orchestration.
+     * Handles GameTimerExpiredEvent by executing the game timer expired use case.
+     * This triggers early game termination when the time limit is reached.
      * @param event the game timer expired event
      */
     @EventListener
     public void handleGameTimerExpired(GameTimerExpiredEvent event) {
         log.debug("Game timer expired");
-        gameFinalizationService.onGameTimerExpired();
+        gameTimerExpiredUseCase.execute();
     }
 
     /**
@@ -154,7 +166,7 @@ public class ApplicationEventHandler {
     @EventListener
     public void handleTurnTimerExpired(TurnTimerExpiredEvent event) {
         log.debug("Turn timer expired for player: {}", event.getPlayerId());
-        handlePlayerTimeoutUseCase.execute(event.getPlayerId());
+        playerTurnTimeoutUseCase.execute(event.getPlayerId());
     }
 
 

@@ -6,7 +6,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import mci.dibse.crazylabyrinth.gameserver.application.command.*;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ActionErrorEvent;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEvent;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCode;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.facade.GameApplicationFacade;
@@ -22,6 +24,7 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -69,20 +72,28 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final Validator validator;
 
     /**
+     * Service for managing player identifier tokens.
+     */
+    private final PlayerIdentifierTokenService tokenService;
+
+    /**
      * Constructs a GameWebSocketHandler with required dependencies.
      * @param connectionManager manages WebSocket connections and player associations
      * @param applicationFacade application facade for executing game commands
      * @param objectMapper for JSON serialization/deserialization
      * @param validator Jakarta validator for DTO validation
+     * @param tokenService service for managing player identifier tokens
      */
     public GameWebSocketHandler(WebSocketConnectionManager connectionManager,
                                 GameApplicationFacade applicationFacade,
                                 ObjectMapper objectMapper,
-                                Validator validator) {
+                                Validator validator,
+                                PlayerIdentifierTokenService tokenService) {
         this.connectionManager = connectionManager;
         this.applicationFacade = applicationFacade;
         this.objectMapper = objectMapper;
         this.validator = validator;
+        this.tokenService = tokenService;
     }
 
     /**
@@ -134,14 +145,15 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 throw new IllegalArgumentException("Missing 'type' field");
             }
 
-            // Use application layer CommandType
-            mci.dibse.crazylabyrinth.gameserver.application.command.CommandType type =
-                mci.dibse.crazylabyrinth.gameserver.application.command.CommandType.valueOf(
+            CommandType type =
+                CommandType.valueOf(
                     rootNode.get("type").asText()
                 );
 
-            if (type == mci.dibse.crazylabyrinth.gameserver.application.command.CommandType.CONNECT) {
+            if (type == CommandType.CONNECT) {
                 handleConnect(session, rootNode);
+            } else if (type == CommandType.DISCONNECT) {
+                handleDisconnect(session);
             } else {
                 handleCommand(session, rootNode);
             }
@@ -156,6 +168,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
     /**
      * Handles CONNECT commands and registers player-session association.
+     * Supports both new connections and reconnections using identifier tokens.
      * @param session the WebSocketSession
      * @param node the JSON node representing the command
      */
@@ -165,61 +178,73 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             return;
         }
 
-        String assignedPlayerId = null;
+        String playerIdToAssign = null;
         boolean sessionRegistered = false;
 
         try {
-            // Deserialize directly to application command
             ConnectCommand cmd = objectMapper.treeToValue(node, ConnectCommand.class);
             validateCommand(cmd);
 
-            String playerIdForCommand = cmd.playerId();
-            if (playerIdForCommand == null || playerIdForCommand.isBlank()) {
-                playerIdForCommand = java.util.UUID.randomUUID().toString();
-            }
+            playerIdToAssign = cmd.identifierToken() != null
+                    ? tokenService.getPlayerIdByToken(cmd.identifierToken())
+                    : UUID.randomUUID().toString();
 
-            connectionManager.registerPlayerSession(playerIdForCommand, session.getId());
+            connectionManager.registerPlayerSession(playerIdToAssign, session.getId());
             sessionRegistered = true;
-            assignedPlayerId = playerIdForCommand;
-            log.debug("Pre-registered session {} with player ID {}", session.getId(), assignedPlayerId);
 
-            // Create command with confirmed player ID
-            var appCmd = new ConnectCommand(cmd.username(), playerIdForCommand);
+            log.debug("Pre-registered session {} with player ID {}", session.getId(), playerIdToAssign);
 
-            String confirmedPlayerId = applicationFacade.connectPlayer(appCmd);
-
-            if (!assignedPlayerId.equals(confirmedPlayerId)) {
-                log.error("Player ID mismatch: expected={}, returned={}", assignedPlayerId, confirmedPlayerId);
-                throw new IllegalStateException("Player ID mismatch from application layer");
+            String assignedPlayerId;
+            if (cmd.identifierToken() != null) {
+                assignedPlayerId = applicationFacade.reconnectPlayer(cmd.identifierToken());
+            } else {
+                assignedPlayerId = applicationFacade.connectPlayer(playerIdToAssign, cmd);
             }
 
             log.debug("Successfully connected player {} with session {}", assignedPlayerId, session.getId());
 
+            if (!assignedPlayerId.equals(playerIdToAssign)) {
+                connectionManager.unregisterPlayerSession(playerIdToAssign);
+                connectionManager.registerPlayerSession(assignedPlayerId, session.getId());
+                log.debug("Updated session {} to new player ID {}", session.getId(), assignedPlayerId);
+            }
+
         } catch (ValidationException e) {
             log.warn("Validation error for session {}: {}", session.getId(), e.getMessage());
 
-            if (sessionRegistered && assignedPlayerId != null) {
-                connectionManager.unregisterPlayerSession(assignedPlayerId);
+            if (sessionRegistered && playerIdToAssign != null) {
+                connectionManager.unregisterPlayerSession(playerIdToAssign);
             }
 
             sendError(session, "Connection failed: " + e.getMessage());
         } catch (GameException | ApplicationException e) {
             log.warn("Connection failed for session {}: {}", session.getId(), e.getMessage());
 
-            if (sessionRegistered && assignedPlayerId != null) {
-                connectionManager.unregisterPlayerSession(assignedPlayerId);
+            if (sessionRegistered && playerIdToAssign != null) {
+                connectionManager.unregisterPlayerSession(playerIdToAssign);
             }
 
             sendError(session, "Connection failed: " + e.getMessage());
         } catch (Exception e) {
             log.error("Unexpected error handling CONNECT for session {}", session.getId(), e);
 
-            if (sessionRegistered && assignedPlayerId != null) {
-                connectionManager.unregisterPlayerSession(assignedPlayerId);
+            if (sessionRegistered && playerIdToAssign != null) {
+                connectionManager.unregisterPlayerSession(playerIdToAssign);
             }
 
             sendError(session, "Connection failed: Internal server error");
         }
+    }
+
+    /**
+     * Handles DISCONNECT commands and unregisters player-session association.
+     * @param session the WebSocketSession
+     */
+    public void handleDisconnect(WebSocketSession session) {
+        connectionManager.closeConnectionBySessionId(
+                session.getId(),
+                "Client requested disconnect"
+        );
     }
 
     /**
@@ -265,11 +290,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             );
 
         switch (type) {
-            case DISCONNECT -> {
-                var cmd = objectMapper.treeToValue(node, DisconnectCommand.class);
-                validateCommand(cmd);
-                applicationFacade.disconnectPlayer(playerId);
-            }
             case START_GAME -> {
                 var cmd = objectMapper.treeToValue(node, StartGameCommand.class);
                 validateCommand(cmd);
@@ -308,7 +328,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             case USE_PUSH_TWICE -> {
                 var cmd = objectMapper.treeToValue(node, UsePushTwiceCommand.class);
                 validateCommand(cmd);
-                applicationFacade.usePushTwiceBonus(playerId, cmd);
+                applicationFacade.usePushTwiceBonus(playerId);
             }
             default -> throw new IllegalArgumentException("Unknown command type: " + type);
         }

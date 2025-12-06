@@ -65,11 +65,10 @@ public class AchievementService {
 
     /**
      * Unlocks an achievement for a player and publishes an event.
-     * @param gameId the game ID
      * @param playerId the player ID
      * @param achievement the achievement to unlock
      */
-    public void unlockAchievement(String gameId, String playerId, AchievementType achievement) {
+    public void unlockAchievement(String playerId, AchievementType achievement) {
         Set<AchievementType> achievements = unlockedAchievements.computeIfAbsent(
                 playerId,
                 _ -> new HashSet<>()
@@ -78,34 +77,49 @@ public class AchievementService {
         if (achievements.add(achievement)) {
             log.info("Player {} unlocked achievement: {}", playerId, achievement);
 
-            AchievementUnlockedEvent event = new AchievementUnlockedEvent(gameId, playerId, achievement);
+            AchievementUnlockedEvent event = new AchievementUnlockedEvent(playerId, achievement);
             eventPublisher.publishEvent(event);
         }
     }
 
     /**
-     * Checks and unlocks achievements based on player statistics.
-     * This should be called periodically during gameplay or at game end.
+     * Checks and unlocks achievements at game end based on all players' statistics.
+     * Awards RUNNER to the player with the most steps taken.
+     * Awards PUSHER to the player with the most tiles pushed.
      *
-     * @param gameId the game ID
-     * @param playerId the player ID
-     * @param stats the player's current statistics
+     * @param playerStats map of player IDs to their game statistics
      */
-    public void checkAndUnlockAchievements(String gameId, String playerId, PlayerGameStats stats) {
-
-        // RUNNER: Take 50+ steps
-        if (stats.getStepsTaken() >= 50 && !hasAchievement(playerId, AchievementType.RUNNER)) {
-            unlockAchievement(gameId, playerId, AchievementType.RUNNER);
+    public void evaluateAndUnlockAchievements(Map<String, PlayerGameStats> playerStats) {
+        if (playerStats.isEmpty()) {
+            return;
         }
 
-        // PUSHER: Push 30+ tiles
-        if (stats.getTilesPushed() >= 30 && !hasAchievement(playerId, AchievementType.PUSHER)) {
-            unlockAchievement(gameId, playerId, AchievementType.PUSHER);
+        // Find player with most steps - RUNNER achievement
+        String mostStepsPlayerId = playerStats.entrySet().stream()
+                .max(Comparator.comparingInt(e -> e.getValue().getStepsTaken()))
+                .map(Map.Entry::getKey)
+                .orElse(null);
+
+        if (mostStepsPlayerId != null) {
+            int maxSteps = playerStats.get(mostStepsPlayerId).getStepsTaken();
+            if (maxSteps > 0) {
+                unlockAchievement(mostStepsPlayerId, AchievementType.RUNNER);
+                log.info("RUNNER achievement awarded to player {} with {} steps", mostStepsPlayerId, maxSteps);
+            }
         }
 
-        // HATTRICK: Collect 3+ treasures
-        if (stats.getTreasuresCollected() >= 3 && !hasAchievement(playerId, AchievementType.HATTRICK)) {
-            unlockAchievement(gameId, playerId, AchievementType.HATTRICK);
+        // Find player with most tile pushes - PUSHER achievement
+        String mostPushesPlayerId = playerStats.entrySet().stream()
+                .max(Comparator.comparingInt(e -> e.getValue().getTilesPushed()))
+                .map(Map.Entry::getKey)
+                .orElse(null);
+
+        if (mostPushesPlayerId != null) {
+            int maxPushes = playerStats.get(mostPushesPlayerId).getTilesPushed();
+            if (maxPushes > 0) {
+                unlockAchievement(mostPushesPlayerId, AchievementType.PUSHER);
+                log.info("PUSHER achievement awarded to player {} with {} pushes", mostPushesPlayerId, maxPushes);
+            }
         }
     }
 }

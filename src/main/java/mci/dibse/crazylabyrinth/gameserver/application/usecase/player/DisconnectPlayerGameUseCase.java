@@ -2,8 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameCleanupService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
  * </p>
  */
 @Service
-public class HandlePlayerDisconnectionUseCase {
+public class DisconnectPlayerGameUseCase {
 
     /**
      * Repository for persisting and retrieving game state.
@@ -36,26 +36,26 @@ public class HandlePlayerDisconnectionUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * Publisher for publishing domain events.
+     * Service for cleaning up game state.
      */
-    private final DomainEventPublisher domainEventPublisher;
+    private final GameCleanupService gameCleanupService;
 
     /**
      * Constructs a HandlePlayerDisconnectionUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerSessionService service for session management
      * @param applicationEventPublisher publisher for application events
-     * @param domainEventPublisher publisher for domain events
+     * @param gameCleanupService service for cleaning up game state
      */
-    public HandlePlayerDisconnectionUseCase(
+    public DisconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
             PlayerSessionService playerSessionService,
             ApplicationEventPublisher applicationEventPublisher,
-            DomainEventPublisher domainEventPublisher) {
+            GameCleanupService gameCleanupService) {
         this.gameRepository = gameRepository;
         this.playerSessionService = playerSessionService;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.domainEventPublisher = domainEventPublisher;
+        this.gameCleanupService = gameCleanupService;
     }
 
     /**
@@ -75,32 +75,12 @@ public class HandlePlayerDisconnectionUseCase {
 
         playerSessionService.setConnected(playerId, false);
         playerSessionService.setControlStrategy(playerId, PlayerControlStrategy.AI);
-        applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
 
-        if (shouldCancelGame()) {
-            cancelGameDueToAllPlayersDisconnected(game);
-        } else {
-            gameRepository.save(game);
+        if (playerSessionService.areAllPlayersDisconnected()) {
+            gameCleanupService.performCompleteCleanup();
+            return;
         }
-    }
 
-    /**
-     * Checks if the game should be cancelled based on player connectivity.
-     *
-     * @return true if all players are disconnected and the game should be cancelled
-     */
-    private boolean shouldCancelGame() {
-        return playerSessionService.areAllPlayersDisconnected();
-    }
-
-    /**
-     * Cancels the game through the domain model when all players have disconnected.
-     *
-     * @param game the game to cancel
-     */
-    private void cancelGameDueToAllPlayersDisconnected(Game game) {
-        game.cancel("All players disconnected");
-        gameRepository.save(game);
-        domainEventPublisher.publishEventsFrom(game);
+        applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
     }
 }

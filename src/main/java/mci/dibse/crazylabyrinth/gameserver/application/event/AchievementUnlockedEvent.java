@@ -15,11 +15,6 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 public class AchievementUnlockedEvent extends ApplicationEvent {
 
     /**
-     * The ID of the game in which the achievement was unlocked.
-     */
-    private final String gameId;
-
-    /**
      * The ID of the player who unlocked the achievement.
      */
     private final String playerId;
@@ -31,13 +26,11 @@ public class AchievementUnlockedEvent extends ApplicationEvent {
 
     /**
      * Constructs an AchievementUnlockedEvent for the specified achievement unlock.
-     * @param gameId the ID of the game
      * @param playerId the ID of the player who unlocked the achievement
      * @param achievementType the type of achievement unlocked
      */
-    public AchievementUnlockedEvent(String gameId, String playerId, AchievementType achievementType) {
+    public AchievementUnlockedEvent(String playerId, AchievementType achievementType) {
         super();
-        this.gameId = gameId;
         this.playerId = playerId;
         this.achievementType = achievementType;
     }
