@@ -89,7 +89,7 @@ public class DisconnectPlayerLobbyUseCase {
             return;
         }
 
-        boolean removed = game.getPlayers().removeIf(p -> p.getId().equals(playerId));
+        boolean removed = game.removePlayer(playerId);
 
         if (removed) {
             playerSessionService.unregisterPlayer(playerId);

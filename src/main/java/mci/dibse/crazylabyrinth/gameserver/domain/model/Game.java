@@ -604,6 +604,25 @@ public class Game {
     }
 
     /**
+     * Removes a player from the game during the lobby phase.
+     * <p>
+     * Validates that the game is in the LOBBY status and removes the player from both
+     * the players list and the player index.
+     * </p>
+     * @param playerId the ID of the player to remove
+     * @return true if the player was removed, false if the player was not found
+     * @throws GameException if game is not in lobby state
+     */
+    public boolean removePlayer(String playerId) {
+        ensureInLobby();
+        boolean removed = this.players.removeIf(p -> p.getId().equals(playerId));
+        if (removed) {
+            playerIndex.remove(playerId);
+        }
+        return removed;
+    }
+
+    /**
      * Gets the current number of players in the game.
      * @return the player count
      */

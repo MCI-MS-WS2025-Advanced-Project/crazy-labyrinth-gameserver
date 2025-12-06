@@ -73,10 +73,4 @@ public interface NotificationServicePort {
      * @param identifierToken the identifier token for the player's session
      */
     void sendConnectAck(String playerId, String identifierToken);
-
-    /**
-     * Sends server information to a specific player.
-     * @param playerId the ID of the player
-     */
-    void sendServerInfo(String playerId);
 }

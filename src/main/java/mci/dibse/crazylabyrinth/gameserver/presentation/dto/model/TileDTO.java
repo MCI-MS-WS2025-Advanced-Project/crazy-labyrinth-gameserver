@@ -1,8 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.dto.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import java.util.List;
@@ -42,5 +44,6 @@ public class TileDTO {
      * Whether this tile is fixed to the board (immovable).
      */
     @JsonProperty("isFixed")
-    private boolean fixed;
+    @Getter(onMethod_ = @JsonIgnore)
+    private boolean isFixed;
 }
