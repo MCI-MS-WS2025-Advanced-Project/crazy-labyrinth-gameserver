@@ -6,7 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameTimerExpiredUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ReturnToLobbyUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.PlayerTurnTimeoutUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.PlayerTurnTimedOutUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
@@ -53,7 +53,7 @@ public class ApplicationEventHandler {
     /**
      * Use case for handling player timeout scenarios.
      */
-    private final PlayerTurnTimeoutUseCase playerTurnTimeoutUseCase;
+    private final PlayerTurnTimedOutUseCase playerTurnTimedOutUseCase;
 
     /**
      * Repository for accessing the current game state.
@@ -66,7 +66,7 @@ public class ApplicationEventHandler {
      * @param applicationDtoMapper mapper for application models
      * @param gameTimerExpiredUseCase use case for game timer expiration
      * @param returnToLobbyUseCase use case for returning players to lobby
-     * @param playerTurnTimeoutUseCase use case for timeout handling
+     * @param playerTurnTimedOutUseCase use case for timeout handling
      * @param gameRepository repository for game state
      */
     public ApplicationEventHandler(
@@ -74,13 +74,13 @@ public class ApplicationEventHandler {
             ApplicationDTOMapper applicationDtoMapper,
             GameTimerExpiredUseCase gameTimerExpiredUseCase,
             ReturnToLobbyUseCase returnToLobbyUseCase,
-            PlayerTurnTimeoutUseCase playerTurnTimeoutUseCase,
+            PlayerTurnTimedOutUseCase playerTurnTimedOutUseCase,
             GameRepositoryPort gameRepository) {
         this.notificationService = notificationService;
         this.applicationDtoMapper = applicationDtoMapper;
         this.gameTimerExpiredUseCase = gameTimerExpiredUseCase;
         this.returnToLobbyUseCase = returnToLobbyUseCase;
-        this.playerTurnTimeoutUseCase = playerTurnTimeoutUseCase;
+        this.playerTurnTimedOutUseCase = playerTurnTimedOutUseCase;
         this.gameRepository = gameRepository;
     }
 
@@ -166,7 +166,7 @@ public class ApplicationEventHandler {
     @EventListener
     public void handleTurnTimerExpired(TurnTimerExpiredEvent event) {
         log.debug("Turn timer expired for player: {}", event.getPlayerId());
-        playerTurnTimeoutUseCase.execute(event.getPlayerId());
+        playerTurnTimedOutUseCase.execute(event.getPlayerId());
     }
 
 
