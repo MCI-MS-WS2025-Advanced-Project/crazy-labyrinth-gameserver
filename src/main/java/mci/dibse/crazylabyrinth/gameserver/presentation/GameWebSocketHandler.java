@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import mci.dibse.crazylabyrinth.gameserver.application.command.DisconnectCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.*;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ActionErrorEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEventDTO;
@@ -75,9 +75,9 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final Validator validator;
 
     /**
-     * Service for managing player identifier tokens.
+     * Service for managing player identifier tokens for reconnections.
      */
-    private final PlayerIdentifierTokenService tokenService;
+    private final PlayerContextService playerContextService;
 
     /**
      * Mapper for converting presentation DTOs to application commands.
@@ -105,7 +105,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @param applicationFacade application facade for executing game commands
      * @param objectMapper for JSON serialization/deserialization
      * @param validator Jakarta validator for DTO validation
-     * @param tokenService service for managing player identifier tokens
+     * @param playerContextService service for managing player identifier tokens
      * @param commandMapper mapper for converting DTOs to application commands
      * @param serverVersion the game server version from configuration
      * @param protocolVersion the client-server protocol version from configuration
@@ -115,7 +115,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                                 GameApplicationFacade applicationFacade,
                                 ObjectMapper objectMapper,
                                 Validator validator,
-                                PlayerIdentifierTokenService tokenService,
+                                PlayerContextService playerContextService,
                                 CommandMapper commandMapper,
                                 @Value("${game.server.version}") String serverVersion,
                                 @Value("${game.server.protocol-version}") String protocolVersion,
@@ -124,7 +124,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         this.applicationFacade = applicationFacade;
         this.objectMapper = objectMapper;
         this.validator = validator;
-        this.tokenService = tokenService;
+        this.playerContextService = playerContextService;
         this.commandMapper = commandMapper;
         this.serverVersion = serverVersion;
         this.protocolVersion = protocolVersion;
@@ -223,7 +223,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             validateCommand(dto);
 
             playerIdToAssign = dto.identifierToken() != null
-                    ? tokenService.getPlayerIdByToken(dto.identifierToken())
+                    ? playerContextService.getPlayerIdByToken(dto.identifierToken())
                     : UUID.randomUUID().toString();
 
             connectionManager.registerPlayerSession(playerIdToAssign, session.getId());
