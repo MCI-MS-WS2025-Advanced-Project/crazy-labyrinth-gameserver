@@ -5,7 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
@@ -22,21 +22,31 @@ public class StartPlayerTurnUseCase {
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
     private final AIPlayerService aiPlayerService;
-    private final PlayerSessionService playerSessionService;
+    private final PlayerContextService playerContextService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
 
+    /**
+     * Constructs a StartPlayerTurnUseCase with required dependencies.
+     *
+     * @param gameRepository          repository for game state
+     * @param timerService            service for managing turn timers
+     * @param aiPlayerService         service for executing AI player turns
+     * @param playerContextService    unified service for player context
+     * @param applicationEventPublisher event publisher
+     * @param applicationDtoMapper    mapper for models to DTOs
+     */
     public StartPlayerTurnUseCase(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             AIPlayerService aiPlayerService,
-            PlayerSessionService playerSessionService,
+            PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.aiPlayerService = aiPlayerService;
-        this.playerSessionService = playerSessionService;
+        this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
     }
@@ -64,7 +74,7 @@ public class StartPlayerTurnUseCase {
                 )
         );
 
-        if (playerSessionService.isAiControlled(playerId)) {
+        if (playerContextService.isAiControlled(playerId)) {
             aiPlayerService.executeFullTurn(game, playerId);
         }
     }

@@ -4,8 +4,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEv
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -29,14 +28,9 @@ public class ReconnectPlayerGameUseCase {
     private final GameRepositoryPort gameRepository;
 
     /**
-     * Service for managing player session state.
+     * Service for managing unified player context.
      */
-    private final PlayerSessionService playerSessionService;
-
-    /**
-     * Service for managing player identifier tokens.
-     */
-    private final PlayerIdentifierTokenService tokenService;
+    private final PlayerContextService playerContextService;
 
     /**
      * Event publisher for publishing application events.
@@ -51,20 +45,17 @@ public class ReconnectPlayerGameUseCase {
     /**
      * Constructs a ReconnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
-     * @param playerSessionService service for session management
-     * @param tokenService service for managing player tokens
+     * @param playerContextService unified service for player context
      * @param applicationEventPublisher event publisher
      * @param applicationDtoMapper mapper for models to DTOs
      */
     public ReconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
-            PlayerSessionService playerSessionService,
-            PlayerIdentifierTokenService tokenService,
+            PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
-        this.playerSessionService = playerSessionService;
-        this.tokenService = tokenService;
+        this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
     }
@@ -81,7 +72,7 @@ public class ReconnectPlayerGameUseCase {
      * @throws GameException.GeneralGameException if validation fails
      */
     public String execute(String identifierToken) {
-        String playerId = tokenService.getPlayerIdByToken(identifierToken);
+        String playerId = playerContextService.getPlayerIdByToken(identifierToken);
 
         if (playerId == null) {
             throw new GameException.GeneralGameException(
@@ -103,7 +94,7 @@ public class ReconnectPlayerGameUseCase {
                 "Player not found in the current game. Token may be invalid.");
         }
 
-        playerSessionService.setConnected(playerId, true);
+        playerContextService.setConnected(playerId, true);
 
         publishReconnectionEvents(playerId, identifierToken, game);
 

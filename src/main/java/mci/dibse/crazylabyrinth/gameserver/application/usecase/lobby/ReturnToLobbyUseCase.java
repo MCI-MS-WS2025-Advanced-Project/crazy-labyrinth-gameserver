@@ -3,10 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerStatisticsService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -19,7 +17,14 @@ import java.util.List;
 
 /**
  * Returns players to the lobby after a game finishes.
- * Resets game-specific state (achievements, statistics) while preserving player sessions.
+ * <p>
+ * This use case coordinates the transition from finished game to lobby by:
+ * <ul>
+ *   <li>Preparing application state for lobby return (via ApplicationLifecycleCoordinator)</li>
+ *   <li>Recreating a fresh lobby with connected players</li>
+ *   <li>Notifying clients of the new lobby state</li>
+ * </ul>
+ * </p>
  */
 @Service
 public class ReturnToLobbyUseCase {
@@ -28,28 +33,32 @@ public class ReturnToLobbyUseCase {
 
     private final GameRepositoryPort gameRepository;
     private final GameFactory gameFactory;
-    private final PlayerStatisticsService playerStatisticsService;
-    private final AchievementService achievementService;
-    private final PlayerSessionService playerSessionService;
-    private final PlayerIdentifierTokenService tokenService;
+    private final PlayerContextService playerContextService;
+    private final ApplicationLifecycleService lifecycleCoordinator;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ApplicationDTOMapper applicationDtoMapper;
 
+    /**
+     * Constructs a ReturnToLobbyUseCase with required dependencies.
+     *
+     * @param gameRepository          repository for game state
+     * @param gameFactory             factory for creating new game lobbies
+     * @param playerContextService    unified service for player context
+     * @param lifecycleCoordinator    coordinator for lifecycle transitions
+     * @param applicationEventPublisher event publisher
+     * @param applicationDtoMapper    mapper for models to DTOs
+     */
     public ReturnToLobbyUseCase(
             GameRepositoryPort gameRepository,
             GameFactory gameFactory,
-            PlayerStatisticsService playerStatisticsService,
-            AchievementService achievementService,
-            PlayerSessionService playerSessionService,
-            PlayerIdentifierTokenService tokenService,
+            PlayerContextService playerContextService,
+            ApplicationLifecycleService lifecycleCoordinator,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
-        this.playerStatisticsService = playerStatisticsService;
-        this.achievementService = achievementService;
-        this.playerSessionService = playerSessionService;
-        this.tokenService = tokenService;
+        this.playerContextService = playerContextService;
+        this.lifecycleCoordinator = lifecycleCoordinator;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
     }
@@ -63,20 +72,13 @@ public class ReturnToLobbyUseCase {
     public void execute(Game finishedGame) {
         log.info("Returning players to lobby after game completion");
 
+        lifecycleCoordinator.prepareForLobbyReturn(finishedGame);
+
         List<Player> connectedPlayers = finishedGame.getPlayers().stream()
-                .filter(player -> playerSessionService.isConnected(player.getId()))
+                .filter(player -> playerContextService.isConnected(player.getId()))
                 .toList();
 
-        for (Player player : finishedGame.getPlayers()) {
-            if (!playerSessionService.isConnected(player.getId())) {
-                tokenService.invalidateTokenForPlayer(player.getId());
-            }
-        }
-
-        resetGameState();
-
         Game newLobby = recreateLobbyWithPlayers(connectedPlayers);
-
         gameRepository.save(newLobby);
 
         notifyLobbyStateChanged(newLobby);
@@ -84,14 +86,6 @@ public class ReturnToLobbyUseCase {
         log.info("Players successfully returned to lobby. {} player(s) in new lobby", connectedPlayers.size());
     }
 
-    /**
-     * Resets all game-specific state (statistics, achievements).
-     */
-    private void resetGameState() {
-        log.debug("Resetting game-specific state");
-        playerStatisticsService.resetAllStatistics();
-        achievementService.resetAllAchievements();
-    }
 
     /**
      * Creates a new lobby with the provided players.

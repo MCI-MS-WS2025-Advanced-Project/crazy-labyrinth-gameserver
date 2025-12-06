@@ -5,8 +5,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEv
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -40,9 +40,14 @@ public class ConnectPlayerLobbyUseCase {
     private final GameFactory gameFactory;
 
     /**
-     * Service for managing player session state.
+     * Service for managing unified player context.
      */
-    private final PlayerSessionService playerSessionService;
+    private final PlayerContextService playerContextService;
+
+    /**
+     * Coordinator for application lifecycle transitions.
+     */
+    private final ApplicationLifecycleService lifecycleCoordinator;
 
     /**
      * Event publisher for publishing application events.
@@ -55,11 +60,6 @@ public class ConnectPlayerLobbyUseCase {
     private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
-     * Service for managing player identifier tokens.
-     */
-    private final PlayerIdentifierTokenService tokenService;
-
-    /**
      * Maximum number of concurrent players allowed in a game.
      */
     private final Integer maxPlayers;
@@ -68,26 +68,26 @@ public class ConnectPlayerLobbyUseCase {
      * Constructs a ConnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param gameFactory factory for creating lobbies
-     * @param playerSessionService service for session management
+     * @param playerContextService unified service for player context
+     * @param lifecycleCoordinator coordinator for lifecycle transitions
      * @param applicationEventPublisher event publisher
      * @param applicationDtoMapper mapper for models to DTOs
-     * @param tokenService service for managing player tokens
      * @param maxPlayers maximum players configuration
      */
     public ConnectPlayerLobbyUseCase(
             GameRepositoryPort gameRepository,
             GameFactory gameFactory,
-            PlayerSessionService playerSessionService,
+            PlayerContextService playerContextService,
+            ApplicationLifecycleService lifecycleCoordinator,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper,
-            PlayerIdentifierTokenService tokenService,
             @Value("${game.lobby.max-players}") Integer maxPlayers) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
-        this.playerSessionService = playerSessionService;
+        this.playerContextService = playerContextService;
+        this.lifecycleCoordinator = lifecycleCoordinator;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.tokenService = tokenService;
         this.maxPlayers = maxPlayers;
     }
 
@@ -117,9 +117,9 @@ public class ConnectPlayerLobbyUseCase {
         game.addPlayer(newPlayer);
         gameRepository.save(game);
 
-        playerSessionService.registerPlayer(newPlayerId, isAdmin);
+        playerContextService.registerPlayer(newPlayerId, isAdmin);
 
-        String identifierToken = tokenService.generateToken(newPlayerId);
+        String identifierToken = playerContextService.generateToken(newPlayerId);
 
         publishEvents(newPlayerId, identifierToken, game);
 
@@ -130,8 +130,7 @@ public class ConnectPlayerLobbyUseCase {
         Game game = gameRepository.getGame();
 
         if (game == null) {
-            playerSessionService.clearAll();
-            tokenService.clearAllTokens();
+            lifecycleCoordinator.prepareForNewLobby();
             game = gameFactory.createLobby();
             gameRepository.save(game);
             return game;

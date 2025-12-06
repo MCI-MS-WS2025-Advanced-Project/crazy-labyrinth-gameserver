@@ -20,6 +20,13 @@ public class ExecuteBonusUseCase {
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * Constructs the use case with required dependencies.
+     *
+     * @param gameRepository Repository for accessing and saving game state.
+     * @param domainEventPublisher Publisher for domain events.
+     * @param applicationEventPublisher Publisher for application events.
+     */
     public ExecuteBonusUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher,
@@ -98,3 +105,4 @@ public class ExecuteBonusUseCase {
         applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
     }
 }
+
