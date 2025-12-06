@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
  * </p>
  */
 @Service
-public class PlayerTurnTimeoutUseCase {
+public class PlayerTurnTimedOutUseCase {
 
     /**
      * Repository for persisting and retrieving game state.
@@ -31,7 +31,7 @@ public class PlayerTurnTimeoutUseCase {
      * @param gameRepository repository for game state
      * @param connectionService port for connection management
      */
-    public PlayerTurnTimeoutUseCase(
+    public PlayerTurnTimedOutUseCase(
             GameRepositoryPort gameRepository,
             ConnectionServicePort connectionService) {
         this.gameRepository = gameRepository;
