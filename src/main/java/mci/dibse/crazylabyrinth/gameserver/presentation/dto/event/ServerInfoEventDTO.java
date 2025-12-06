@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.event;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event containing server information sent to newly connected clients.
@@ -13,7 +13,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class ServerInfoEvent extends Event {
+public class ServerInfoEventDTO extends EventDTO {
     /**
      * The current server time as an ISO instant string.
      */
@@ -37,8 +37,8 @@ public class ServerInfoEvent extends Event {
     /**
      * Constructs a ServerInfoEvent for deserialization.
      */
-    public ServerInfoEvent() {
-        super(EventType.SERVER_INFO);
+    public ServerInfoEventDTO() {
+        super(EventTypeDTO.SERVER_INFO);
     }
 
     /**
@@ -48,9 +48,9 @@ public class ServerInfoEvent extends Event {
      * @param protocolVersion the protocol version
      * @param motd the message of the day
      */
-    public ServerInfoEvent(
+    public ServerInfoEventDTO(
             String serverTime, String serverVersion, String protocolVersion, String motd) {
-        super(EventType.SERVER_INFO);
+        super(EventTypeDTO.SERVER_INFO);
         this.serverTime = serverTime;
         this.serverVersion = serverVersion;
         this.protocolVersion = protocolVersion;

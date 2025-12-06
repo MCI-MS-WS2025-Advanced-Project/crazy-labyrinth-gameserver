@@ -8,7 +8,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums;
  * Codes are mapped from domain and application exceptions by the presentation layer.
  * </p>
  */
-public enum ErrorCode {
+public enum ErrorCodeDTO {
     /**
      * Generic error when no specific error code applies.
      */

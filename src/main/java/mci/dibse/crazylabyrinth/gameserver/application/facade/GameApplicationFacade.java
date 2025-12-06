@@ -74,11 +74,11 @@ public class GameApplicationFacade {
     /**
      * Handles a player disconnecting from the game.
      *
-     * @param playerId the ID of the disconnecting player
+     * @param command the disconnect command with player ID
      */
-    public void disconnectPlayer(String playerId) {
-        disconnectPlayerLobbyUseCase.execute(playerId);
-        disconnectPlayerGameUseCase.execute(playerId);
+    public void disconnectPlayer(DisconnectCommand command) {
+        disconnectPlayerLobbyUseCase.execute(command.playerId());
+        disconnectPlayerGameUseCase.execute(command.playerId());
     }
 
     // ========== Game Management Operations ==========
@@ -86,21 +86,19 @@ public class GameApplicationFacade {
     /**
      * Starts a new game with the provided configuration.
      *
-     * @param adminId the ID of the admin player
-     * @param command the start game command with configuration
+     * @param command the start game command with admin player ID and configuration
      */
-    public void startGame(String adminId, StartGameCommand command) {
-        startGameUseCase.execute(adminId, command);
+    public void startGame(StartGameCommand command) {
+        startGameUseCase.execute(command.adminPlayerId(), command);
     }
 
     /**
      * Toggles AI control for a player.
      *
-     * @param playerId the ID of the player
-     * @param command the toggle AI command
+     * @param command the toggle AI command with player ID
      */
-    public void toggleAiControl(String playerId, ToggleAICommand command) {
-        togglePlayerAiControlUseCase.execute(playerId, command.enabled());
+    public void toggleAiControl(ToggleAICommand command) {
+        togglePlayerAiControlUseCase.execute(command.playerId(), command.enabled());
     }
 
     // ========== Gameplay Operations ==========
@@ -108,21 +106,19 @@ public class GameApplicationFacade {
     /**
      * Handles a tile push action by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the push tile command
+     * @param command the push tile command with player ID
      */
-    public void pushTile(String playerId, PushTileCommand command) {
-        executePushTileUseCase.execute(playerId, command);
+    public void pushTile(PushTileCommand command) {
+        executePushTileUseCase.execute(command.playerId(), command);
     }
 
     /**
      * Handles a pawn move action by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the move pawn command
+     * @param command the move pawn command with player ID
      */
-    public void movePawn(String playerId, MovePawnCommand command) {
-        executeMovePawnUseCase.execute(playerId, command);
+    public void movePawn(MovePawnCommand command) {
+        executeMovePawnUseCase.execute(command.playerId(), command);
     }
 
     // ========== Bonus Operations ==========
@@ -130,39 +126,36 @@ public class GameApplicationFacade {
     /**
      * Handles use of Beam bonus by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the use beam command
+     * @param command the use beam command with player ID
      */
-    public void useBeamBonus(String playerId, UseBeamCommand command) {
-        executeBonusUseCase.executeBeam(playerId, command);
+    public void useBeamBonus(UseBeamCommand command) {
+        executeBonusUseCase.executeBeam(command.playerId(), command);
     }
 
     /**
      * Handles use of Swap bonus by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the use swap command
+     * @param command the use swap command with player ID
      */
-    public void useSwapBonus(String playerId, UseSwapCommand command) {
-        executeBonusUseCase.executeSwap(playerId, command.targetPlayerId());
+    public void useSwapBonus(UseSwapCommand command) {
+        executeBonusUseCase.executeSwap(command.playerId(), command.targetPlayerId());
     }
 
     /**
      * Handles use of Push Fixed bonus by a player.
      *
-     * @param playerId the ID of the acting player
-     * @param command the use push fixed command
+     * @param command the use push fixed command with player ID
      */
-    public void usePushFixedBonus(String playerId, UsePushFixedCommand command) {
-        executeBonusUseCase.executePushFixed(playerId, command);
+    public void usePushFixedBonus(UsePushFixedCommand command) {
+        executeBonusUseCase.executePushFixed(command.playerId(), command);
     }
 
     /**
      * Handles use of Push Twice bonus by a player.
      *
-     * @param playerId the ID of the acting player
+     * @param command the use push twice command with player ID
      */
-    public void usePushTwiceBonus(String playerId) {
-        executeBonusUseCase.executePushTwice(playerId);
+    public void usePushTwiceBonus(UsePushTwiceCommand command) {
+        executeBonusUseCase.executePushTwice(command.playerId());
     }
 }

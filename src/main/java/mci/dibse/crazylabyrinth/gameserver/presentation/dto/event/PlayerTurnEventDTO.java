@@ -3,7 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.event;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event sent to all clients when a player's turn starts.
@@ -14,7 +14,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class PlayerTurnEvent extends Event {
+public class PlayerTurnEventDTO extends EventDTO {
     /**
      * The ID of the player whose turn is starting.
      */
@@ -33,8 +33,8 @@ public class PlayerTurnEvent extends Event {
     /**
      * Constructs a PlayerTurnEvent for deserialization.
      */
-    public PlayerTurnEvent() {
-        super(EventType.PLAYER_TURN);
+    public PlayerTurnEventDTO() {
+        super(EventTypeDTO.PLAYER_TURN);
     }
 
     /**
@@ -43,8 +43,8 @@ public class PlayerTurnEvent extends Event {
      * @param extraTile the extra tile available for this turn
      * @param turnTimeLimitSeconds the time limit for this turn
      */
-    public PlayerTurnEvent(String playerId, TileDTO extraTile, Integer turnTimeLimitSeconds) {
-        super(EventType.PLAYER_TURN);
+    public PlayerTurnEventDTO(String playerId, TileDTO extraTile, Integer turnTimeLimitSeconds) {
+        super(EventTypeDTO.PLAYER_TURN);
         this.playerId = playerId;
         this.extraTile = extraTile;
         this.turnTimeLimitSeconds = turnTimeLimitSeconds;

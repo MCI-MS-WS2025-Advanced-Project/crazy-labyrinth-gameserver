@@ -4,7 +4,7 @@ import java.util.List;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.RankingEntryDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 
 /**
  * Presentation event sent to all clients when the game is finished.
@@ -14,7 +14,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventType;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class GameOverEvent extends Event {
+public class GameOverEventDTO extends EventDTO {
     /**
      * The ID of the winning player, or null if no winner.
      */
@@ -28,8 +28,8 @@ public class GameOverEvent extends Event {
     /**
      * Constructs a GameOverEvent for deserialization.
      */
-    public GameOverEvent() {
-        super(EventType.GAME_OVER);
+    public GameOverEventDTO() {
+        super(EventTypeDTO.GAME_OVER);
     }
 
     /**
@@ -37,8 +37,8 @@ public class GameOverEvent extends Event {
      * @param winnerId the ID of the winning player (or null)
      * @param ranking the final ranking of all players
      */
-    public GameOverEvent(String winnerId, List<RankingEntryDTO> ranking) {
-        super(EventType.GAME_OVER);
+    public GameOverEventDTO(String winnerId, List<RankingEntryDTO> ranking) {
+        super(EventTypeDTO.GAME_OVER);
         this.winnerId = winnerId;
         this.ranking = ranking;
     }
