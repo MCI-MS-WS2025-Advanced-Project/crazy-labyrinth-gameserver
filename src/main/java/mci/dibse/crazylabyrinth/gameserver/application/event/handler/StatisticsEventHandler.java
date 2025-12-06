@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
-import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerStatisticsService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import org.slf4j.Logger;
@@ -22,25 +22,24 @@ public class StatisticsEventHandler {
 
     private static final Logger log = LoggerFactory.getLogger(StatisticsEventHandler.class);
 
-    private final PlayerStatisticsService playerStatisticsService;
-    private final AchievementService achievementService;
+    private final PlayerContextService playerContextService;
+    private final ApplicationLifecycleService lifecycleCoordinator;
 
     public StatisticsEventHandler(
-            PlayerStatisticsService playerStatisticsService,
-            AchievementService achievementService) {
-        this.playerStatisticsService = playerStatisticsService;
-        this.achievementService = achievementService;
+            PlayerContextService playerContextService,
+            ApplicationLifecycleService lifecycleCoordinator) {
+        this.playerContextService = playerContextService;
+        this.lifecycleCoordinator = lifecycleCoordinator;
     }
 
     /**
-     * Handles GameStartedEvent by resetting statistics for a new game.
+     * Handles GameStartedEvent by preparing application state for new game.
      * @param event the game started event
      */
     @EventListener
     public void handleGameStarted(GameStartedEvent event) {
-        log.debug("Resetting statistics for new game: {}", event.getGameId());
-        playerStatisticsService.resetAllStatistics();
-        achievementService.resetAllAchievements();
+        log.debug("Preparing for new game: {}", event.getGameId());
+        lifecycleCoordinator.prepareForGameStart();
     }
 
     /**
@@ -50,7 +49,7 @@ public class StatisticsEventHandler {
     @EventListener
     public void handleBoardShifted(BoardShiftedEvent event) {
         log.debug("Player {} pushed a tile", event.getPlayerId());
-        playerStatisticsService.incrementTilesPushed(event.getPlayerId());
+        playerContextService.incrementTilesPushed(event.getPlayerId());
     }
 
     /**
@@ -64,7 +63,7 @@ public class StatisticsEventHandler {
 
         if (!from.equals(to)) {
             log.debug("Player {} took a step from {} to {}", event.getPlayerId(), from, to);
-            playerStatisticsService.incrementSteps(event.getPlayerId());
+            playerContextService.incrementSteps(event.getPlayerId());
         }
     }
 
@@ -75,6 +74,6 @@ public class StatisticsEventHandler {
     @EventListener
     public void handleTreasureCollected(TreasureCollectedEvent event) {
         log.debug("Player {} collected a treasure", event.getPlayerId());
-        playerStatisticsService.incrementTreasuresCollected(event.getPlayerId());
+        playerContextService.incrementTreasuresCollected(event.getPlayerId());
     }
 }

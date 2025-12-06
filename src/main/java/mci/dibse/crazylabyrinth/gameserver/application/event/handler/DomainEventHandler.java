@@ -2,7 +2,6 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameCleanupService;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameFinishedUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.StartPlayerTurnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
@@ -55,32 +54,24 @@ public class DomainEventHandler {
     private final GameFinishedUseCase gameFinishedUseCase;
 
     /**
-     * Service for coordinating complete application cleanup.
-     */
-    private final GameCleanupService gameCleanupService;
-
-    /**
      * Constructs a DomainEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
      * @param gameRepository repository for game state
      * @param applicationDtoMapper mapper for application models
      * @param startPlayerTurnUseCase use case for starting player turns
      * @param gameFinishedUseCase use case for game finalization
-     * @param gameCleanupService service for complete application cleanup
      */
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
             StartPlayerTurnUseCase startPlayerTurnUseCase,
-            GameFinishedUseCase gameFinishedUseCase,
-            GameCleanupService gameCleanupService) {
+            GameFinishedUseCase gameFinishedUseCase) {
         this.notificationService = notificationService;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
         this.startPlayerTurnUseCase = startPlayerTurnUseCase;
         this.gameFinishedUseCase = gameFinishedUseCase;
-        this.gameCleanupService = gameCleanupService;
     }
 
     /**

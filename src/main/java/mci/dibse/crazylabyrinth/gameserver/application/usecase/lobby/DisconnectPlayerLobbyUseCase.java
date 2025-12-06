@@ -3,9 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameCleanupService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerIdentifierTokenService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -27,9 +26,9 @@ public class DisconnectPlayerLobbyUseCase {
     private final GameRepositoryPort gameRepository;
 
     /**
-     * Service for managing player session state.
+     * Service for managing unified player context.
      */
-    private final PlayerSessionService playerSessionService;
+    private final PlayerContextService playerContextService;
 
     /**
      * Event publisher for publishing application events.
@@ -42,37 +41,29 @@ public class DisconnectPlayerLobbyUseCase {
     private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
-     * Service for managing player identifier tokens.
+     * Coordinator for application lifecycle transitions.
      */
-    private final PlayerIdentifierTokenService tokenService;
-
-    /**
-     * Service for cleaning up game state.
-     */
-    private final GameCleanupService gameCleanupService;
+    private final ApplicationLifecycleService lifecycleCoordinator;
 
     /**
      * Constructs a DisconnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
-     * @param playerSessionService service for session management
+     * @param playerContextService unified service for player context
      * @param applicationEventPublisher event publisher
      * @param applicationDtoMapper mapper for models to DTOs
-     * @param tokenService service for managing player tokens
-     * @param gameCleanupService service for cleaning up game state
+     * @param lifecycleCoordinator coordinator for lifecycle transitions
      */
     public DisconnectPlayerLobbyUseCase(
             GameRepositoryPort gameRepository,
-            PlayerSessionService playerSessionService,
+            PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationDTOMapper applicationDtoMapper,
-            PlayerIdentifierTokenService tokenService,
-            GameCleanupService gameCleanupService) {
+            ApplicationLifecycleService lifecycleCoordinator) {
         this.gameRepository = gameRepository;
-        this.playerSessionService = playerSessionService;
+        this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.applicationDtoMapper = applicationDtoMapper;
-        this.tokenService = tokenService;
-        this.gameCleanupService = gameCleanupService;
+        this.lifecycleCoordinator = lifecycleCoordinator;
     }
 
     /**
@@ -92,11 +83,12 @@ public class DisconnectPlayerLobbyUseCase {
         boolean removed = game.removePlayer(playerId);
 
         if (removed) {
-            playerSessionService.unregisterPlayer(playerId);
-            tokenService.invalidateTokenForPlayer(playerId);
+            playerContextService.unregisterPlayer(playerId);
+            playerContextService.invalidateTokenForPlayer(playerId);
 
-            if (playerSessionService.areAllPlayersDisconnected()){
-                gameCleanupService.performCompleteCleanup();
+            lifecycleCoordinator.handlePlayerDisconnect();
+
+            if (playerContextService.areAllPlayersDisconnected()){
                 return;
             }
 
@@ -107,8 +99,8 @@ public class DisconnectPlayerLobbyUseCase {
     }
 
     private void reassignAdminIfNeeded() {
-        if (!playerSessionService.hasAnyAdmin()) {
-            playerSessionService.promoteFirstToAdmin();
+        if (!playerContextService.hasAnyAdmin()) {
+            playerContextService.promoteFirstToAdmin();
         }
     }
 

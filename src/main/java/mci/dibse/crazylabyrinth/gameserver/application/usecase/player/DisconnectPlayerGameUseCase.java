@@ -3,8 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
-import mci.dibse.crazylabyrinth.gameserver.application.service.GameCleanupService;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -26,9 +26,9 @@ public class DisconnectPlayerGameUseCase {
     private final GameRepositoryPort gameRepository;
 
     /**
-     * Service for managing player session state.
+     * Service for managing unified player context.
      */
-    private final PlayerSessionService playerSessionService;
+    private final PlayerContextService playerContextService;
 
     /**
      * Publisher for publishing application events.
@@ -36,26 +36,26 @@ public class DisconnectPlayerGameUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * Service for cleaning up game state.
+     * Coordinator for application lifecycle transitions.
      */
-    private final GameCleanupService gameCleanupService;
+    private final ApplicationLifecycleService lifecycleCoordinator;
 
     /**
      * Constructs a HandlePlayerDisconnectionUseCase with required dependencies.
      * @param gameRepository repository for game state
-     * @param playerSessionService service for session management
+     * @param playerContextService unified service for player context
      * @param applicationEventPublisher publisher for application events
-     * @param gameCleanupService service for cleaning up game state
+     * @param lifecycleCoordinator coordinator for lifecycle transitions
      */
     public DisconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
-            PlayerSessionService playerSessionService,
+            PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
-            GameCleanupService gameCleanupService) {
+            ApplicationLifecycleService lifecycleCoordinator) {
         this.gameRepository = gameRepository;
-        this.playerSessionService = playerSessionService;
+        this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.gameCleanupService = gameCleanupService;
+        this.lifecycleCoordinator = lifecycleCoordinator;
     }
 
     /**
@@ -69,15 +69,16 @@ public class DisconnectPlayerGameUseCase {
             return;
         }
 
-        if (!playerSessionService.isConnected(playerId)) {
+        if (!playerContextService.isConnected(playerId)) {
             return;
         }
 
-        playerSessionService.setConnected(playerId, false);
-        playerSessionService.setControlStrategy(playerId, PlayerControlStrategy.AI);
+        playerContextService.setConnected(playerId, false);
+        playerContextService.setControlStrategy(playerId, PlayerControlStrategy.AI);
 
-        if (playerSessionService.areAllPlayersDisconnected()) {
-            gameCleanupService.performCompleteCleanup();
+        lifecycleCoordinator.handlePlayerDisconnect();
+
+        if (playerContextService.areAllPlayersDisconnected()) {
             return;
         }
 

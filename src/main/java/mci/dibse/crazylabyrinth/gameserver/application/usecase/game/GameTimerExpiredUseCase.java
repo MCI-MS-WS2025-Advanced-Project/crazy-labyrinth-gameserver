@@ -7,8 +7,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
 /**
- * Handles the expiration of the game timer by finishing the game early.
- * This use case is triggered when the overall game time limit is reached.
+ * Use case for handling the expiration of the game timer.
  */
 @Service
 public class GameTimerExpiredUseCase {
@@ -16,6 +15,12 @@ public class GameTimerExpiredUseCase {
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
 
+    /**
+     * Constructs the use case with required dependencies.
+     *
+     * @param gameRepository Repository for accessing and saving game state.
+     * @param domainEventPublisher Publisher for domain events.
+     */
     public GameTimerExpiredUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher) {
@@ -24,8 +29,8 @@ public class GameTimerExpiredUseCase {
     }
 
     /**
-     * Executes the game timer expired use case.
-     * Forces the game to finish early when the time limit is reached.
+     * Executes the use case to handle game timer expiration.
+     * If the game is in progress, it forces the game to finish early.
      */
     public void execute() {
         Game game = gameRepository.getGame();
