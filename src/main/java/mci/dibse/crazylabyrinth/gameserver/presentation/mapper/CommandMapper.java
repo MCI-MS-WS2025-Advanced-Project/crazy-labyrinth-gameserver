@@ -26,17 +26,6 @@ public class CommandMapper {
     }
 
     /**
-     * Maps a DisconnectCommandDTO to a DisconnectCommand.
-     *
-     * @param playerId the authenticated player ID
-     * @param dto the presentation DTO
-     * @return the application command
-     */
-    public DisconnectCommand toCommand(String playerId, DisconnectCommandDTO dto) {
-        return new DisconnectCommand(playerId);
-    }
-
-    /**
      * Maps a StartGameCommandDTO to a StartGameCommand.
      *
      * @param playerId the authenticated player ID (admin)
