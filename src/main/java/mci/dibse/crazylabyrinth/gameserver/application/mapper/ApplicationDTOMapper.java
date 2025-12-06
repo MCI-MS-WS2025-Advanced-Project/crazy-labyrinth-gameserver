@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.mapper;
 
 import mci.dibse.crazylabyrinth.gameserver.application.model.*;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import org.springframework.stereotype.Component;
 
@@ -16,11 +16,11 @@ import java.util.stream.Collectors;
 @Component
 public class ApplicationDTOMapper {
 
-    private final PlayerSessionService playerSessionService;
+    private final PlayerContextService playerContextService;
 
     public ApplicationDTOMapper(
-            PlayerSessionService playerSessionService) {
-        this.playerSessionService = playerSessionService;
+            PlayerContextService playerContextService) {
+        this.playerContextService = playerContextService;
     }
 
     /**
@@ -33,8 +33,8 @@ public class ApplicationDTOMapper {
         List<PlayerWithSessionState> playerWithSessionStates = game.getPlayers().stream()
                 .map(player -> new PlayerWithSessionState(
                         player,
-                        playerSessionService.isAdmin(player.getId()),
-                        playerSessionService.isReady(player.getId())
+                        playerContextService.isAdmin(player.getId()),
+                        playerContextService.isAiControlled(player.getId())
                 ))
                 .collect(Collectors.toList());
 
@@ -58,8 +58,8 @@ public class ApplicationDTOMapper {
         return game.getPlayers().stream()
                 .map(player -> new PlayerWithSessionState(
                         player,
-                        playerSessionService.isAdmin(player.getId()),
-                        playerSessionService.isReady(player.getId())
+                        playerContextService.isAdmin(player.getId()),
+                        playerContextService.isAiControlled(player.getId())
                 ))
                 .collect(Collectors.toList());
     }

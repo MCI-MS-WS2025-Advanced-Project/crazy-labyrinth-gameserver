@@ -3,7 +3,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrategyChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerSessionService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
@@ -24,9 +25,9 @@ public class TogglePlayerAiControlUseCase {
     private final GameRepositoryPort gameRepository;
 
     /**
-     * Service for managing player session state.
+     * Service for managing unified player context.
      */
-    private final PlayerSessionService playerSessionService;
+    private final PlayerContextService playerContextService;
 
     /**
      * Event publisher for publishing application events.
@@ -36,15 +37,15 @@ public class TogglePlayerAiControlUseCase {
     /**
      * Constructs a TogglePlayerAiControlUseCase with required dependencies.
      * @param gameRepository repository for game state
-     * @param playerSessionService service for session management
+     * @param playerContextService unified service for player context
      * @param applicationEventPublisher event publisher
      */
     public TogglePlayerAiControlUseCase(
             GameRepositoryPort gameRepository,
-            PlayerSessionService playerSessionService,
+            PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
-        this.playerSessionService = playerSessionService;
+        this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
     }
 
@@ -58,17 +59,21 @@ public class TogglePlayerAiControlUseCase {
      * @param enabled true to enable AI control, false for human control
      */
     public void execute(String playerId, boolean enabled) {
-        Game game = gameRepository.getGame();
-        if (game == null) {
-            return;
-        }
+        throwIfGameNotInitialized();
 
         PlayerControlStrategy strategy = enabled
                 ? PlayerControlStrategy.AI
                 : PlayerControlStrategy.HUMAN;
 
-        playerSessionService.setControlStrategy(playerId, strategy);
+        playerContextService.setControlStrategy(playerId, strategy);
 
         applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy));
+    }
+
+    private void throwIfGameNotInitialized() {
+        Game game = gameRepository.getGame();
+        if (game == null) {
+            throw new GameException.GeneralGameException("Game not initialized.");
+        }
     }
 }

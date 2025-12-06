@@ -9,6 +9,7 @@ import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -103,13 +104,16 @@ public class WebSocketConnectionManager {
     }
 
     /**
-     * Broadcasts a message to all active WebSocket sessions asynchronously.
+     * Broadcasts a message to all authenticated WebSocket sessions (players who have completed CONNECT handshake).
+     * Only sends to players present in playerSessionMap to prevent unauthenticated clients from receiving broadcasts.
      * Uses parallel stream to avoid blocking on slow clients.
      * @param message the message to broadcast
      */
     public void broadcast(String message) {
-        // Use parallel stream for better performance with multiple sessions
-        sessions.values().parallelStream()
+        // Only broadcast to authenticated players (those in playerSessionMap)
+        playerSessionMap.values().parallelStream()
+            .map(sessions::get)
+            .filter(Objects::nonNull)
             .forEach(session -> sendToSession(session, message));
     }
 
@@ -125,6 +129,21 @@ public class WebSocketConnectionManager {
         } else {
             // Session not found - player may have disconnected
             log.debug("Cannot send message to player {}: session not found", playerId);
+        }
+    }
+
+    /**
+     * Sends a message to a specific WebSocket session by session ID.
+     * This method is used for sending messages to unauthenticated sessions (e.g., server info, errors).
+     * @param sessionId the session ID
+     * @param message the message to send
+     */
+    public void sendToSessionById(String sessionId, String message) {
+        WebSocketSession session = sessions.get(sessionId);
+        if (session != null) {
+            sendToSession(session, message);
+        } else {
+            log.debug("Cannot send message to session {}: session not found", sessionId);
         }
     }
 
@@ -163,5 +182,15 @@ public class WebSocketConnectionManager {
             }
         }
     }
-}
 
+    public void closeConnectionBySessionId(String sessionId, String reason) {
+        WebSocketSession session = sessions.get(sessionId);
+        if (session != null && session.isOpen()) {
+            try {
+                session.close(CloseStatus.POLICY_VIOLATION.withReason(reason));
+            } catch (IOException e) {
+                log.error("Failed to close connection for session {}: {}", sessionId, e.getMessage());
+            }
+        }
+    }
+}

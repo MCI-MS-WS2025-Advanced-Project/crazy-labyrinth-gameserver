@@ -36,7 +36,7 @@ public class PresentationDTOMapper {
                 playerWithSessionState.getPlayer().getName(),
                 playerWithSessionState.getPlayer().getColor(),
                 playerWithSessionState.isAdmin(),
-                playerWithSessionState.isReady()
+                playerWithSessionState.isAiControlled()
         );
     }
 
@@ -56,7 +56,7 @@ public class PresentationDTOMapper {
                 player.getName(),
                 player.getColor(),
                 playerWithSessionState.isAdmin(),
-                playerWithSessionState.isReady()
+                playerWithSessionState.isAiControlled()
         );
 
         // Create PlayerStateDTO with all game state
@@ -67,7 +67,6 @@ public class PresentationDTOMapper {
         stateDTO.setTreasuresFound(player.getTreasuresFound().stream()
                 .map(this::toPresentation)
                 .collect(Collectors.toList()));
-        stateDTO.setCurrentTreasure(toPresentation(player.getCurrentTarget()));
         stateDTO.setRemainingTreasureCount(player.getTreasureDeck().size());
         stateDTO.setAchievements(new java.util.ArrayList<>(player.getAchievements()));
         stateDTO.setAvailableBonuses(new java.util.ArrayList<>(player.getAvailableBonuses()));

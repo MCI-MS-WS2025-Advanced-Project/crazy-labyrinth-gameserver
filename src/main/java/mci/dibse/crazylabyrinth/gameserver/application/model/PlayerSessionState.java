@@ -9,14 +9,12 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControl
 public class PlayerSessionState {
     private final String playerId;
     private boolean isAdmin;
-    private boolean isReady;
     private boolean isConnected;
     private PlayerControlStrategy controlStrategy;
 
     public PlayerSessionState(String playerId) {
         this.playerId = playerId;
         this.isAdmin = false;
-        this.isReady = false;
         this.isConnected = true;
         this.controlStrategy = PlayerControlStrategy.HUMAN;
     }
@@ -27,14 +25,6 @@ public class PlayerSessionState {
 
     public void setAdmin(boolean admin) {
         this.isAdmin = admin;
-    }
-
-    public boolean isReady() {
-        return isReady;
-    }
-
-    public void setReady(boolean ready) {
-        this.isReady = ready;
     }
 
     public PlayerControlStrategy getControlStrategy() {
