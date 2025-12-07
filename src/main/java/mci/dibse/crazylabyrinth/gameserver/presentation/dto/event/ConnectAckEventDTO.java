@@ -14,6 +14,11 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class ConnectAckEventDTO extends EventDTO {
+
+    /**
+     * The unique identifier assigned to the newly connected player.
+     */
+    private String playerId;
     /**
      * The identifier token assigned to the newly connected player.
      * This token can be used to reconnect to a running game.
@@ -31,8 +36,9 @@ public class ConnectAckEventDTO extends EventDTO {
      * Constructs a ConnectAckEvent with the assigned identifier token.
      * @param identifierToken the identifier token assigned to the connecting player
      */
-    public ConnectAckEventDTO(String identifierToken) {
+    public ConnectAckEventDTO(String playerId, String identifierToken) {
         super(EventTypeDTO.CONNECT_ACK);
+        this.playerId = playerId;
         this.identifierToken = identifierToken;
     }
 }
