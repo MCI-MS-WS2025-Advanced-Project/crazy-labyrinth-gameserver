@@ -191,7 +191,7 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void sendConnectAck(String playerId, String identifierToken) {
-        ConnectAckEventDTO payload = new ConnectAckEventDTO(identifierToken);
+        ConnectAckEventDTO payload = new ConnectAckEventDTO(playerId, identifierToken);
         sendToUser(playerId, payload);
     }
 
