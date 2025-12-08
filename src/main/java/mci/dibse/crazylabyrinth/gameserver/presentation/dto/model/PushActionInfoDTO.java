@@ -1,4 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.dto.model;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,6 +18,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class PushActionInfoDTO {
     /**
      * The index (row or column number) of the tile row/column that was pushed.

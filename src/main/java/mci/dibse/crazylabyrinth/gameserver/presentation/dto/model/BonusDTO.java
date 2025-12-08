@@ -1,5 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.dto.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,6 +20,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class BonusDTO {
     /**
      * Unique identifier for this bonus instance.
