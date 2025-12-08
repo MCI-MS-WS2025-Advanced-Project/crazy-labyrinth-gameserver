@@ -364,7 +364,10 @@ public class Game {
         Player player = getCurrentPlayer();
         Coordinates fromPosition = player.getCurrentPosition();
 
-        // Use injected domain service directly - no callback anti-pattern
+        if (isPositionOccupiedByAnotherPlayer(targetCoordinates, playerId)) {
+            throw new GameException.InvalidMoveException("Cannot move to a position occupied by another player.");
+        }
+
         if (!fromPosition.equals(targetCoordinates)) {
             if (!pathFindingService.isPathValid(board, fromPosition, targetCoordinates)) {
                 throw new GameException.InvalidMoveException("Path is blocked or invalid.");
@@ -400,6 +403,10 @@ public class Game {
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
 
         Player player = getCurrentPlayer();
+
+        if (isPositionOccupiedByAnotherPlayer(targetCoordinates, playerId)) {
+            throw new GameException.InvalidMoveException("Cannot beam to a position occupied by another player.");
+        }
 
         if (!player.useBonus(BonusType.BEAM)) {
             throw new GameException.BonusNotAvailableException("You do not have a Beam bonus.");
@@ -549,6 +556,22 @@ public class Game {
             tile.removeBonus();
             registerEvent(new BonusCollectedEvent(id, player.getId(), bonusType));
         }
+    }
+
+    /**
+     * Checks if a given position is occupied by another player (not the specified player).
+     * <p>
+     * Used to validate that a player cannot move to or beam to a position that
+     * already has another player on it.
+     * </p>
+     * @param coordinates the position to check
+     * @param currentPlayerId the ID of the player attempting the move
+     * @return true if another player occupies the position, false otherwise
+     */
+    private boolean isPositionOccupiedByAnotherPlayer(Coordinates coordinates, String currentPlayerId) {
+        return players.stream()
+                .filter(p -> !p.getId().equals(currentPlayerId))
+                .anyMatch(p -> p.getCurrentPosition().equals(coordinates));
     }
 
     /**
