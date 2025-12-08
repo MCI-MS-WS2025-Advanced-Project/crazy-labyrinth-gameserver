@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.dto.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -21,6 +22,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class PlayerInfoDTO {
     /**
      * The unique identifier of the player.
