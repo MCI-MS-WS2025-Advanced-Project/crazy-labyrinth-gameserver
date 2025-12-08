@@ -19,7 +19,6 @@ public record StartGameCommandDTO(
     @Valid
     BoardSizeDTO boardSize,
 
-    @NotNull(message = "Treasure card count is required")
     @Min(value = 2, message = "Must have at least 2 treasure cards")
     @Max(value = 24, message = "Cannot exceed 24 treasure cards")
     Integer treasureCardCount,
@@ -27,6 +26,7 @@ public record StartGameCommandDTO(
     @Min(value = 0, message = "Bonus count cannot be negative")
     Integer totalBonusCount,
 
+    @Min(value = 0, message = "Game duration must be non-negative")
     Integer gameDurationInSeconds
 ) implements CommandDTO {
 
@@ -35,11 +35,11 @@ public record StartGameCommandDTO(
             @JsonProperty("boardSize") BoardSizeDTO boardSize,
             @JsonProperty(value = "treasureCardCount", defaultValue = "24") Integer treasureCardCount,
             @JsonProperty(value = "totalBonusCount", defaultValue = "0") Integer totalBonusCount,
-            @JsonProperty("gameDurationInSeconds") Integer gameDurationInSeconds) {
+            @JsonProperty(value = "gameDurationInSeconds", defaultValue = "3600") Integer gameDurationInSeconds) {
         this.boardSize = boardSize;
         this.treasureCardCount = treasureCardCount != null ? treasureCardCount : 24;
         this.totalBonusCount = totalBonusCount != null ? totalBonusCount : 0;
-        this.gameDurationInSeconds = gameDurationInSeconds;
+        this.gameDurationInSeconds = gameDurationInSeconds != null ? gameDurationInSeconds : 3600;
     }
 
     @Override
