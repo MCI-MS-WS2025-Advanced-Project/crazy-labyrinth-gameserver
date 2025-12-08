@@ -18,7 +18,7 @@ public class ActionErrorEventDTO extends EventDTO {
     /**
      * The error code indicating the type of failure.
      */
-    private ErrorCodeDTO errorCodeDTO;
+    private ErrorCodeDTO errorCode;
 
     /**
      * The error message describing the failure in detail.
@@ -34,12 +34,12 @@ public class ActionErrorEventDTO extends EventDTO {
 
     /**
      * Constructs an ActionErrorEvent with error information.
-     * @param errorCodeDTO the error code indicating the type of failure
+     * @param errorCode the error code indicating the type of failure
      * @param message the error message describing the failure
      */
-    public ActionErrorEventDTO(ErrorCodeDTO errorCodeDTO, String message) {
+    public ActionErrorEventDTO(ErrorCodeDTO errorCode, String message) {
         super(EventTypeDTO.ACTION_ERROR);
-        this.errorCodeDTO = errorCodeDTO;
+        this.errorCode = errorCode;
         this.message = message;
     }
 }

@@ -401,7 +401,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private void sendError(WebSocketSession session, String message) {
         try {
             ActionErrorEventDTO error = new ActionErrorEventDTO();
-            error.setErrorCodeDTO(ErrorCodeDTO.GENERAL);
+            error.setErrorCode(ErrorCodeDTO.GENERAL);
             error.setMessage(message);
 
             session.sendMessage(new TextMessage(objectMapper.writeValueAsString(error)));
