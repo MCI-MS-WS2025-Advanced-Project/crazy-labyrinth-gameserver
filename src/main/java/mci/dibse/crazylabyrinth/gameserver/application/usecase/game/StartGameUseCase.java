@@ -75,9 +75,7 @@ public class StartGameUseCase {
         initializedGame.start();
         gameRepository.save(initializedGame);
         eventPublisher.publishEventsFrom(initializedGame);
-        if (gameConfig.gameDurationInSeconds() != null) {
-            timerService.startGameTimer(gameConfig.gameDurationInSeconds());
-        }
+        timerService.startGameTimer(gameConfig.gameDurationInSeconds());
     }
 
     /**
