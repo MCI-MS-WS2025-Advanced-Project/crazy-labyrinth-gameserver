@@ -113,16 +113,16 @@ public class Board {
      * Executes a forced tile shift, bypassing fixed row/column restrictions.
      * <p>
      * Used by the PUSH_FIXED bonus to allow shifting of normally immovable rows/columns.
-     * Still validates that the index is in bounds.
+     * Validates that the row/column is not at the board edge (where home positions are located).
      * </p>
      * @param index the row or column index to shift
      * @param direction the direction to shift (LEFT, RIGHT, UP, or DOWN)
      * @param spareTileOrientation the new entrance orientation for the spare tile
      * @return the tile that overflowed from the opposite end of the shift
-     * @throws GameException.InvalidPushException if the index is out of bounds
+     * @throws GameException.InvalidPushException if the index is out of bounds or at a home position edge
      */
     public Tile shiftForce(int index, Direction direction, List<Direction> spareTileOrientation) {
-        validateBoundsForShift(index, direction);
+        validateBoundsAndHomePositionsForShift(index, direction);
         return executeShift(index, direction, spareTileOrientation);
     }
 
@@ -202,21 +202,29 @@ public class Board {
     }
 
     /**
-     * Validates that a shift index is within board bounds.
+     * Validates that a shift index is within board bounds and not at a home position edge.
      * <p>
-     * Does not check if the row/column is fixed, allowing forced shifts to bypass
-     * the immutability constraint.
+     * Prevents shifting rows/columns at the board edges (0 and max-1) where player home
+     * positions are located at the corners. Allows forced shifts to bypass the odd/even
+     * immutability constraint for interior rows/columns.
      * </p>
      * @param index the row or column index
      * @param dir the direction to shift
-     * @throws GameException.InvalidPushException if the index is out of bounds
+     * @throws GameException.InvalidPushException if the index is out of bounds or at a home position edge
      */
-    private void validateBoundsForShift(int index, Direction dir) {
+    private void validateBoundsAndHomePositionsForShift(int index, Direction dir) {
         boolean isRowMove = (dir == Direction.LEFT || dir == Direction.RIGHT);
         int max = isRowMove ? rows : cols;
 
         if (index < 0 || index >= max) {
             throw new GameException.InvalidPushException("Index out of bounds");
+        }
+
+        // Prevent shifting edge rows/columns where home positions are located
+        if (index == 0 || index == max - 1) {
+            throw new GameException.InvalidPushException(
+                "Cannot shift edge rows/columns containing home positions"
+            );
         }
     }
 
