@@ -139,7 +139,6 @@ public class PresentationDTOMapper {
                 board.getRows(),
                 board.getCols(),
                 presentationTiles,
-                toPresentation(board.getSpareTile()),
                 toPresentation(board.getLastPush())
         );
     }

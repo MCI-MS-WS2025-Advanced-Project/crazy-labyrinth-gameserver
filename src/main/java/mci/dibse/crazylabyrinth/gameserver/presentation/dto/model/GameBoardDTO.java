@@ -35,11 +35,6 @@ public class GameBoardDTO {
     private TileDTO[][] tiles;
 
     /**
-     * The spare tile currently available for pushing onto the board.
-     */
-    private TileDTO spareTile;
-
-    /**
      * Information about the last push action performed, if any.
      */
     private PushActionInfoDTO lastPush;
