@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.infrastructure.management.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -53,6 +54,7 @@ public class ManagementServerClient {
 
     /**
      * Constructs a ManagementServerClient with configuration and dependencies.
+     *
      * @param managementServerUrl base URL of the management server API
      * @param timeoutMillis request timeout in milliseconds
      * @param objectMapper ObjectMapper for JSON processing
@@ -103,14 +105,17 @@ public class ManagementServerClient {
                 log.info("Successfully registered server with ID: {}", serverResponse.getId());
                 return serverResponse;
             } else {
-                log.error(
+                log.warn(
                         "Failed to register server. Status: {}, Body: {}",
                         response.statusCode(),
                         response.body());
                 return null;
             }
+        } catch (ConnectException e) {
+            log.warn("Cannot register: Management server unreachable ({})", e.getMessage());
+            return null;
         } catch (IOException | InterruptedException e) {
-            log.error("Error registering server with management server", e);
+            log.warn("Error registering server: {}", e.toString());
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
             }
@@ -154,14 +159,15 @@ public class ManagementServerClient {
                 log.debug("Successfully updated server status");
                 return true;
             } else {
-                log.warn(
-                        "Failed to update server. Status: {}, Body: {}",
-                        response.statusCode(),
-                        response.body());
+                log.warn("Heartbeat rejected. Status: {}", response.statusCode());
                 return false;
             }
+
+        } catch (ConnectException e) {
+            log.warn("Heartbeat failed: Management server unreachable");
+            return false;
         } catch (IOException | InterruptedException e) {
-            log.error("Error updating server with management server", e);
+            log.warn("Heartbeat failed: {}", e.toString());
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
             }
@@ -208,11 +214,8 @@ public class ManagementServerClient {
                         response.body());
                 return false;
             }
-        } catch (IOException | InterruptedException e) {
-            log.error("Error unregistering server from management server", e);
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
+        } catch (Exception e) {
+            log.warn("Unregister failed: {}", e.getMessage());
             return false;
         }
     }
