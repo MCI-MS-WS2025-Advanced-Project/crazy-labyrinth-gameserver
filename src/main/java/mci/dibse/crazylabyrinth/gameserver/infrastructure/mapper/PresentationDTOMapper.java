@@ -104,12 +104,12 @@ public class PresentationDTOMapper {
         if (tile.getBonus() != null) {
             bonusDTO = new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.BonusDTO(
                     tile.getBonus().getId(),
-                    tile.getBonus().getType()  // Domain enum used directly
+                    tile.getBonus().getType()
             );
         }
 
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO(
-                new java.util.ArrayList<>(tile.getEntrances()),  // Domain enum used directly
+                new java.util.ArrayList<>(tile.getEntrances()),
                 toPresentation(tile.getTreasure()),
                 bonusDTO,
                 tile.isFixed()
@@ -120,7 +120,7 @@ public class PresentationDTOMapper {
         if (pushInfo == null) return null;
         return new PushActionInfoDTO(
                 pushInfo.index(),
-                pushInfo.direction()  // Domain enum used directly
+                pushInfo.direction()
         );
     }
 
