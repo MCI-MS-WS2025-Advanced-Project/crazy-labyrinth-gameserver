@@ -23,7 +23,7 @@ public class PushActionInfoDTO {
     /**
      * The index (row or column number) of the tile row/column that was pushed.
      */
-    private int index;
+    private int rowOrColIndex;
 
     /**
      * The direction in which the tile row/column was pushed.
