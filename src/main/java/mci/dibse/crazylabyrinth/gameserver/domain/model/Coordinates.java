@@ -1,5 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Min;
 
 /**
@@ -9,22 +10,24 @@ import jakarta.validation.constraints.Min;
  * This class enforces that coordinates are always non-negative and validates them at construction.
  * Implemented as a Java record to ensure immutability and proper value semantics.
  * </p>
- * @param x the x-coordinate (column position on the board)
- * @param y the y-coordinate (row position on the board)
+ * @param row the row-coordinate (row position on the board)
+ * @param column the column-coordinate (column position on the board)
  */
 public record Coordinates(
-    @Min(value = 0, message = "X coordinate must be non-negative")
-    int x,
-
     @Min(value = 0, message = "Y coordinate must be non-negative")
-    int y
+    @JsonProperty("y")
+    int row,
+
+    @Min(value = 0, message = "X coordinate must be non-negative")
+    @JsonProperty("x")
+    int column
 ) {
     /**
      * Constructs Coordinates with validation that both values are non-negative.
      * @throws IllegalArgumentException if either coordinate is negative
      */
     public Coordinates {
-        if (x < 0 || y < 0) {
+        if (column < 0 || row < 0) {
             throw new IllegalArgumentException("Coordinates must be non-negative");
         }
     }

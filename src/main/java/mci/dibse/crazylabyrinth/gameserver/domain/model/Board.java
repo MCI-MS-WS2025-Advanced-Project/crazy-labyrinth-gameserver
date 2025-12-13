@@ -153,7 +153,7 @@ public class Board {
      */
     public Tile getTileAt(Coordinates cords) {
         validateBounds(cords);
-        return tiles[cords.y()][cords.x()];
+        return tiles[cords.row()][cords.column()];
     }
 
     /**
@@ -298,7 +298,7 @@ public class Board {
      * @throws IndexOutOfBoundsException if the coordinates are outside the board
      */
     private void validateBounds(Coordinates c) {
-        if (c.x() < 0 || c.x() >= cols || c.y() < 0 || c.y() >= rows) {
+        if (c.column() < 0 || c.column() >= cols || c.row() < 0 || c.row() >= rows) {
             throw new IndexOutOfBoundsException("Coordinate off board");
         }
     }

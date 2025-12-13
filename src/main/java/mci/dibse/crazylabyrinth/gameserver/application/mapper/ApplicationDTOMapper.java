@@ -79,7 +79,7 @@ public class ApplicationDTOMapper {
             new Tile[game.getBoard().getRows()][game.getBoard().getCols()];
         for (int row = 0; row < game.getBoard().getRows(); row++) {
             for (int col = 0; col < game.getBoard().getCols(); col++) {
-                tiles[row][col] = game.getBoard().getTileAt(new Coordinates(col, row));
+                tiles[row][col] = game.getBoard().getTileAt(new Coordinates(row, col));
             }
         }
         dto.setTiles(tiles);

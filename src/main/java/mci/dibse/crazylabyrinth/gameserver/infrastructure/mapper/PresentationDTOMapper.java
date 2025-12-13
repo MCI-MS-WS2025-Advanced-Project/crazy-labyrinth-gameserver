@@ -92,7 +92,7 @@ public class PresentationDTOMapper {
 
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates coordinates) {
         if (coordinates == null) return null;
-        return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO(coordinates.x(), coordinates.y());
+        return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO(coordinates.column(), coordinates.row());
     }
 
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO toPresentation(

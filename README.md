@@ -51,7 +51,7 @@ cd crazy-labyrinth-gameserver
 ### 2. Make Maven Wrapper Executable (macOS/Linux only)
 
 ```bash
-chmod +x mvnw
+chmod +column mvnw
 ```
 
 This step is automatically done if you follow the build instructions below.
@@ -297,7 +297,7 @@ This project uses [Spotless](https://github.com/diffplug/spotless) with Google J
 
 **Solution (macOS/Linux):**
 ```bash
-chmod +x mvnw
+chmod +column mvnw
 ```
 
 ### Issue: `JAVA_HOME not set`
@@ -340,7 +340,7 @@ java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
 cd crazy-labyrinth-gameserver
 
 # 2. Make wrapper executable (macOS/Linux)
-chmod +x mvnw
+chmod +column mvnw
 
 # 3. Build the application
 ./mvnw clean package -DskipTests
