@@ -3,6 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
 import mci.dibse.crazylabyrinth.gameserver.application.model.GameBoard;
 import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.*;
 import org.springframework.stereotype.Component;
 
@@ -91,19 +92,15 @@ public class PresentationDTOMapper {
             mci.dibse.crazylabyrinth.gameserver.domain.model.Tile tile) {
         if (tile == null) return null;
 
-        // Map bonus to BonusDTO if present
-        mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.BonusDTO bonusDTO = null;
+        BonusType bonusType = null;
         if (tile.getBonus() != null) {
-            bonusDTO = new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.BonusDTO(
-                    tile.getBonus().getId(),
-                    tile.getBonus().getType()
-            );
+            bonusType = tile.getBonus().getType();
         }
 
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO(
                 new java.util.ArrayList<>(tile.getEntrances()),
                 toPresentation(tile.getTreasure()),
-                bonusDTO,
+                bonusType,
                 tile.isFixed()
         );
     }
