@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 
 /**
  * WebSocket DTO for moving a player's pawn to a target position.

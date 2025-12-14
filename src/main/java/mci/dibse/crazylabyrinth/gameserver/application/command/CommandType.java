@@ -33,5 +33,8 @@ public enum CommandType {
     USE_PUSH_FIXED,
 
     /** Represents a command to use the PUSH_TWICE bonus. */
-    USE_PUSH_TWICE
+    USE_PUSH_TWICE,
+
+    /** Represents a command to rotate the tile before pushing it. */
+    ROTATE_TILE
 }

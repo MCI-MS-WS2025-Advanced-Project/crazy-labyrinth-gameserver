@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -44,12 +44,12 @@ public class ExecutePushTileUseCase {
     public void execute(String playerId, PushTileCommand cmd) {
         Game game = getGameOrThrow();
 
-        game.executePush(playerId, cmd.rowOrColIndex(), cmd.direction(), cmd.tileEntrances());
+        game.executePush(playerId, cmd.rowOrColIndex(), cmd.direction());
 
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
 
-        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
+        applicationEventPublisher.publish(new GameStateEvent(game));
     }
 
     private Game getGameOrThrow() {

@@ -1,12 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.application.mapper;
 
 import mci.dibse.crazylabyrinth.gameserver.application.model.*;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Mapper service that converts domain models to DTOs.
@@ -16,11 +14,7 @@ import java.util.stream.Collectors;
 @Component
 public class ApplicationDTOMapper {
 
-    private final PlayerContextService playerContextService;
-
-    public ApplicationDTOMapper(
-            PlayerContextService playerContextService) {
-        this.playerContextService = playerContextService;
+    public ApplicationDTOMapper() {
     }
 
     /**
@@ -29,14 +23,11 @@ public class ApplicationDTOMapper {
      * @param game the game domain model
      * @return GameStateDTO representing the game state
      */
-    public GameState mapToGameStateDTO(Game game) {
-        List<PlayerWithSessionState> playerWithSessionStates = game.getPlayers().stream()
-                .map(player -> new PlayerWithSessionState(
-                        player,
-                        playerContextService.isAdmin(player.getId()),
-                        playerContextService.isAiControlled(player.getId())
-                ))
-                .collect(Collectors.toList());
+    public GameState mapToGameStateDTO(
+            Game game,
+            List<PlayerWithSessionState> playerWithSessionStates,
+            String currentTurnEndTime,
+            String gameEndTime) {
 
         return new GameState(
             game.getId(),
@@ -44,24 +35,10 @@ public class ApplicationDTOMapper {
             mapBoardToDTO(game),
             playerWithSessionStates,
             game.getCurrentPlayer() != null ? game.getCurrentPlayer().getId() : null,
-            game.getTurnState().name()
+            game.getTurnState(),
+            currentTurnEndTime,
+            gameEndTime
         );
-    }
-
-    /**
-     * Returns enriched players for lobby state.
-     *
-     * @param game the game domain model
-     * @return list of enriched players
-     */
-    public List<PlayerWithSessionState> getPlayerWithSessionState(Game game) {
-        return game.getPlayers().stream()
-                .map(player -> new PlayerWithSessionState(
-                        player,
-                        playerContextService.isAdmin(player.getId()),
-                        playerContextService.isAiControlled(player.getId())
-                ))
-                .collect(Collectors.toList());
     }
 
     /**

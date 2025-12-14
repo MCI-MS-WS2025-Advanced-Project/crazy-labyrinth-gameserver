@@ -1,8 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerTurnStartedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
@@ -62,17 +63,7 @@ public class StartPlayerTurnUseCase {
 
         timerService.startTurnTimer(playerId);
 
-        var currentPlayer = game.getCurrentPlayer();
-        Tile spareTile = applicationDtoMapper.mapToTileDTO(game.getBoard().getSpareTile());
-
-        applicationEventPublisher.publish(
-                new PlayerTurnStartedEvent(
-                        currentPlayer.getId(),
-                        currentPlayer.getName(),
-                        spareTile,
-                        timerService.getTotalTurnTimeSeconds()
-                )
-        );
+        applicationEventPublisher.publish(new GameStateEvent(game));
 
         if (playerContextService.isAiControlled(playerId)) {
             aiPlayerService.executeFullTurn(game, playerId);

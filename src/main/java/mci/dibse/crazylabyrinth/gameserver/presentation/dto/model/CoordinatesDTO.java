@@ -24,16 +24,16 @@ import lombok.NoArgsConstructor;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CoordinatesDTO {
     /**
-     * The X coordinate (column) on the board.
-     * Must not be null.
-     */
-    @NotNull
-    private Integer x;
-
-    /**
      * The Y coordinate (row) on the board.
      * Must not be null.
      */
     @NotNull
-    private Integer y;
+    private Integer row;
+
+    /**
+     * The X coordinate (column) on the board.
+     * Must not be null.
+     */
+    @NotNull
+    private Integer column;
 }

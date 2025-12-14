@@ -42,4 +42,16 @@ public interface TimerServicePort {
      * @return the total turn time in seconds
      */
     Integer getTotalTurnTimeSeconds();
+
+    /**
+     * Retrieves the end time of the game timer.
+     * @return the game end time as a formatted string
+     */
+    String getGameEndTime();
+
+    /**
+     * Retrieves the end time of the turn timer.
+     * @return the turn end time as a formatted string
+     */
+    String getTurnEndTime();
 }

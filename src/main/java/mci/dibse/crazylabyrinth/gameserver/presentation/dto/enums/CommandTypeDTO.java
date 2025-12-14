@@ -1,4 +1,4 @@
-package mci.dibse.crazylabyrinth.gameserver.presentation.dto.command;
+package mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums;
 
 /**
  * Enumeration of all possible command types in the WebSocket API.
@@ -11,6 +11,7 @@ public enum CommandTypeDTO {
     CONNECT,
     DISCONNECT,
     START_GAME,
+    ROTATE_TILE,
     PUSH_TILE,
     MOVE_PAWN,
     TOGGLE_AI,

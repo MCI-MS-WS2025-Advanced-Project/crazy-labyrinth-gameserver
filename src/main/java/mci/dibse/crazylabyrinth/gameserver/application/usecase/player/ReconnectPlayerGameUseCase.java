@@ -3,13 +3,16 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * Use case for reconnecting a player to a running game.
@@ -37,27 +40,20 @@ public class ReconnectPlayerGameUseCase {
      */
     private final ApplicationEventPublisher applicationEventPublisher;
 
-    /**
-     * Mapper for transforming models to DTOs.
-     */
-    private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
      * Constructs a ReconnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerContextService unified service for player context
-     * @param applicationEventPublisher event publisher
-     * @param applicationDtoMapper mapper for models to DTOs
+     * @param applicationEventPublisher event publisher for application events
      */
     public ReconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
             PlayerContextService playerContextService,
-            ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper) {
+            ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
     }
 
     /**
@@ -109,10 +105,6 @@ public class ReconnectPlayerGameUseCase {
      */
     private void publishReconnectionEvents(String playerId, String identifierToken, Game game) {
         applicationEventPublisher.publish(new PlayerConnectedEvent(playerId, identifierToken));
-        applicationEventPublisher.publish(new LobbyStateChangedEvent(
-                applicationDtoMapper.getPlayerWithSessionState(game)
-        ));
-
+        applicationEventPublisher.publish(new LobbyStateChangedEvent(game.getPlayers()));
     }
 }
-
