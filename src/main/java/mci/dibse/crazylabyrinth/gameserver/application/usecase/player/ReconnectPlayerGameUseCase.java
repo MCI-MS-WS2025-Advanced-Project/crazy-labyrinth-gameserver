@@ -3,8 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
+import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -12,14 +11,13 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 /**
  * Use case for reconnecting a player to a running game.
  * <p>
  * Validates the identifier token, ensures the game is in progress (not in lobby or finished),
  * verifies the player exists in the game, and marks the player as connected.
  * Tokens can only be used to reconnect to running games.
+ * Cancels any pending reconnection timeout when the player successfully reconnects.
  * </p>
  */
 @Service
@@ -40,20 +38,28 @@ public class ReconnectPlayerGameUseCase {
      */
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * Port for managing connection timeouts.
+     */
+    private final ConnectionTimeoutPort connectionTimeoutPort;
+
 
     /**
      * Constructs a ReconnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerContextService unified service for player context
      * @param applicationEventPublisher event publisher for application events
+     * @param connectionTimeoutPort port for managing connection timeouts
      */
     public ReconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
             PlayerContextService playerContextService,
-            ApplicationEventPublisher applicationEventPublisher) {
+            ApplicationEventPublisher applicationEventPublisher,
+            ConnectionTimeoutPort connectionTimeoutPort) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.connectionTimeoutPort = connectionTimeoutPort;
     }
 
     /**
@@ -89,6 +95,8 @@ public class ReconnectPlayerGameUseCase {
             throw new GameException.GeneralGameException(
                 "Player not found in the current game. Token may be invalid.");
         }
+
+        connectionTimeoutPort.cancelReconnectTimeout(playerId);
 
         playerContextService.setConnected(playerId, true);
 
