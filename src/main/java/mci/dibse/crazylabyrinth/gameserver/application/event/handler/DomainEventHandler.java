@@ -75,20 +75,6 @@ public class DomainEventHandler {
     }
 
     /**
-     * Handles GameStartedEvent by notifying clients and coordinating turn infrastructure.
-     *
-     * @param event the game started event
-     */
-    @EventListener
-    public void handleGameStarted(GameStartedEvent event) {
-        Game game = gameRepository.getGame();
-        if (game != null && game.getId().equals(event.getGameId())) {
-            notificationService.notifyGameStarted(applicationDtoMapper.mapToGameStateDTO(game));
-            startPlayerTurnUseCase.execute(game.getCurrentPlayer().getId());
-        }
-    }
-
-    /**
      * Handles NextTreasureAssignedEvent by notifying the specific player.
      *
      * @param event the next treasure assigned event

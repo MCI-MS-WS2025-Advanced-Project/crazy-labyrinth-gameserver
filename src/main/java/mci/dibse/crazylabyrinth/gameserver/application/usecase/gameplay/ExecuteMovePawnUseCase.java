@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -38,7 +38,6 @@ public class ExecuteMovePawnUseCase {
 
     /**
      * Executes the move pawn use case.
-     * Domain service is now called internally by Game entity - proper architecture.
      * @param playerId ID of the player
      * @param cmd Move pawn command
      * @throws GameException.GeneralGameException if game not initialized
@@ -52,7 +51,7 @@ public class ExecuteMovePawnUseCase {
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
 
-        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
+        applicationEventPublisher.publish(new GameStateEvent(game));
     }
 
     private Game getGameOrThrow() {

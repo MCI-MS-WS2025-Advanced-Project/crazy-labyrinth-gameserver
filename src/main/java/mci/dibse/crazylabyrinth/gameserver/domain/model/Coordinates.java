@@ -1,7 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.Min;
 
 /**
  * Immutable value object representing a position on the Crazy Labyrinth game board.
@@ -14,12 +12,7 @@ import jakarta.validation.constraints.Min;
  * @param column the column-coordinate (column position on the board)
  */
 public record Coordinates(
-    @Min(value = 0, message = "Y coordinate must be non-negative")
-    @JsonProperty("y")
     int row,
-
-    @Min(value = 0, message = "X coordinate must be non-negative")
-    @JsonProperty("x")
     int column
 ) {
     /**

@@ -26,10 +26,9 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
     @JsonSubTypes.Type(value = ConnectAckEventDTO.class, name = "CONNECT_ACK"),
     @JsonSubTypes.Type(value = LobbyStateEventDTO.class, name = "LOBBY_STATE"),
     @JsonSubTypes.Type(value = GameStartedEventDTO.class, name = "GAME_STARTED"),
-    @JsonSubTypes.Type(value = GameStateUpdateEventDTO.class, name = "GAME_STATE_UPDATE"),
-    @JsonSubTypes.Type(value = PlayerTurnEventDTO.class, name = "PLAYER_TURN"),
+    @JsonSubTypes.Type(value = GameStateEventDTO.class, name = "GAME_STATE_UPDATE"),
+    @JsonSubTypes.Type(value = PlayerUpdatedEventDTO.class, name = "PLAYER_UPDATED"),
     @JsonSubTypes.Type(value = ActionErrorEventDTO.class, name = "ACTION_ERROR"),
-    @JsonSubTypes.Type(value = PlayerDisconnectedEventDTO.class, name = "PLAYER_DISCONNECTED"),
     @JsonSubTypes.Type(value = AchievementUnlockedEventDTO.class, name = "ACHIEVEMENT_UNLOCKED"),
     @JsonSubTypes.Type(value = GameOverEventDTO.class, name = "GAME_OVER"),
     @JsonSubTypes.Type(value = NextTreasureCardEventDTO.class, name = "NEXT_TREASURE")

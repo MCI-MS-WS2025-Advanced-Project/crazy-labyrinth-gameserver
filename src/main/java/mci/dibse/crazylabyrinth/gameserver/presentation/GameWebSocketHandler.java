@@ -8,6 +8,7 @@ import jakarta.validation.Validator;
 import mci.dibse.crazylabyrinth.gameserver.application.command.DisconnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.*;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ActionErrorEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCodeDTO;
@@ -372,6 +373,12 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 validateCommand(dto);
                 var cmd = commandMapper.toCommand(playerId, dto);
                 applicationFacade.usePushTwiceBonus(cmd);
+            }
+            case ROTATE_TILE -> {
+                var dto = objectMapper.treeToValue(node, RotateTileCommandDTO.class);
+                validateCommand(dto);
+                var cmd = commandMapper.toCommand(playerId, dto);
+                applicationFacade.rotateTile(cmd);
             }
             default -> throw new IllegalArgumentException("Unknown command type: " + type);
         }

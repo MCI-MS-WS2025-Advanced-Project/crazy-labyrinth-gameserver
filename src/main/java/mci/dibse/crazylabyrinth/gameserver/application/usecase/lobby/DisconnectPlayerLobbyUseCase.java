@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -36,11 +36,6 @@ public class DisconnectPlayerLobbyUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * Mapper for transforming models to DTOs.
-     */
-    private final ApplicationDTOMapper applicationDtoMapper;
-
-    /**
      * Coordinator for application lifecycle transitions.
      */
     private final ApplicationLifecycleService lifecycleCoordinator;
@@ -50,19 +45,16 @@ public class DisconnectPlayerLobbyUseCase {
      * @param gameRepository repository for game state
      * @param playerContextService unified service for player context
      * @param applicationEventPublisher event publisher
-     * @param applicationDtoMapper mapper for models to DTOs
      * @param lifecycleCoordinator coordinator for lifecycle transitions
      */
     public DisconnectPlayerLobbyUseCase(
             GameRepositoryPort gameRepository,
             PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper,
             ApplicationLifecycleService lifecycleCoordinator) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
         this.lifecycleCoordinator = lifecycleCoordinator;
     }
 
@@ -93,8 +85,7 @@ public class DisconnectPlayerLobbyUseCase {
             }
 
             reassignAdminIfNeeded();
-
-            notifyLobbyStateChanged(game);
+            publishUpdatedLobbyState(game);
         }
     }
 
@@ -104,10 +95,7 @@ public class DisconnectPlayerLobbyUseCase {
         }
     }
 
-    private void notifyLobbyStateChanged(Game game) {
-        if (gameRepository.getGame() != null) {
-            applicationEventPublisher.publish(
-                    new LobbyStateChangedEvent(applicationDtoMapper.getPlayerWithSessionState(game)));
-        }
+    private void publishUpdatedLobbyState(Game game) {
+        applicationEventPublisher.publish(new LobbyStateChangedEvent(game.getPlayers()));
     }
 }

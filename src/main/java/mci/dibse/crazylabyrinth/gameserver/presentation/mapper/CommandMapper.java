@@ -69,8 +69,7 @@ public class CommandMapper {
         return new PushTileCommand(
             playerId,
             dto.rowOrColIndex(),
-            dto.direction(),
-            dto.tileEntrances()
+            dto.direction()
         );
     }
 
@@ -118,8 +117,7 @@ public class CommandMapper {
         return new UsePushFixedCommand(
             playerId,
             dto.rowOrColIndex(),
-            dto.direction(),
-            dto.tileEntrances()
+            dto.direction()
         );
     }
 
@@ -132,6 +130,17 @@ public class CommandMapper {
      */
     public UsePushTwiceCommand toCommand(String playerId, UsePushTwiceCommandDTO dto) {
         return new UsePushTwiceCommand(playerId);
+    }
+
+    /**
+     * Maps a RotateTileCommandDTO to a RotateTileCommand.
+     *
+     * @param playerId the authenticated player ID
+     * @param dto the presentation DTO
+     * @return the application command
+     */
+    public RotateTileCommand toCommand(String playerId, RotateTileCommandDTO dto) {
+        return new RotateTileCommand(playerId);
     }
 }
 

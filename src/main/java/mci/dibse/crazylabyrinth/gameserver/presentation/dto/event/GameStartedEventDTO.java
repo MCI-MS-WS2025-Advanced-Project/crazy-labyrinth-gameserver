@@ -1,47 +1,34 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.dto.event;
 
 import java.util.List;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CurrentTurnInfoDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.GameBoardDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.PlayerStateDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.EventTypeDTO;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
- * Presentation event indicating that the game has started.
- * <p>
- * Sent to all clients with initial game state including the board and all players.
- * Clients use this to initialize their game view.
- * </p>
+ * Event representing the start of a game.
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class GameStartedEventDTO extends EventDTO {
-    /**
-     * The initial game board state.
-     */
-    private GameBoardDTO initialBoard;
+public class GameStartedEventDTO extends AbstractGameStateEventDTO {
 
     /**
-     * The initial state of all players.
+     * Constructs a GameStartedEvent with the given parameters.
+     *
+     * @param board the current board state
+     * @param players the current state of all players
+     * @param currentTurnInfo the current turn phase information
+     * @param gameEndTime the time when the game is set to end
      */
-    private List<PlayerStateDTO> players;
-
-    /**
-     * Constructs a GameStartedEvent for deserialization.
-     */
-    public GameStartedEventDTO() {
-        super(EventTypeDTO.GAME_STARTED);
-    }
-
-    /**
-     * Constructs a GameStartedEvent with initial game state.
-     * @param initialBoard the initial board configuration
-     * @param players the initial state of all players
-     */
-    public GameStartedEventDTO(GameBoardDTO initialBoard, List<PlayerStateDTO> players) {
-        super(EventTypeDTO.GAME_STARTED);
-        this.initialBoard = initialBoard;
-        this.players = players;
+    public GameStartedEventDTO(
+            GameBoardDTO board,
+            List<PlayerStateDTO> players,
+            CurrentTurnInfoDTO currentTurnInfo,
+            String gameEndTime) {
+        super(EventTypeDTO.GAME_STARTED, board, players, currentTurnInfo, gameEndTime);
     }
 }

@@ -36,7 +36,8 @@ public class PresentationDTOMapper {
                 playerWithSessionState.getPlayer().getName(),
                 playerWithSessionState.getPlayer().getColor(),
                 playerWithSessionState.isAdmin(),
-                playerWithSessionState.isAiControlled()
+                playerWithSessionState.isAiControlled(),
+                playerWithSessionState.isConnected()
         );
     }
 
@@ -49,17 +50,8 @@ public class PresentationDTOMapper {
         if (playerWithSessionState == null) return null;
 
         var player = playerWithSessionState.getPlayer();
+        PlayerInfoDTO playerInfo = toPresentation(playerWithSessionState);
 
-        // Create PlayerInfoDTO for composition
-        PlayerInfoDTO playerInfo = new PlayerInfoDTO(
-                player.getId(),
-                player.getName(),
-                player.getColor(),
-                playerWithSessionState.isAdmin(),
-                playerWithSessionState.isAiControlled()
-        );
-
-        // Create PlayerStateDTO with all game state
         PlayerStateDTO stateDTO = new PlayerStateDTO();
         stateDTO.setPlayerInfo(playerInfo);
         stateDTO.setCurrentPosition(toPresentation(player.getCurrentPosition()));
@@ -92,7 +84,7 @@ public class PresentationDTOMapper {
 
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO toPresentation(mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates coordinates) {
         if (coordinates == null) return null;
-        return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO(coordinates.column(), coordinates.row());
+        return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO(coordinates.row(), coordinates.column());
     }
 
     public mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO toPresentation(
@@ -135,10 +127,13 @@ public class PresentationDTOMapper {
             }
         }
 
+        mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.TileDTO presentationSpareTile = toPresentation(board.getSpareTile());
+
         return new mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.GameBoardDTO(
                 board.getRows(),
                 board.getCols(),
                 presentationTiles,
+                presentationSpareTile,
                 toPresentation(board.getLastPush())
         );
     }
