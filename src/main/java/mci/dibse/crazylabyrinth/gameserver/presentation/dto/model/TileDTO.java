@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import java.util.List;
 
@@ -40,7 +41,7 @@ public class TileDTO {
     /**
      * The bonus on this tile, if any.
      */
-    private BonusDTO bonus;
+    private BonusType bonus;
 
     /**
      * Whether this tile is fixed to the board (immovable).
