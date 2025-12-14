@@ -1,12 +1,13 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
@@ -88,10 +89,13 @@ public class ReconnectPlayerGameUseCase {
                 "Reconnection token can only be used for running games. Please connect as a new player.");
         }
 
-        boolean playerExists = game.getPlayers().stream()
-            .anyMatch(p -> p.getId().equals(playerId));
 
-        if (!playerExists) {
+        Player player = game.getPlayers().stream()
+            .filter(p -> p.getId().equals(playerId))
+            .findFirst()
+            .orElse(null);
+
+        if (player == null) {
             throw new GameException.GeneralGameException(
                 "Player not found in the current game. Token may be invalid.");
         }
@@ -100,19 +104,18 @@ public class ReconnectPlayerGameUseCase {
 
         playerContextService.setConnected(playerId, true);
 
-        publishReconnectionEvents(playerId, identifierToken, game);
+        publishReconnectionEvents(player, identifierToken);
 
         return playerId;
     }
 
     /**
      * Publishes events for player reconnection.
-     * @param playerId the player ID
+     * @param player the player who reconnected
      * @param identifierToken the identifier token
-     * @param game the current game state
      */
-    private void publishReconnectionEvents(String playerId, String identifierToken, Game game) {
-        applicationEventPublisher.publish(new PlayerConnectedEvent(playerId, identifierToken));
-        applicationEventPublisher.publish(new LobbyStateChangedEvent(game.getPlayers()));
+    private void publishReconnectionEvents(Player player, String identifierToken) {
+        applicationEventPublisher.publish(new PlayerConnectedEvent(player.getId(), identifierToken));
+        applicationEventPublisher.publish(new PlayerInfoChangedEvent(player));
     }
 }

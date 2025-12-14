@@ -71,6 +71,12 @@ public class GameApplicationFacade {
         return connectPlayerLobbyUseCase.execute(playerIdToAssign, command);
     }
 
+    /**
+     * Handles a player reconnecting to an ongoing game.
+     *
+     * @param identifierToken the identifier token for reconnection
+     * @return the player ID associated with the token
+     */
     public String reconnectPlayer(String identifierToken) {
         return reconnectPlayerGameUseCase.execute(identifierToken);
     }
