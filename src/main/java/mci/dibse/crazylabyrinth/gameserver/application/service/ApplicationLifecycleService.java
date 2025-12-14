@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
+import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -22,6 +23,7 @@ public class ApplicationLifecycleService {
 
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
+    private final ConnectionTimeoutPort connectionTimeoutPort;
     private final PlayerContextService playerContextService;
     private final AchievementService achievementService;
 
@@ -30,16 +32,19 @@ public class ApplicationLifecycleService {
      *
      * @param gameRepository Repository for game state.
      * @param timerService Service for managing timers.
+     * @param connectionTimeoutPort Port for managing connection timeouts.
      * @param playerContextService Service for player context management.
      * @param achievementService Service for managing achievements.
      */
     public ApplicationLifecycleService(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
+            ConnectionTimeoutPort connectionTimeoutPort,
             PlayerContextService playerContextService,
             AchievementService achievementService) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
+        this.connectionTimeoutPort = connectionTimeoutPort;
         this.playerContextService = playerContextService;
         this.achievementService = achievementService;
     }
@@ -50,6 +55,7 @@ public class ApplicationLifecycleService {
     public void performCompleteReset() {
         log.info("Performing complete application reset");
         stopAllTimers();
+        connectionTimeoutPort.clearAllTimeouts();
         clearGameState();
         playerContextService.resetAll();
         achievementService.resetAllAchievements();
@@ -74,6 +80,7 @@ public class ApplicationLifecycleService {
     public void prepareForLobbyReturn(Game finishedGame) {
         log.info("Preparing application for return to lobby");
         stopAllTimers();
+        connectionTimeoutPort.clearAllTimeouts();
         evaluateEndGameAchievements();
         List<String> disconnectedPlayerIds = finishedGame.getPlayers().stream()
                 .map(Player::getId)

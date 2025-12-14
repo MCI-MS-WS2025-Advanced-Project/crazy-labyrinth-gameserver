@@ -17,6 +17,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationExce
 import mci.dibse.crazylabyrinth.gameserver.application.facade.GameApplicationFacade;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.presentation.exception.ValidationException;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.ConnectionTimeoutService;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,6 +62,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final WebSocketConnectionManager connectionManager;
 
     /**
+     * Service for managing connection timeouts (authentication and reconnection).
+     */
+    private final ConnectionTimeoutService connectionTimeoutService;
+
+    /**
      * Application facade - single entry point to the application layer for all game commands.
      */
     private final GameApplicationFacade applicationFacade;
@@ -103,6 +109,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Constructs a GameWebSocketHandler with required dependencies.
      * @param connectionManager manages WebSocket connections and player associations
+     * @param connectionTimeoutService service for managing connection timeouts
      * @param applicationFacade application facade for executing game commands
      * @param objectMapper for JSON serialization/deserialization
      * @param validator Jakarta validator for DTO validation
@@ -113,6 +120,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @param motd the message of the day from configuration
      */
     public GameWebSocketHandler(WebSocketConnectionManager connectionManager,
+                                ConnectionTimeoutService connectionTimeoutService,
                                 GameApplicationFacade applicationFacade,
                                 ObjectMapper objectMapper,
                                 Validator validator,
@@ -122,6 +130,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                                 @Value("${game.server.protocol-version}") String protocolVersion,
                                 @Value("${game.server.motd}") String motd) {
         this.connectionManager = connectionManager;
+        this.connectionTimeoutService = connectionTimeoutService;
         this.applicationFacade = applicationFacade;
         this.objectMapper = objectMapper;
         this.validator = validator;
@@ -135,27 +144,30 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Invoked immediately after a new WebSocket connection is established.
      * <p>
-     * Registers the session with the connection manager and sends a server info message to the client.
+     * Registers the session with the connection manager, starts the authentication timeout,
+     * and sends a server info message to the client.
      * </p>
      * @param session the newly established WebSocketSession
      */
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         connectionManager.addSession(session);
+        connectionTimeoutService.startAuthTimeout(session.getId());
         sendServerInfoToSession(session);
     }
 
     /**
      * Invoked after a WebSocket connection is closed or after a connection error occurs.
      * <p>
-     * Removes the session from the connection manager, retrieves the associated player ID,
-     * and notifies the application layer of the disconnection.
+     * Removes the session from the connection manager, cleans up any pending timeouts,
+     * retrieves the associated player ID, and notifies the application layer of the disconnection.
      * </p>
      * @param session the closed WebSocketSession
      * @param status the close status code and reason
      */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        connectionTimeoutService.cleanupSession(session.getId());
         String playerId = connectionManager.getPlayerId(session.getId());
         connectionManager.removeSession(session.getId());
         if (playerId != null) {
@@ -235,10 +247,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             String assignedPlayerId;
             if (dto.identifierToken() != null) {
                 assignedPlayerId = applicationFacade.reconnectPlayer(dto.identifierToken());
+                connectionTimeoutService.cancelReconnectTimeout(assignedPlayerId);
             } else {
                 var command = commandMapper.toCommand(dto);
                 assignedPlayerId = applicationFacade.connectPlayer(playerIdToAssign, command);
             }
+
+            connectionTimeoutService.cancelAuthTimeout(session.getId());
 
             log.debug("Successfully connected player {} with session {}", assignedPlayerId, session.getId());
 
