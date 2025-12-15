@@ -83,8 +83,8 @@ public class CommandMapper {
     public MovePawnCommand toCommand(String playerId, MovePawnCommandDTO dto) {
         var targetCoordinatesDto = dto.targetCoordinates();
         var targetCoordinates = new mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates(
-            targetCoordinatesDto.getX(),
-            targetCoordinatesDto.getY()
+            targetCoordinatesDto.getRow(),
+            targetCoordinatesDto.getColumn()
         );
         return new MovePawnCommand(playerId, targetCoordinates);
     }
@@ -99,8 +99,8 @@ public class CommandMapper {
     public UseBeamCommand toCommand(String playerId, UseBeamCommandDTO dto) {
         var targetCoordinatesDto = dto.targetCoordinates();
         var targetCoordinates = new mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates(
-            targetCoordinatesDto.getX(),
-            targetCoordinatesDto.getY()
+            targetCoordinatesDto.getRow(),
+            targetCoordinatesDto.getColumn()
         );
         return new UseBeamCommand(playerId, targetCoordinates);
     }
