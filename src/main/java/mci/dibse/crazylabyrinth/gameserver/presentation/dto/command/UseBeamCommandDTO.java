@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO;
 
 /**
  * WebSocket DTO for using the Beam bonus to teleport to any tile.
@@ -15,11 +15,11 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 public record UseBeamCommandDTO(
     @NotNull(message = "Target coordinates cannot be null")
     @Valid
-    Coordinates targetCoordinates
+    CoordinatesDTO targetCoordinates
 ) implements CommandDTO {
 
     @JsonCreator
-    public UseBeamCommandDTO(@JsonProperty("targetCoordinates") Coordinates targetCoordinates) {
+    public UseBeamCommandDTO(@JsonProperty("targetCoordinates") CoordinatesDTO targetCoordinates) {
         this.targetCoordinates = targetCoordinates;
     }
 
