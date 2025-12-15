@@ -5,8 +5,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CoordinatesDTO;
 
 /**
  * WebSocket DTO for moving a player's pawn to a target position.
@@ -16,11 +16,11 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO
 public record MovePawnCommandDTO(
     @NotNull(message = "Target coordinates cannot be null")
     @Valid
-    Coordinates targetCoordinates
+    CoordinatesDTO targetCoordinates
 ) implements CommandDTO {
 
     @JsonCreator
-    public MovePawnCommandDTO(@JsonProperty("targetCoordinates") Coordinates targetCoordinates) {
+    public MovePawnCommandDTO(@JsonProperty("targetCoordinates") CoordinatesDTO targetCoordinates) {
         this.targetCoordinates = targetCoordinates;
     }
 
