@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.presentation.dto.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,15 +25,15 @@ import lombok.NoArgsConstructor;
 public class CoordinatesDTO {
     /**
      * The X coordinate (column) on the board.
-     * Must not be null.
+     * Must be a non-negative integer.
      */
-    @NotNull
+    @Min(value = 0, message = "X coordinate must be non-negative")
     private Integer x;
 
     /**
      * The Y coordinate (row) on the board.
-     * Must not be null.
+     * Must be a non-negative integer.
      */
-    @NotNull
+    @Min(value = 0, message = "Y coordinate must be non-negative")
     private Integer y;
 }

@@ -1,7 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.domain.model;
 
-import jakarta.validation.constraints.Min;
-
 /**
  * Immutable value object representing a position on the Crazy Labyrinth game board.
  * <p>
@@ -13,10 +11,7 @@ import jakarta.validation.constraints.Min;
  * @param y the y-coordinate (row position on the board)
  */
 public record Coordinates(
-    @Min(value = 0, message = "X coordinate must be non-negative")
     int x,
-
-    @Min(value = 0, message = "Y coordinate must be non-negative")
     int y
 ) {
     /**

@@ -42,7 +42,7 @@ public class ApplicationDTOMapper {
             game.getId(),
             game.getStatus().name(),
             mapBoardToDTO(game),
-                playerWithSessionStates,
+            playerWithSessionStates,
             game.getCurrentPlayer() != null ? game.getCurrentPlayer().getId() : null,
             game.getTurnState().name()
         );
@@ -84,6 +84,7 @@ public class ApplicationDTOMapper {
         }
         dto.setTiles(tiles);
         dto.setSpareTile(game.getBoard().getSpareTile());
+        dto.setLastPush(game.getBoard().getLastPush());
 
         return dto;
     }
