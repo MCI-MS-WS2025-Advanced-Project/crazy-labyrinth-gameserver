@@ -1,7 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.game;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
@@ -86,7 +86,7 @@ public class StartGameUseCase {
         timerService.startGameTimer(gameConfig.gameDurationInSeconds());
 
         domainEventPublisher.publishEventsFrom(initializedGame);
-        applicationEventPublisher.publish(new GameStateEvent(initializedGame));
+        applicationEventPublisher.publish(new GameSnapshot(initializedGame, GameSnapshot.Type.START));
     }
 
     /**

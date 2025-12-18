@@ -159,7 +159,6 @@ public class ApplicationEventHandler {
 
     /**
      * Handles TurnTimerExpiredEvent by triggering turn timeout logic.
-     * This is an application-level concern related to timer expiration.
      * Delegates to HandlePlayerTimeoutUseCase for orchestration.
      * @param event the turn timer expired event
      */
@@ -171,7 +170,6 @@ public class ApplicationEventHandler {
 
     /**
      * Handles AchievementUnlockedEvent by notifying all clients.
-     * This is an application-level concern as achievements are not part of the domain.
      * @param event the achievement unlocked event
      */
     @EventListener
@@ -179,37 +177,31 @@ public class ApplicationEventHandler {
         notificationService.notifyAchievementUnlocked(event.getPlayerId(), event.getAchievementType());
     }
 
+
     /**
-     * Handles GameStateChangedEvent by broadcasting game state to all clients.
-     * This consolidates multiple domain events into a single efficient notification.
-     * This is an application-level concern (notification coordination), not domain logic.
-     * @param event the game state changed event
+     * Handles GameSnapshot events by notifying clients of game start or state updates.
+     * @param event the game snapshot event
      */
     @EventListener
-    public void handleGameStateChanged(GameStateEvent event) {
-        GameState gameState = buildGameStateFromEvent(event);
-        notificationService.notifyGameStateUpdate(gameState);
+    public void handleGameSnapshot(GameSnapshot event) {
+        GameState gameState = buildGameState(event.getGame());
+        GameSnapshot.Type snapshotType = event.getType();
+
+        if (snapshotType == GameSnapshot.Type.START) {
+            notificationService.notifyGameStarted(gameState);
+        } else if (snapshotType == GameSnapshot.Type.UPDATE) {
+            notificationService.notifyGameStateUpdate(gameState);
+        } else {
+            log.warn("Received GameSnapshot event with unknown type: {}", snapshotType);
+        }
     }
 
     /**
-     * Handles GameStartedEvent by notifying all clients that the game has started.
-     * This is an application-level concern related to game lifecycle notifications.
-     * @param event the game started event
-     */
-    @EventListener
-    public void handleGameStarted(GameStateEvent event) {
-        GameState gameState = buildGameStateFromEvent(event);
-        notificationService.notifyGameStarted(gameState);
-    }
-
-    /**
-     * Assembles GameState DTO from GameStateEvent for client notification.
-     * @param event the game state event
+     * Assembles GameState DTO from the current game state.
+     * @param game the current game state
      * @return the assembled GameState DTO
      */
-    public GameState buildGameStateFromEvent(GameStateEvent event) {
-        Game game = event.getGame();
-
+    private GameState buildGameState(Game game) {
         List<PlayerWithSessionState> sessionPlayers =
                 playerStateAssembler.toPlayerWithSessionStates(game.getPlayers());
 

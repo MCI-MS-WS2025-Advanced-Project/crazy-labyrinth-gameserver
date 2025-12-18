@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -43,7 +43,7 @@ public class ExecuteRotateTileUseCase {
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
 
-        applicationEventPublisher.publish(new GameStateEvent(game));
+        applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
     }
 
     private Game getGameOrThrow() {
