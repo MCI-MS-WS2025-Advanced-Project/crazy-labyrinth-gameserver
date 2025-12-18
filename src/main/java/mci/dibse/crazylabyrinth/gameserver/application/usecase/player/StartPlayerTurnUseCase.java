@@ -1,15 +1,13 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
 
@@ -63,7 +61,7 @@ public class StartPlayerTurnUseCase {
 
         timerService.startTurnTimer(playerId);
 
-        applicationEventPublisher.publish(new GameStateEvent(game));
+        applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
 
         if (playerContextService.isAiControlled(playerId)) {
             aiPlayerService.executeFullTurn(game, playerId);
