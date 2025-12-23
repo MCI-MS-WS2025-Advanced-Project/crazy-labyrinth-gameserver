@@ -18,22 +18,18 @@ public class ExecuteMovePawnUseCase {
 
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
-    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * Constructs the use case with required dependencies.
      *
      * @param gameRepository Repository for accessing and saving game state.
      * @param domainEventPublisher Publisher for domain events.
-     * @param applicationEventPublisher Publisher for application events.
      */
     public ExecuteMovePawnUseCase(
             GameRepositoryPort gameRepository,
-            DomainEventPublisher domainEventPublisher,
-            ApplicationEventPublisher applicationEventPublisher) {
+            DomainEventPublisher domainEventPublisher) {
         this.gameRepository = gameRepository;
         this.domainEventPublisher = domainEventPublisher;
-        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -49,9 +45,10 @@ public class ExecuteMovePawnUseCase {
         game.executeMove(playerId, target);
 
         gameRepository.save(game);
-        domainEventPublisher.publishEventsFrom(game);
 
-        applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
+        //TODO we potentially want to publish a snapshot if game ends here
+
+        domainEventPublisher.publishEventsFrom(game);
     }
 
     private Game getGameOrThrow() {

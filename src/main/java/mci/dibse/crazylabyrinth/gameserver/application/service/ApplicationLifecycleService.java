@@ -1,6 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -11,7 +10,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Service for managing application lifecycle transitions and state.
@@ -81,7 +79,6 @@ public class ApplicationLifecycleService {
         log.info("Preparing application for return to lobby");
         stopAllTimers();
         connectionTimeoutPort.clearAllTimeouts();
-        evaluateEndGameAchievements();
         List<String> disconnectedPlayerIds = finishedGame.getPlayers().stream()
                 .map(Player::getId)
                 .filter(playerId -> !playerContextService.isConnected(playerId))
@@ -110,15 +107,6 @@ public class ApplicationLifecycleService {
         log.info("Preparing for new lobby session");
         playerContextService.clearAllTokens();
         log.debug("New lobby session prepared");
-    }
-
-    /**
-     * Evaluates and awards end-game achievements based on player statistics.
-     */
-    private void evaluateEndGameAchievements() {
-        log.debug("Evaluating end-game achievements");
-        Map<String, PlayerGameStats> allPlayerStats = playerContextService.getAllStatistics();
-        achievementService.evaluateAndUnlockAchievements(allPlayerStats);
     }
 
     /**
