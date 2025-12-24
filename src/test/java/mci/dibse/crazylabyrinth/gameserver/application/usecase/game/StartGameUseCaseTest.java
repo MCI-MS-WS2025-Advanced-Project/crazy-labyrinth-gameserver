@@ -1,0 +1,364 @@
+package mci.dibse.crazylabyrinth.gameserver.application.usecase.game;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.*;
+import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
+import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
+import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.*;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+/**
+ * Unit tests for StartGameUseCase
+ * Maps to test cases: UT-GAMESTART-01, UT-GAMESTART-02, UT-CONFIG-01, UT-CONFIG-02, UT-CONFIG-03,
+ *                     UT-CONFIG-04, UT-CONFIG-05
+ * Requirements: S2.1, S2.2, A1.1, A1.2
+ */
+@ExtendWith(MockitoExtension.class)
+@DisplayName("StartGameUseCase Tests")
+class StartGameUseCaseTest {
+
+    @Mock private GameFactory gameFactory;
+    @Mock private GameRepositoryPort gameRepository;
+    @Mock private TimerServicePort timerService;
+    @Mock private PlayerContextService playerContextService;
+    @Mock private DomainEventPublisher eventPublisher;
+    @Mock private GameConfigurationService configService;
+
+    private StartGameUseCase startGameUseCase;
+    private Game lobbyGame;
+    private Game initializedGame;
+    private StartGameCommand validConfig;
+
+    @BeforeEach
+    void setUp() {
+        startGameUseCase = new StartGameUseCase(
+                gameFactory,
+                gameRepository,
+                timerService,
+                playerContextService,
+                eventPublisher,
+                configService);
+
+        // Setup valid lobby game with 2 players
+        lobbyGame = createLobbyGameWithPlayers(2);
+        initializedGame = createInitializedGame(2);
+        validConfig = createValidStartGameCommand();
+    }
+
+    @Nested
+    @DisplayName("Success Cases")
+    class SuccessCases {
+
+        @Test
+        @DisplayName("UT-GAMESTART-01: Game starts successfully with 2 players")
+        void testGameStartsSuccessfullyWith2Players() {
+            // GIVEN: Lobby with 2 players, admin user
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Admin starts game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game is initialized and saved
+            verify(gameFactory).createInitializedGame(
+                    anyList(), anyInt(), anyInt(), anyInt(), anyInt());
+            verify(gameRepository).save(any(Game.class));
+            verify(eventPublisher).publishEventsFrom(any(Game.class));
+            verify(timerService).startGameTimer(anyLong());
+        }
+
+        @Test
+        @DisplayName("UT-GAMESTART-01: Game starts successfully with 3 players")
+        void testGameStartsSuccessfullyWith3Players() {
+            // GIVEN: Lobby with 3 players
+            Game lobbyWith3 = createLobbyGameWithPlayers(3);
+            when(gameRepository.getGame()).thenReturn(lobbyWith3);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game starts
+            verify(gameRepository).save(any(Game.class));
+        }
+
+        @Test
+        @DisplayName("UT-GAMESTART-01: Game starts successfully with 4 players")
+        void testGameStartsSuccessfullyWith4Players() {
+            // GIVEN: Lobby with 4 players
+            Game lobbyWith4 = createLobbyGameWithPlayers(4);
+            when(gameRepository.getGame()).thenReturn(lobbyWith4);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game starts
+            verify(gameRepository).save(any(Game.class));
+        }
+
+        @Test
+        @DisplayName("Game timer is started with correct duration")
+        void testGameTimerIsStartedWithCorrectDuration() {
+            // GIVEN: Valid setup
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            startGameUseCase.execute("admin-id", validConfig);
+
+            // THEN: Timer is started with 600 seconds
+            verify(timerService).startGameTimer(600L);
+        }
+    }
+
+    @Nested
+    @DisplayName("Validation Failure Cases")
+    class ValidationFailureCases {
+
+        @Test
+        @DisplayName("UT-GAMESTART-02: Cannot start game with only 1 player")
+        void testCannotStartGameWith1Player() {
+            // GIVEN: Lobby with only 1 player
+            Game lobbyWith1 = createLobbyGameWithPlayers(1);
+            when(gameRepository.getGame()).thenReturn(lobbyWith1);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    GameException.GeneralGameException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "Need at least 2 players to start");
+        }
+
+        @Test
+        @DisplayName("UT-GAMESTART-02: Cannot start game with more than 4 players")
+        void testCannotStartGameWithMoreThan4Players() {
+            // GIVEN: Lobby with 5 players
+            Game lobbyWith5 = createLobbyGameWithPlayers(5);
+            when(gameRepository.getGame()).thenReturn(lobbyWith5);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+
+            // Note: The validation happens in GameFactory.createInitializedGame
+            // For this test, we simulate the factory rejecting it
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenThrow(new IllegalArgumentException("Maximum 4 players allowed"));
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig));
+        }
+
+        @Test
+        @DisplayName("Cannot start game without lobby")
+        void testCannotStartGameWithoutLobby() {
+            // GIVEN: No lobby exists
+            when(gameRepository.getGame()).thenReturn(null);
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    GameException.GeneralGameException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "No lobby found");
+        }
+
+        @Test
+        @DisplayName("Cannot start game if not admin")
+        void testCannotStartGameIfNotAdmin() {
+            // GIVEN: Valid lobby but non-admin user
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin("non-admin")).thenReturn(false);
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    GameException.GeneralGameException.class,
+                    () -> startGameUseCase.execute("non-admin", validConfig),
+                    "Only the admin can start the game");
+        }
+
+        @Test
+        @DisplayName("Cannot start game that already started")
+        void testCannotStartGameThatAlreadyStarted() {
+            // GIVEN: Game already in progress
+            initializedGame.start();
+            when(gameRepository.getGame()).thenReturn(initializedGame);
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    GameException.GeneralGameException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "Game has already started or finished");
+        }
+    }
+
+    @Nested
+    @DisplayName("Configuration Validation Tests")
+    class ConfigurationValidationTests {
+
+        @Test
+        @DisplayName("UT-CONFIG-01: Valid odd board size (5x5) is accepted")
+        void testValidOddBoardSizeIsAccepted() {
+            // GIVEN: Config with 5x5 board
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game is created with 5x5 board
+            verify(gameFactory).createInitializedGame(anyList(), eq(5), eq(5), anyInt(), anyInt());
+        }
+
+        @Test
+        @DisplayName("UT-CONFIG-01: Valid odd board size (7x7) is accepted")
+        void testValid7x7BoardSizeIsAccepted() {
+            // GIVEN: Config with 7x7 board
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            7, 7, 24, 6, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game is created with 7x7 board
+            verify(gameFactory).createInitializedGame(anyList(), eq(7), eq(7), anyInt(), anyInt());
+        }
+
+        @Test
+        @DisplayName("UT-CONFIG-04: Valid treasure count is accepted")
+        void testValidTreasureCountIsAccepted() {
+            // GIVEN: Config with valid treasure count
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game is created with 12 treasures
+            verify(gameFactory).createInitializedGame(anyList(), anyInt(), anyInt(), eq(12), anyInt());
+        }
+    }
+
+    // ========== Helper Methods ==========
+
+    private Game createLobbyGameWithPlayers(int playerCount) {
+        Board board = null; // Lobby game doesn't need board yet
+        List<Player> players = new ArrayList<>();
+
+        PlayerColor[] colors = PlayerColor.values();
+        for (int i = 0; i < playerCount; i++) {
+            players.add(new Player(
+                    "player" + i,
+                    "Player" + i,
+                    colors[i % colors.length]));
+        }
+
+        return new Game(board, players, new PathFindingService());
+    }
+
+    private Game createInitializedGame(int playerCount) {
+        Tile[][] tiles = new Tile[5][5];
+        for (int r = 0; r < 5; r++) {
+            for (int c = 0; c < 5; c++) {
+                boolean isFixed = (r % 2 == 0 && c % 2 == 0);
+                tiles[r][c] = new Tile(
+                        TileShape.T_SHAPE,
+                        List.of(Direction.UP, Direction.DOWN, Direction.LEFT),
+                        null,
+                        null,
+                        isFixed);
+            }
+        }
+        Tile spare = new Tile(
+                TileShape.I_SHAPE,
+                List.of(Direction.LEFT, Direction.RIGHT),
+                null,
+                null,
+                false);
+        Board board = new Board(tiles, spare);
+
+        List<Player> players = new ArrayList<>();
+        PlayerColor[] colors = PlayerColor.values();
+        Coordinates[] homePositions = {
+                new Coordinates(0, 0),
+                new Coordinates(4, 0),
+                new Coordinates(0, 4),
+                new Coordinates(4, 4)
+        };
+
+        for (int i = 0; i < playerCount; i++) {
+            players.add(new Player(
+                    "player" + i,
+                    "Player" + i,
+                    colors[i % colors.length],
+                    homePositions[i],
+                    List.of()));
+        }
+
+        return new Game(board, players, new PathFindingService());
+    }
+
+    private StartGameCommand createValidStartGameCommand() {
+        return new StartGameCommand(
+                "admin-id",
+                new BoardSize(5, 5),
+                6,
+                4,
+                600);
+    }
+}
