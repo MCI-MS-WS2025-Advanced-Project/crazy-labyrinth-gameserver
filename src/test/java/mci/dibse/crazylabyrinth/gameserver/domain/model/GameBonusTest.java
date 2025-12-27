@@ -205,9 +205,10 @@ class GameBonusTest {
             player1.addBonus(BonusType.PUSH_FIXED);
 
             // WHEN: Using bonus to push fixed row 2
+            // After ensurePlayer1IsCurrent, spare tile is now T_SHAPE, use valid T-SHAPE orientation
             assertDoesNotThrow(
                     () -> game.executePushFixedBonus(
-                            player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT)));
+                            player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT)));
 
             // THEN: Bonus is consumed
             assertFalse(player1.getAvailableBonuses().contains(BonusType.PUSH_FIXED));
@@ -223,8 +224,9 @@ class GameBonusTest {
             assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
 
             // WHEN: Using bonus
+            // After ensurePlayer1IsCurrent, spare tile is now T_SHAPE, use valid T-SHAPE orientation
             game.executePushFixedBonus(
-                    player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT));
+                    player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT));
 
             // THEN: State transitions
             assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
@@ -238,10 +240,11 @@ class GameBonusTest {
             ensurePlayer1IsCurrent();
 
             // WHEN & THEN: Trying to use throws exception
+            // After ensurePlayer1IsCurrent, spare tile is now T_SHAPE, use valid T-SHAPE orientation
             assertThrows(
                     GameException.BonusNotAvailableException.class,
                     () -> game.executePushFixedBonus(
-                            player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT)));
+                            player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT)));
         }
     }
 
@@ -257,7 +260,8 @@ class GameBonusTest {
             ensurePlayer1IsCurrent();
             player1.addBonus(BonusType.PUSH_TWICE);
 
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            // First push: spare is T_SHAPE now, use valid T-SHAPE orientation
+            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT));
             assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
 
             // WHEN: Using PUSH_TWICE bonus
@@ -266,10 +270,10 @@ class GameBonusTest {
             // THEN: State returns to WAITING_FOR_PUSH
             assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
 
-            // THEN: Can push again
+            // THEN: Can push again - spare is still T_SHAPE, use valid T-SHAPE orientation
             assertDoesNotThrow(
                     () -> game.executePush(
-                            player1.getId(), 3, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT)));
+                            player1.getId(), 3, Direction.LEFT, List.of(Direction.UP, Direction.LEFT, Direction.RIGHT)));
         }
 
         @Test
@@ -279,7 +283,8 @@ class GameBonusTest {
             game.start();
             ensurePlayer1IsCurrent();
             player1.addBonus(BonusType.PUSH_TWICE);
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            // Spare is T_SHAPE now, use valid T-SHAPE orientation
+            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT));
             assertTrue(player1.getAvailableBonuses().contains(BonusType.PUSH_TWICE));
 
             // WHEN: Using bonus
@@ -395,9 +400,18 @@ class GameBonusTest {
             for (int c = 0; c < 5; c++) {
                 boolean isFixed = (r % 2 == 0 && c % 2 == 0);
                 Bonus bonusOnTile = (r == 2 && c == 2) ? beamBonus : null;
+                // Use T-SHAPE tiles that alternate by column to ensure full connectivity
+                List<Direction> entrances;
+                if (c % 2 == 0) {
+                    // Even columns: T without LEFT (UP, DOWN, RIGHT)
+                    entrances = List.of(Direction.UP, Direction.DOWN, Direction.RIGHT);
+                } else {
+                    // Odd columns: T without RIGHT (UP, DOWN, LEFT)
+                    entrances = List.of(Direction.UP, Direction.DOWN, Direction.LEFT);
+                }
                 tiles[r][c] = new Tile(
                         TileShape.T_SHAPE,
-                        List.of(Direction.UP, Direction.DOWN, Direction.LEFT),
+                        entrances,
                         null,
                         bonusOnTile,
                         isFixed);
@@ -438,9 +452,19 @@ class GameBonusTest {
         for (int r = 0; r < 5; r++) {
             for (int c = 0; c < 5; c++) {
                 boolean isFixed = (r % 2 == 0 && c % 2 == 0);
+                // Use T-SHAPE tiles that alternate by column to ensure full connectivity
+                // This ensures vertical paths always work
+                List<Direction> entrances;
+                if (c % 2 == 0) {
+                    // Even columns: T without LEFT (UP, DOWN, RIGHT)
+                    entrances = List.of(Direction.UP, Direction.DOWN, Direction.RIGHT);
+                } else {
+                    // Odd columns: T without RIGHT (UP, DOWN, LEFT)
+                    entrances = List.of(Direction.UP, Direction.DOWN, Direction.LEFT);
+                }
                 tiles[r][c] = new Tile(
                         TileShape.T_SHAPE,
-                        List.of(Direction.UP, Direction.DOWN, Direction.LEFT),
+                        entrances,
                         null,
                         null,
                         isFixed);
@@ -457,27 +481,36 @@ class GameBonusTest {
     }
 
     /**
-     * Ensures player1 is the current player by advancing turns if necessary
+     * Ensures player1 is the current player by advancing turns if necessary.
+     * Always performs at least one push to normalize the spare tile to T_SHAPE.
      */
     private void ensurePlayer1IsCurrent() {
-        // If player1 is already current, nothing to do
-        if (game.getCurrentPlayer().getId().equals(player1.getId())) {
-            return;
-        }
-
-        // Complete one turn to advance to the next player
-        Player current = game.getCurrentPlayer();
-        if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
-        }
-        if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
-            game.executeMove(current.getId(), current.getCurrentPosition());
-        }
-
-        // In a 2-player game, after completing one turn, player1 should now be current
-        // If not, there's a test setup issue
+        // If player1 is not current, advance one turn
         if (!game.getCurrentPlayer().getId().equals(player1.getId())) {
-            throw new IllegalStateException("Failed to make player1 current after advancing one turn");
+            Player current = game.getCurrentPlayer();
+            if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
+                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            }
+            if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
+                game.executeMove(current.getId(), current.getCurrentPosition());
+            }
+
+            if (!game.getCurrentPlayer().getId().equals(player1.getId())) {
+                throw new IllegalStateException("Failed to make player1 current after advancing one turn");
+            }
+        } else {
+            // Player1 is already current, but do one push-move cycle to normalize spare tile
+            // This ensures spare is always T_SHAPE after calling this method
+            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executeMove(player1.getId(), player1.getCurrentPosition());
+            // After completing turn, advance to next player and back to player1
+            Player current = game.getCurrentPlayer();
+            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.LEFT, Direction.RIGHT));
+            game.executeMove(current.getId(), current.getCurrentPosition());
+
+            if (!game.getCurrentPlayer().getId().equals(player1.getId())) {
+                throw new IllegalStateException("Failed to return to player1");
+            }
         }
     }
 }

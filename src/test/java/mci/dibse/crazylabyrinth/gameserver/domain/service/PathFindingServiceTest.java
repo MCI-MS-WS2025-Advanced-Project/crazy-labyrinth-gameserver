@@ -323,46 +323,66 @@ class PathFindingServiceTest {
 
     /**
      * Creates a large 7x7 board with a winding path
+     * Creates a snake-like path from top-left to bottom-right
      */
     private Board createLongWindingPathBoard() {
         Tile[][] tiles = new Tile[7][7];
-        // Create a winding path using I-shaped tiles for simplicity
+
+        // Create a snake pattern: go right across row 0, down at end, left across row 1, down, etc.
         for (int r = 0; r < 7; r++) {
             for (int c = 0; c < 7; c++) {
-                // Alternate between horizontal and vertical I-shapes for connectivity
-                if (r % 2 == 0) {
-                    // Even rows: horizontal I-shapes (LEFT-RIGHT)
-                    tiles[r][c] = new Tile(
-                            TileShape.I_SHAPE,
-                            List.of(Direction.LEFT, Direction.RIGHT),
-                            null,
-                            null,
-                            false);
-                } else {
-                    // Odd rows: vertical I-shapes (UP-DOWN)
-                    tiles[r][c] = new Tile(
-                            TileShape.I_SHAPE,
-                            List.of(Direction.UP, Direction.DOWN),
-                            null,
-                            null,
-                            false);
-                }
-            }
-        }
-        // Place L-shapes at corners to connect horizontal and vertical paths
-        tiles[0][0] = new Tile(TileShape.L_SHAPE, List.of(Direction.RIGHT, Direction.DOWN), null, null, false);
-        tiles[0][6] = new Tile(TileShape.L_SHAPE, List.of(Direction.LEFT, Direction.DOWN), null, null, false);
-        tiles[6][0] = new Tile(TileShape.L_SHAPE, List.of(Direction.UP, Direction.RIGHT), null, null, false);
-        tiles[6][6] = new Tile(TileShape.L_SHAPE, List.of(Direction.LEFT, Direction.UP), null, null, false);
+                List<Direction> entrances;
+                boolean isLastRow = (r == 6);
 
-        // Place L-shapes at column changes
-        for (int r = 1; r < 6; r++) {
-            if (r % 2 == 0) {
-                tiles[r][0] = new Tile(TileShape.L_SHAPE, List.of(Direction.DOWN, Direction.RIGHT), null, null, false);
-                tiles[r][6] = new Tile(TileShape.L_SHAPE, List.of(Direction.LEFT, Direction.DOWN), null, null, false);
-            } else {
-                tiles[r][0] = new Tile(TileShape.L_SHAPE, List.of(Direction.UP, Direction.RIGHT), null, null, false);
-                tiles[r][6] = new Tile(TileShape.L_SHAPE, List.of(Direction.LEFT, Direction.UP), null, null, false);
+                if (r % 2 == 0) {
+                    // Even rows: move right across
+                    if (c == 0) {
+                        // Start or down from above
+                        if (r == 0) {
+                            entrances = List.of(Direction.RIGHT, Direction.DOWN);
+                        } else if (isLastRow) {
+                            entrances = List.of(Direction.UP, Direction.RIGHT);
+                        } else {
+                            entrances = List.of(Direction.UP, Direction.RIGHT, Direction.DOWN);
+                        }
+                    } else if (c == 6) {
+                        // Turn down at end
+                        if (isLastRow) {
+                            entrances = List.of(Direction.LEFT, Direction.UP);
+                        } else {
+                            entrances = List.of(Direction.LEFT, Direction.DOWN);
+                        }
+                    } else {
+                        // Continue right
+                        if (isLastRow) {
+                            entrances = List.of(Direction.UP, Direction.LEFT, Direction.RIGHT);
+                        } else {
+                            entrances = List.of(Direction.LEFT, Direction.RIGHT, Direction.DOWN);
+                        }
+                    }
+                } else {
+                    // Odd rows: move left across
+                    if (c == 0) {
+                        // Turn right at end
+                        entrances = List.of(Direction.UP, Direction.RIGHT, Direction.DOWN);
+                    } else if (c == 6) {
+                        // Coming from above
+                        entrances = List.of(Direction.UP, Direction.LEFT);
+                    } else {
+                        // Continue left
+                        entrances = List.of(Direction.UP, Direction.LEFT, Direction.RIGHT);
+                    }
+                }
+
+                // Determine shape based on number of entrances
+                TileShape shape;
+                if (entrances.size() == 2) {
+                    shape = TileShape.L_SHAPE;
+                } else {
+                    shape = TileShape.T_SHAPE;
+                }
+
+                tiles[r][c] = new Tile(shape, entrances, null, null, false);
             }
         }
 
