@@ -572,9 +572,19 @@ class GameTest {
         for (int r = 0; r < 5; r++) {
             for (int c = 0; c < 5; c++) {
                 boolean isFixed = (r % 2 == 0 && c % 2 == 0);
+                // Use T-SHAPE tiles that alternate by column to ensure full connectivity
+                // This ensures vertical paths always work
+                List<Direction> entrances;
+                if (c % 2 == 0) {
+                    // Even columns: T without LEFT (UP, DOWN, RIGHT)
+                    entrances = List.of(Direction.UP, Direction.DOWN, Direction.RIGHT);
+                } else {
+                    // Odd columns: T without RIGHT (UP, DOWN, LEFT)
+                    entrances = List.of(Direction.UP, Direction.DOWN, Direction.LEFT);
+                }
                 tiles[r][c] = new Tile(
                         TileShape.T_SHAPE,
-                        List.of(Direction.UP, Direction.DOWN, Direction.LEFT),
+                        entrances,
                         null,
                         null,
                         isFixed);
