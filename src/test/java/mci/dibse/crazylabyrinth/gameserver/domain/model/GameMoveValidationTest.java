@@ -106,8 +106,8 @@ class GameMoveValidationTest {
             // Continuous path from (0,0) to (6,0)
             Board board = createHorizontalCorridorBoard();
 
-            player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of());
-            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of());
+            player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of(new Treasure(1, "T1")));
+            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of(new Treasure(2, "T2")));
 
             game = new Game(board, new ArrayList<>(List.of(player1, player2)), pathFindingService);
             game.start();
@@ -136,8 +136,8 @@ class GameMoveValidationTest {
             // GIVEN: Board with players blocking path
             Board board = createHorizontalCorridorBoard();
 
-            player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of());
-            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of());
+            player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of(new Treasure(1, "T1")));
+            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of(new Treasure(2, "T2")));
 
             game = new Game(board, new ArrayList<>(List.of(player1, player2)), pathFindingService);
             game.start();
@@ -161,8 +161,8 @@ class GameMoveValidationTest {
             // GIVEN: Two players on a path
             Board board = createHorizontalCorridorBoard();
 
-            player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of());
-            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of());
+            player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of(new Treasure(1, "T1")));
+            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of(new Treasure(2, "T2")));
 
             game = new Game(board, new ArrayList<>(List.of(player1, player2)), pathFindingService);
             game.start();
