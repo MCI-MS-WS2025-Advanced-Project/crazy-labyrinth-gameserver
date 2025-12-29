@@ -26,8 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Unit tests for StartGameUseCase
- * Maps to test cases: UT-GAMESTART-01, UT-GAMESTART-02, UT-CONFIG-01, UT-CONFIG-02, UT-CONFIG-03,
- *                     UT-CONFIG-04, UT-CONFIG-05
+ * Maps to test cases: UT-GAMESTART-01, UT-GAMESTART-02, UT-CONFIG-01, UT-CONFIG-02, UT-CONFIG-03, UT-CONFIG-04
  * Requirements: S2.1, S2.2, A1.1, A1.2
  */
 @ExtendWith(MockitoExtension.class)
@@ -66,6 +65,10 @@ class StartGameUseCaseTest {
     @DisplayName("Success Cases")
     class SuccessCases {
 
+        /**
+         * UT-GAMESTART-01: Start erlaubt bei 2-4 Spielern
+         * Verifies game can start with 2 players
+         */
         @Test
         @DisplayName("UT-GAMESTART-01: Game starts successfully with 2 players")
         void testGameStartsSuccessfullyWith2Players() {
@@ -89,6 +92,10 @@ class StartGameUseCaseTest {
             verify(timerService).startGameTimer(anyLong());
         }
 
+        /**
+         * UT-GAMESTART-01: Start erlaubt bei 2-4 Spielern
+         * Verifies game can start with 3 players
+         */
         @Test
         @DisplayName("UT-GAMESTART-01: Game starts successfully with 3 players")
         void testGameStartsSuccessfullyWith3Players() {
@@ -109,6 +116,10 @@ class StartGameUseCaseTest {
             verify(gameRepository).save(any(Game.class));
         }
 
+        /**
+         * UT-GAMESTART-01: Start erlaubt bei 2-4 Spielern
+         * Verifies game can start with 4 players
+         */
         @Test
         @DisplayName("UT-GAMESTART-01: Game starts successfully with 4 players")
         void testGameStartsSuccessfullyWith4Players() {
@@ -129,6 +140,9 @@ class StartGameUseCaseTest {
             verify(gameRepository).save(any(Game.class));
         }
 
+        /**
+         * Verifies that game timer is started with configured duration
+         */
         @Test
         @DisplayName("Game timer is started with correct duration")
         void testGameTimerIsStartedWithCorrectDuration() {
@@ -153,6 +167,10 @@ class StartGameUseCaseTest {
     @DisplayName("Validation Failure Cases")
     class ValidationFailureCases {
 
+        /**
+         * UT-GAMESTART-02: Start nicht erlaubt bei <2 oder >4 Spielern
+         * Verifies game cannot start with only 1 player
+         */
         @Test
         @DisplayName("UT-GAMESTART-02: Cannot start game with only 1 player")
         void testCannotStartGameWith1Player() {
@@ -168,6 +186,10 @@ class StartGameUseCaseTest {
                     "Need at least 2 players to start");
         }
 
+        /**
+         * UT-GAMESTART-02: Start nicht erlaubt bei <2 oder >4 Spielern
+         * Verifies game cannot start with more than 4 players
+         */
         @Test
         @DisplayName("UT-GAMESTART-02: Cannot start game with more than 4 players")
         void testCannotStartGameWithMoreThan4Players() {
@@ -190,6 +212,9 @@ class StartGameUseCaseTest {
                     () -> startGameUseCase.execute("admin-id", validConfig));
         }
 
+        /**
+         * Verifies game cannot start without an existing lobby
+         */
         @Test
         @DisplayName("Cannot start game without lobby")
         void testCannotStartGameWithoutLobby() {
@@ -203,6 +228,9 @@ class StartGameUseCaseTest {
                     "No lobby found");
         }
 
+        /**
+         * Verifies only admin can start the game
+         */
         @Test
         @DisplayName("Cannot start game if not admin")
         void testCannotStartGameIfNotAdmin() {
@@ -217,6 +245,9 @@ class StartGameUseCaseTest {
                     "Only the admin can start the game");
         }
 
+        /**
+         * Verifies game cannot be started twice
+         */
         @Test
         @DisplayName("Cannot start game that already started")
         void testCannotStartGameThatAlreadyStarted() {
@@ -236,6 +267,10 @@ class StartGameUseCaseTest {
     @DisplayName("Configuration Validation Tests")
     class ConfigurationValidationTests {
 
+        /**
+         * UT-CONFIG-01: Ungerade Spielfeldgröße innerhalb 5-9 werden akzeptiert
+         * Verifies 5x5 board size is accepted
+         */
         @Test
         @DisplayName("UT-CONFIG-01: Valid odd board size (5x5) is accepted")
         void testValidOddBoardSizeIsAccepted() {
@@ -255,6 +290,10 @@ class StartGameUseCaseTest {
             verify(gameFactory).createInitializedGame(anyList(), eq(5), eq(5), anyInt(), anyInt());
         }
 
+        /**
+         * UT-CONFIG-01: Ungerade Spielfeldgröße innerhalb 5-9 werden akzeptiert
+         * Verifies 7x7 board size is accepted
+         */
         @Test
         @DisplayName("UT-CONFIG-01: Valid odd board size (7x7) is accepted")
         void testValid7x7BoardSizeIsAccepted() {
@@ -274,6 +313,102 @@ class StartGameUseCaseTest {
             verify(gameFactory).createInitializedGame(anyList(), eq(7), eq(7), anyInt(), anyInt());
         }
 
+        /**
+         * UT-CONFIG-01: Ungerade Spielfeldgröße innerhalb 5-9 werden akzeptiert
+         * Verifies 9x9 board size is accepted
+         */
+        @Test
+        @DisplayName("UT-CONFIG-01: Valid odd board size (9x9) is accepted")
+        void testValid9x9BoardSizeIsAccepted() {
+            // GIVEN: Config with 9x9 board
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            9, 9, 36, 8, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game is created with 9x9 board
+            verify(gameFactory).createInitializedGame(anyList(), eq(9), eq(9), anyInt(), anyInt());
+        }
+
+        /**
+         * UT-CONFIG-02: Gerade Spielfeldgröße wird abgelehnt
+         * Verifies even board sizes (e.g. 6x6) are rejected
+         */
+        @Test
+        @DisplayName("UT-CONFIG-02: Even board size is rejected")
+        void testEvenBoardSizeIsRejected() {
+            // GIVEN: Config with 6x6 board (even size)
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            6, 6, 18, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenThrow(new IllegalArgumentException("Board size must be odd"));
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "Even board sizes should be rejected");
+        }
+
+        /**
+         * UT-CONFIG-03: Spielfeldgröße außerhalb 5-9 wird abgelehnt
+         * Verifies board size below 5 is rejected
+         */
+        @Test
+        @DisplayName("UT-CONFIG-03: Board size below 5 is rejected")
+        void testBoardSizeBelowMinimumIsRejected() {
+            // GIVEN: Config with 4x4 board (too small)
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            4, 4, 8, 2, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenThrow(new IllegalArgumentException("Board size must be at least 5x5"));
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "Board size below 5 should be rejected");
+        }
+
+        /**
+         * UT-CONFIG-03: Spielfeldgröße außerhalb 5-9 wird abgelehnt
+         * Verifies board size above 9 is rejected
+         */
+        @Test
+        @DisplayName("UT-CONFIG-03: Board size above 9 is rejected")
+        void testBoardSizeAboveMaximumIsRejected() {
+            // GIVEN: Config with 10x10 board (too large)
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            10, 10, 48, 10, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenThrow(new IllegalArgumentException("Board size must not exceed 9x9"));
+
+            // WHEN & THEN: Starting game throws exception
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "Board size above 9 should be rejected");
+        }
+
+        /**
+         * UT-CONFIG-04: Schatzkarten Anzahl wird korrekt validiert
+         * Verifies valid treasure card configuration is accepted
+         */
         @Test
         @DisplayName("UT-CONFIG-04: Valid treasure count is accepted")
         void testValidTreasureCountIsAccepted() {

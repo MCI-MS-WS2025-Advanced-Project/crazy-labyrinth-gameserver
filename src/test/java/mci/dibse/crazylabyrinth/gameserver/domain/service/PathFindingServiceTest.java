@@ -32,6 +32,10 @@ class PathFindingServiceTest {
     @DisplayName("Path Validation Tests")
     class PathValidationTests {
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies that staying in the same position is always valid
+         */
         @Test
         @DisplayName("UT-MOVE-06: Path validation - same position returns true")
         void testSamePositionIsValid() {
@@ -46,6 +50,10 @@ class PathFindingServiceTest {
             assertTrue(result, "Path from position to itself should always be valid");
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies path finding along a straight horizontal corridor
+         */
         @Test
         @DisplayName("UT-MOVE-06: Path validation - straight horizontal path")
         void testStraightHorizontalPath() {
@@ -61,6 +69,10 @@ class PathFindingServiceTest {
             assertTrue(result, "Should find path along straight horizontal corridor");
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies that unreachable positions are correctly identified
+         */
         @Test
         @DisplayName("UT-MOVE-06: Path validation - path to unreachable position")
         void testPathToUnreachablePosition() {
@@ -76,6 +88,10 @@ class PathFindingServiceTest {
             assertFalse(result, "Should not find path when target is unreachable");
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies null safety of path validation
+         */
         @Test
         @DisplayName("UT-MOVE-06: Path validation - null parameters return false")
         void testNullParametersReturnFalse() {
@@ -90,6 +106,10 @@ class PathFindingServiceTest {
                     () -> assertFalse(pathFindingService.isPathValid(board, valid, null)));
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies out of bounds positions are rejected
+         */
         @Test
         @DisplayName("UT-MOVE-06: Path validation - out of bounds position")
         void testOutOfBoundsPosition() {
@@ -110,6 +130,10 @@ class PathFindingServiceTest {
     @DisplayName("Path Finding Tests")
     class PathFindingTests {
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies that findPath returns correct sequence of coordinates
+         */
         @Test
         @DisplayName("UT-MOVE-06: Find path - returns correct path sequence")
         void testFindPathReturnsCorrectSequence() {
@@ -128,6 +152,10 @@ class PathFindingServiceTest {
             assertEquals(end, path.get(path.size() - 1), "Path should end at target position");
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies that finding path to same position returns single element
+         */
         @Test
         @DisplayName("UT-MOVE-06: Find path - same position returns single element list")
         void testFindPathSamePositionReturnsSingleElement() {
@@ -143,6 +171,10 @@ class PathFindingServiceTest {
             assertEquals(pos, path.get(0));
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies that no path to blocked position returns empty list
+         */
         @Test
         @DisplayName("UT-MOVE-06: Find path - no path returns empty list")
         void testFindPathNoPathReturnsEmptyList() {
@@ -158,6 +190,10 @@ class PathFindingServiceTest {
             assertTrue(path.isEmpty(), "Should return empty list when no path exists");
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies null safety of findPath method
+         */
         @Test
         @DisplayName("UT-MOVE-06: Find path - null parameters return empty list")
         void testFindPathNullParametersReturnEmptyList() {
@@ -177,6 +213,10 @@ class PathFindingServiceTest {
     @DisplayName("Complex Path Scenarios")
     class ComplexPathScenarios {
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies movement is possible along arbitrarily long paths
+         */
         @Test
         @DisplayName("UT-MOVE-06: Movement along arbitrary long path")
         void testMovementAlongLongPath() {
@@ -192,6 +232,10 @@ class PathFindingServiceTest {
             assertTrue(pathExists, "Should find path regardless of distance");
         }
 
+        /**
+         * UT-MOVE-06: Bewegung beliebig weit entlang eines Gangs
+         * Verifies path finding works when multiple valid paths exist
+         */
         @Test
         @DisplayName("UT-MOVE-06: Multiple possible paths chooses one")
         void testMultiplePathsChoosesOne() {

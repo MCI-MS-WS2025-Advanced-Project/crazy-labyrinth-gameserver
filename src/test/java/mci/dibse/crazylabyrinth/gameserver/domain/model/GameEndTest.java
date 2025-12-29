@@ -34,6 +34,10 @@ class GameEndTest {
     @DisplayName("UT-GAMEEND-02: Game End by Treasure Collection")
     class TreasureWinConditionTests {
 
+        /**
+         * UT-GAMEEND-02: Spielende bei Schatz-Zielbedingung
+         * Verifies game ends when player collects all treasures and returns to start position
+         */
         @Test
         @DisplayName("Game ends when player collects all treasures and returns home")
         void testGameEndsOnTreasureCompletion() {
@@ -75,6 +79,10 @@ class GameEndTest {
             assertTrue(hasFinishedEvent, "GameFinishedEvent should be published");
         }
 
+        /**
+         * UT-GAMEEND-02: Spielende bei Schatz-Zielbedingung
+         * Verifies game continues if player has not collected all treasures
+         */
         @Test
         @DisplayName("Game does not end if player has not collected all treasures")
         void testGameContinuesWithoutAllTreasures() {
@@ -110,6 +118,10 @@ class GameEndTest {
             assertFalse(player1.hasWon());
         }
 
+        /**
+         * UT-GAMEEND-02: Spielende bei Schatz-Zielbedingung
+         * Verifies game continues if player collected treasures but not at start position
+         */
         @Test
         @DisplayName("Game does not end if player has treasures but not at start")
         void testGameContinuesWhenNotAtHome() {
@@ -153,6 +165,10 @@ class GameEndTest {
     @DisplayName("Game State After End")
     class GameStateAfterEndTests {
 
+        /**
+         * UT-GAMEEND-02: Spielende bei Schatz-Zielbedingung
+         * Verifies winner is correctly set after game ends
+         */
         @Test
         @DisplayName("Winner is set after player wins")
         void testWinnerSetAfterGameEnd() {
@@ -184,6 +200,10 @@ class GameEndTest {
             assertTrue(player1.hasWon(), "Player should have won");
         }
 
+        /**
+         * UT-GAMEEND-02: Spielende bei Schatz-Zielbedingung
+         * Verifies GameFinishedEvent contains correct winner information
+         */
         @Test
         @DisplayName("GameFinishedEvent contains winner information")
         void testGameFinishedEventContainsWinner() {
