@@ -36,6 +36,10 @@ class GameMoveValidationTest {
     @DisplayName("UT-MOVE-04: Fixed Paths Not Shiftable Without Bonus")
     class FixedPathsTests {
 
+        /**
+         * UT-MOVE-04: Feste Gänge nicht schiebbar ohne Bonus
+         * Verifies that fixed rows/columns cannot be shifted without bonus
+         */
         @Test
         @DisplayName("Cannot shift fixed row/column without bonus")
         void testCannotShiftFixedWithoutBonus() {
@@ -71,6 +75,10 @@ class GameMoveValidationTest {
                     "Should not be able to push fixed column without bonus");
         }
 
+        /**
+         * UT-MOVE-04: Feste Gänge nicht schiebbar ohne Bonus
+         * Verifies that movable rows/columns can be shifted without bonus
+         */
         @Test
         @DisplayName("Can shift movable row/column without bonus")
         void testCanShiftMovableWithoutBonus() {
@@ -98,6 +106,10 @@ class GameMoveValidationTest {
     @DisplayName("UT-MOVE-07: Player Can Walk Over Other Players")
     class WalkOverPlayersTests {
 
+        /**
+         * UT-MOVE-07: Spieler darf über andere Spieler laufen
+         * Verifies that a player can walk through tiles occupied by other players
+         */
         @Test
         @DisplayName("Player can move through tiles occupied by other players")
         void testPlayerCanWalkThroughOtherPlayers() {
@@ -130,6 +142,10 @@ class GameMoveValidationTest {
             assertEquals(new Coordinates(3, 0), player2.getCurrentPosition());
         }
 
+        /**
+         * UT-MOVE-07: Spieler darf über andere Spieler laufen
+         * Verifies that pathfinding algorithm allows walking over other players
+         */
         @Test
         @DisplayName("Path finding considers walkable over other players")
         void testPathFindingAllowsWalkingOverPlayers() {
@@ -155,6 +171,10 @@ class GameMoveValidationTest {
             assertTrue(pathExists, "Path should exist through other player");
         }
 
+        /**
+         * UT-MOVE-03: Kein Feld mit zwei Spielern
+         * Verifies that a player cannot stop on a tile occupied by another player
+         */
         @Test
         @DisplayName("Cannot stop on tile occupied by another player")
         void testCannotStopOnOccupiedTile() {

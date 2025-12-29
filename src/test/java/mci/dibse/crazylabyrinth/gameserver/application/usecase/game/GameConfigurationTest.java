@@ -42,6 +42,9 @@ class GameConfigurationTest {
     @DisplayName("UT-CONFIG-04: Treasure Card Count Validation")
     class TreasureCardValidationTests {
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Valid treasure card configuration accepted")
         void testValidTreasureCardCount() {
@@ -67,6 +70,9 @@ class GameConfigurationTest {
             assertEquals(21, maxTreasures);
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Treasure count calculation correct for different board sizes")
         void testTreasureCountCalculation() {
@@ -84,6 +90,9 @@ class GameConfigurationTest {
             });
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Multiple valid configurations accepted")
         void testMultipleValidConfigurations() {
@@ -102,6 +111,9 @@ class GameConfigurationTest {
     @DisplayName("UT-CONFIG-05: Too Many Treasure Cards Rejected")
     class TooManyTreasureCardsTests {
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Too many treasure cards rejected")
         void testTooManyTreasureCards() {
@@ -125,6 +137,9 @@ class GameConfigurationTest {
             assertEquals(21, maxTreasures);
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Error message sent for too many cards")
         void testErrorMessageForTooManyCards() {
@@ -149,6 +164,9 @@ class GameConfigurationTest {
             assertTrue(expectedError.contains("Too many treasure cards"));
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Edge case: Exactly max treasures is valid")
         void testExactlyMaxTreasuresIsValid() {
@@ -173,6 +191,9 @@ class GameConfigurationTest {
     @DisplayName("UT-CONFIG-08: Valid Timer Configuration")
     class ValidTimerConfigurationTests {
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Valid timer value accepted")
         void testValidTimerAccepted() {
@@ -186,6 +207,9 @@ class GameConfigurationTest {
             assertTrue(isValid, "600 seconds is a valid timer value");
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Various valid timer values accepted")
         void testVariousValidTimers() {
@@ -197,6 +221,9 @@ class GameConfigurationTest {
             }
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Timer configuration forwarded when valid")
         void testTimerForwardedWhenValid() {
@@ -216,6 +243,9 @@ class GameConfigurationTest {
     @DisplayName("UT-CONFIG-09: Invalid Timer Configuration Rejected")
     class InvalidTimerConfigurationTests {
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Negative timer value rejected")
         void testNegativeTimerRejected() {
@@ -229,6 +259,9 @@ class GameConfigurationTest {
             assertFalse(isValid, "Negative timer values should be invalid");
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Zero timer value rejected")
         void testZeroTimerRejected() {
@@ -242,6 +275,9 @@ class GameConfigurationTest {
             assertFalse(isValid, "Zero timer should be invalid");
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Error message sent for invalid timer")
         void testErrorMessageForInvalidTimer() {
@@ -260,6 +296,9 @@ class GameConfigurationTest {
             assertTrue(expectedError.contains("Invalid timer"));
         }
 
+        /**
+         * Adds Javadoc comment
+         */
         @Test
         @DisplayName("Multiple invalid timer values rejected")
         void testMultipleInvalidTimers() {
