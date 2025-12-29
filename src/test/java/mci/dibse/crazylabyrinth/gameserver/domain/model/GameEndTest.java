@@ -116,7 +116,7 @@ class GameEndTest {
             // GIVEN: Player with empty treasure deck (already collected) but not at home
             Board board = createSimpleBoard();
             player1 = new Player("p1", "Player1", PlayerColor.RED, new Coordinates(0, 0), List.of());
-            player2 = new Player("p2", "Player2", PlayerColor.BLUE, new Coordinates(6, 6), List.of());
+            player2 = new Player("p2", "Player2", PlayerColor.BLUE, new Coordinates(6, 6), List.of(new Treasure(1, "T1")));
 
             game = new Game(board, new ArrayList<>(List.of(player1, player2)), pathFindingService);
             game.start();
@@ -139,7 +139,7 @@ class GameEndTest {
 
             // WHEN: Player moves away from home (even with no treasures to collect)
             game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
-            game.executeMove(player1.getId(), new Coordinates(3, 0));
+            game.executeMove(player1.getId(), new Coordinates(0, 1));
 
             // THEN: Game should continue (player has no treasures but not at home either)
             assertEquals(GameStatus.IN_PROGRESS, game.getStatus());
