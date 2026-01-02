@@ -8,6 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -138,7 +139,7 @@ class TogglePlayerAiControlUseCaseTest {
             when(gameRepository.getGame()).thenReturn(null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> togglePlayerAiControlUseCase.execute(playerId, true));
 
             verify(playerContextService, never()).setControlStrategy(any(), any());

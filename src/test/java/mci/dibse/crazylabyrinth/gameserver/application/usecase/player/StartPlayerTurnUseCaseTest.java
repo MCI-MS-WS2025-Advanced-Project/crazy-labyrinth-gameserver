@@ -9,6 +9,7 @@ import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
@@ -158,7 +159,7 @@ class StartPlayerTurnUseCaseTest {
             when(gameRepository.getGame()).thenReturn(null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> startPlayerTurnUseCase.execute(playerId));
 
             verify(timerService, never()).startTurnTimer(any());

@@ -10,6 +10,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
@@ -253,7 +254,7 @@ class ExecutePushTileUseCaseTest {
 
             // WHEN & THEN: Push throws exception
             assertThrows(
-                    GameException.GeneralGameException.class,
+                    ApplicationException.class,
                     () -> executePushTileUseCase.execute("player0", cmd),
                     "Should throw exception when game not initialized");
         }

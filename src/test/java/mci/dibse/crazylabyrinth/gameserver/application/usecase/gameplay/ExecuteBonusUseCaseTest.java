@@ -11,6 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedComma
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -403,13 +404,13 @@ class ExecuteBonusUseCaseTest {
                     currentPlayerId, 0, Direction.RIGHT);
 
             // WHEN & THEN: All bonus use cases throw exception
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executeBeam(currentPlayerId, beamCmd));
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executeSwap(currentPlayerId, otherPlayerId));
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executePushFixed(currentPlayerId, pushFixedCmd));
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executePushTwice(currentPlayerId));
         }
 
