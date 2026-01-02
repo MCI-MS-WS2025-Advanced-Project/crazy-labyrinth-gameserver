@@ -69,7 +69,7 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     public SpringTimerServiceAdapter(
             TaskScheduler taskScheduler,
             ApplicationEventPublisher eventPublisher,
-            @Value("${game.player-timeout.seconds:30}") Integer turnTimeoutSeconds) {
+            @Value("${game.player-timeout.seconds}") Integer turnTimeoutSeconds) {
 
         this.taskScheduler = taskScheduler;
         this.eventPublisher = eventPublisher;
