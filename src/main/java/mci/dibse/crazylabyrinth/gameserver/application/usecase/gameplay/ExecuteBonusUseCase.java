@@ -5,7 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedComma
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
@@ -40,7 +40,7 @@ public class ExecuteBonusUseCase {
      * Executes the Beam bonus use case.
      * @param playerId ID of the player
      * @param cmd Use beam command
-     * @throws GameException.GeneralGameException if game not initialized
+     * @throws ApplicationException if game not initialized
      */
     public void executeBeam(String playerId, UseBeamCommand cmd) {
         Game game = getGameOrThrow();
@@ -54,7 +54,7 @@ public class ExecuteBonusUseCase {
      * Executes the Swap bonus use case.
      * @param playerId ID of the acting player
      * @param targetPlayerId ID of the target player
-     * @throws GameException.GeneralGameException if game not initialized
+     * @throws ApplicationException if game not initialized
      */
     public void executeSwap(String playerId, String targetPlayerId) {
         Game game = getGameOrThrow();
@@ -68,7 +68,7 @@ public class ExecuteBonusUseCase {
      * Executes the Push Fixed bonus use case.
      * @param playerId ID of the player
      * @param cmd Use push fixed command
-     * @throws GameException.GeneralGameException if game not initialized
+     * @throws ApplicationException if game not initialized
      */
     public void executePushFixed(String playerId, UsePushFixedCommand cmd) {
         Game game = getGameOrThrow();
@@ -81,7 +81,7 @@ public class ExecuteBonusUseCase {
     /**
      * Executes the Push Twice bonus use case.
      * @param playerId ID of the player
-     * @throws GameException.GeneralGameException if game not initialized
+     * @throws ApplicationException if game not initialized
      */
     public void executePushTwice(String playerId) {
         Game game = getGameOrThrow();
@@ -94,7 +94,7 @@ public class ExecuteBonusUseCase {
     private Game getGameOrThrow() {
         Game game = gameRepository.getGame();
         if (game == null) {
-            throw new GameException.GeneralGameException("Game not initialized.");
+            throw new ApplicationException("Game not initialized.");
         }
         return game;
     }
