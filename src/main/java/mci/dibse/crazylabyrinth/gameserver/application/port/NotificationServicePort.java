@@ -67,4 +67,11 @@ public interface NotificationServicePort {
      * @param identifierToken the identifier token for the player's session
      */
     void sendConnectAck(String playerId, String identifierToken);
+
+    /**
+     * Sends the current game state to a specific player (e.g., for reconnection).
+     * @param playerId the ID of the player to send the game state to
+     * @param gameState the current game state
+     */
+    void sendGameStateToPlayer(String playerId, GameState gameState);
 }
