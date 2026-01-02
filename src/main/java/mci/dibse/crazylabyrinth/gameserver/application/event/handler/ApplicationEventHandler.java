@@ -127,6 +127,21 @@ public class ApplicationEventHandler {
     }
 
     /**
+     * Handles PlayerReconnectedToGameEvent by sending the current game state to the reconnecting player.
+     * This allows the reconnecting player to see the current board without disrupting other players.
+     *
+     * @param event the player reconnected to game event
+     */
+    @EventListener
+    public void handlePlayerReconnectedToGame(PlayerReconnectedToGameEvent event) {
+        Game game = gameRepository.getGame();
+        if (game != null) {
+            GameState gameState = buildGameState(game);
+            notificationService.sendGameStateToPlayer(event.getPlayerId(), gameState);
+        }
+    }
+
+    /**
      * Handles GameOverNotificationEvent by notifying all clients of the final results.
      * This event contains ranking information which is calculated at the application layer.
      * Passes data directly without wrapper - refactored to eliminate GameOver model.

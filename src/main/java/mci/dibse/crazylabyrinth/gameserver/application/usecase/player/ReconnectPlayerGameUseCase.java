@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerReconnectedToGameEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.PlayerNotFoundException;
@@ -112,11 +113,13 @@ public class ReconnectPlayerGameUseCase {
 
     /**
      * Publishes events for player reconnection.
+     * The ApplicationEventHandler will handle sending appropriate notifications.
      * @param player the player who reconnected
      * @param identifierToken the identifier token
      */
     private void publishReconnectionEvents(Player player, String identifierToken) {
         applicationEventPublisher.publish(new PlayerConnectedEvent(player.getId(), identifierToken));
         applicationEventPublisher.publish(new PlayerInfoChangedEvent(player));
+        applicationEventPublisher.publish(new PlayerReconnectedToGameEvent(player.getId()));
     }
 }
