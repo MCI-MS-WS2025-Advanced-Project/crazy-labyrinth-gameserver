@@ -10,8 +10,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 public record UsePushFixedCommand(
     String playerId,
     Integer rowOrColIndex,
-    Direction direction,
-    List<Direction> tileEntrances
+    Direction direction
 ) implements Command {
 
     @Override

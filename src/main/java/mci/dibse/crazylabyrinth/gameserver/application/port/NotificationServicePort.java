@@ -35,12 +35,6 @@ public interface NotificationServicePort {
     void notifyGameStateUpdate(GameState gameState);
 
     /**
-     * Broadcasts turn information to all clients.
-     * @param playerTurn the details of the current player's turn
-     */
-    void notifyPlayerTurn(PlayerTurn playerTurn);
-
-    /**
      * Broadcasts achievement unlocked notification to all clients.
      * @param playerId the ID of the player who unlocked the achievement
      * @param achievementType the type of achievement unlocked
@@ -55,10 +49,10 @@ public interface NotificationServicePort {
     void notifyGameOver(String winnerId, List<RankingEntry> ranking);
 
     /**
-     * Broadcasts player disconnection notification to all clients.
-     * @param playerId the ID of the player who disconnected
+     * Broadcasts player info update to all clients.
+     * @param playerWithSessionState the player with updated session state
      */
-    void notifyPlayerDisconnected(String playerId);
+    void notifyPlayerInfoUpdate(PlayerWithSessionState playerWithSessionState);
 
     /**
      * Sends next treasure card notification to a specific player.

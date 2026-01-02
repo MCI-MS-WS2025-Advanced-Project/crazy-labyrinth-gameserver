@@ -4,18 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.mapper.PresentationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.LobbyStateEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStartedEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameStateUpdateEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerTurnEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.AchievementUnlockedEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.GameOverEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.PlayerDisconnectedEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.NextTreasureCardEventDTO;
-import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ConnectAckEventDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.model.CurrentTurnInfoDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -96,9 +89,17 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyGameStarted(GameState gameState) {
+        CurrentTurnInfoDTO currentTurnInfoDTO = new CurrentTurnInfoDTO(
+                gameState.getCurrentPlayerId(),
+                gameState.getCurrentTurnEndTime(),
+                gameState.getCurrentTurnState()
+        );
+
         GameStartedEventDTO payload = new GameStartedEventDTO(
                 presentationMapper.toPresentation(gameState.getBoard()),
-                presentationMapper.toPresentationPlayerStates(gameState.getPlayers())
+                presentationMapper.toPresentationPlayerStates(gameState.getPlayers()),
+                currentTurnInfoDTO,
+                gameState.getGameEndTime()
         );
         broadcast(payload);
     }
@@ -110,25 +111,17 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
      */
     @Override
     public void notifyGameStateUpdate(GameState gameState) {
+        CurrentTurnInfoDTO currentTurnInfoDTO = new CurrentTurnInfoDTO(
+                gameState.getCurrentPlayerId(),
+                gameState.getCurrentTurnEndTime(),
+                gameState.getCurrentTurnState()
+        );
+
         GameStateUpdateEventDTO payload = new GameStateUpdateEventDTO(
                 presentationMapper.toPresentation(gameState.getBoard()),
                 presentationMapper.toPresentationPlayerStates(gameState.getPlayers()),
-                gameState.getCurrentPlayerId(),
-                gameState.getCurrentTurnState()
-        );
-        broadcast(payload);
-    }
-
-    /**
-     * Broadcasts the current player's turn and time limit to all clients.
-     * @param playerTurn the player turn information DTO
-     */
-    @Override
-    public void notifyPlayerTurn(PlayerTurn playerTurn) {
-        PlayerTurnEventDTO payload = new PlayerTurnEventDTO(
-            playerTurn.getPlayerId(),
-            presentationMapper.toPresentation(playerTurn.getExtraTile()),
-            playerTurn.getTurnTimeLimitSeconds()
+                currentTurnInfoDTO,
+                gameState.getGameEndTime()
         );
         broadcast(payload);
     }
@@ -162,12 +155,15 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     }
 
     /**
-     * Broadcasts a player disconnection event to all clients.
-     * @param playerId the ID of the disconnected player
+     * Broadcasts a player info update to all clients.
+     * Receives enriched player from application layer (already contains session state).
+     * @param playerWithSessionState the enriched player with updated session state
      */
     @Override
-    public void notifyPlayerDisconnected(String playerId) {
-        PlayerDisconnectedEventDTO payload = new PlayerDisconnectedEventDTO(playerId);
+    public void notifyPlayerInfoUpdate(PlayerWithSessionState playerWithSessionState) {
+        PlayerUpdatedEventDTO payload = new PlayerUpdatedEventDTO(
+            presentationMapper.toPresentation(playerWithSessionState)
+        );
         broadcast(payload);
     }
 

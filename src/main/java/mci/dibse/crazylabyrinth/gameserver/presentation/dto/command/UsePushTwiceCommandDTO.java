@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.command;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 
 /**
  * WebSocket DTO to use the Push Twice bonus, allowing a player to push again.

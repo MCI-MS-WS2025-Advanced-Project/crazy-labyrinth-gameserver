@@ -146,8 +146,7 @@ public class GameFactory {
     /**
      * Determines the starting home position for a player based on their assigned color.
      * <p>
-     * Home positions are assigned to the corners of the board:
-     * RED (Top-Right), BLUE (Top-Left), GREEN (Bottom-Left), YELLOW (Bottom-Right).
+     * Home positions are assigned to the corners of the board
      * </p>
      * @param color the color assigned to the player
      * @param rows the number of rows in the game board
@@ -157,10 +156,10 @@ public class GameFactory {
     private Coordinates getHomePosition(PlayerColor color, int rows, int cols) {
         if (color == null) return new Coordinates(0, 0);
         return switch (color) {
-            case RED    -> new Coordinates(cols - 1, 0);        // Top-Right
-            case BLUE   -> new Coordinates(0, 0);               // Top-Left (Adjusted to standard if needed)
-            case GREEN  -> new Coordinates(0, rows - 1);        // Bottom-Left
-            case YELLOW -> new Coordinates(cols - 1, rows - 1); // Bottom-Right
+            case BLUE   -> new Coordinates(0, 0);               // Top-Left
+            case RED    -> new Coordinates(0 , cols - 1);        // Top-Right
+            case GREEN  -> new Coordinates(rows - 1, 0);        // Bottom-Left
+            case YELLOW -> new Coordinates(rows - 1, cols - 1); // Bottom-Right
         };
     }
 }

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 
 /**
  * WebSocket DTO for using the Push Fixed bonus to push a normally fixed row or column.

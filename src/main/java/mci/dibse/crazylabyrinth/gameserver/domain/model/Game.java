@@ -316,6 +316,25 @@ public class Game {
     }
 
     /**
+     * Rotates the spare tile clockwise by 90 degrees.
+     * <p>
+     * Validates game state, player turn, and turn phase. Rotates the spare tile
+     * and publishes a TileRotatedEvent.
+     * </p>
+     * @param playerId the ID of the player performing the rotation
+     * @throws GameException if validation fails
+     */
+    public void rotateTileClockwise(String playerId) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        ensureTurnState(TurnState.WAITING_FOR_PUSH);
+
+        board.getSpareTile().rotateClockwise();
+
+        registerEvent(new TileRotatedEvent(id, playerId));
+    }
+
+    /**
      * Executes a standard tile push action by the current player.
      * <p>
      * Validates game state, player turn, and turn phase. Shifts the board, updates all player
@@ -324,15 +343,14 @@ public class Game {
      * @param playerId the ID of the player performing the push
      * @param rowOrColIndex the row or column index to shift
      * @param direction the direction to shift
-     * @param tileEntrances the new entrance configuration for the spare tile
      * @throws GameException if validation fails
      */
-    public void executePush(String playerId, int rowOrColIndex, Direction direction, List<Direction> tileEntrances) {
+    public void executePush(String playerId, int rowOrColIndex, Direction direction) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
 
-        board.shift(rowOrColIndex, direction, tileEntrances);
+        board.shift(rowOrColIndex, direction);
 
         for (Player player : players) {
             player.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
@@ -341,7 +359,6 @@ public class Game {
         turnState = TurnState.WAITING_FOR_MOVE;
 
         registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
-        // Note: Game state notification is now handled by application layer
     }
 
     /**
@@ -474,10 +491,9 @@ public class Game {
      * @param playerId the ID of the player using the bonus
      * @param rowOrColIndex the row or column index to push
      * @param direction the direction to push
-     * @param tileEntrances the new entrance configuration for the spare tile
      * @throws GameException if validation fails or bonus not available
      */
-    public void executePushFixedBonus(String playerId, int rowOrColIndex, Direction direction, List<Direction> tileEntrances) {
+    public void executePushFixedBonus(String playerId, int rowOrColIndex, Direction direction) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
@@ -490,7 +506,7 @@ public class Game {
 
         registerEvent(new BonusUsedEvent(id, playerId, BonusType.PUSH_FIXED));
 
-        board.shiftForce(rowOrColIndex, direction, tileEntrances);
+        board.shiftForce(rowOrColIndex, direction);
 
         for (Player p : players) {
             p.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());

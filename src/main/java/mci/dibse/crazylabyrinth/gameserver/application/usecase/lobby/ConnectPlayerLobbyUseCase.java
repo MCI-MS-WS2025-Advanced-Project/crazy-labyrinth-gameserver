@@ -4,7 +4,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -17,6 +18,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -54,10 +56,11 @@ public class ConnectPlayerLobbyUseCase {
      */
     private final ApplicationEventPublisher applicationEventPublisher;
 
+
     /**
-     * Mapper for transforming models to DTOs.
+     * Assembler for enriching player session states.
      */
-    private final ApplicationDTOMapper applicationDtoMapper;
+    private final PlayerStateAssembler playerStateAssembler;
 
     /**
      * Maximum number of concurrent players allowed in a game.
@@ -71,7 +74,7 @@ public class ConnectPlayerLobbyUseCase {
      * @param playerContextService unified service for player context
      * @param lifecycleCoordinator coordinator for lifecycle transitions
      * @param applicationEventPublisher event publisher
-     * @param applicationDtoMapper mapper for models to DTOs
+     * @param playerStateAssembler assembler for player session states
      * @param maxPlayers maximum players configuration
      */
     public ConnectPlayerLobbyUseCase(
@@ -80,14 +83,14 @@ public class ConnectPlayerLobbyUseCase {
             PlayerContextService playerContextService,
             ApplicationLifecycleService lifecycleCoordinator,
             ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper,
+            PlayerStateAssembler playerStateAssembler,
             @Value("${game.lobby.max-players}") Integer maxPlayers) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.playerContextService = playerContextService;
         this.lifecycleCoordinator = lifecycleCoordinator;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
+        this.playerStateAssembler = playerStateAssembler;
         this.maxPlayers = maxPlayers;
     }
 
@@ -170,10 +173,11 @@ public class ConnectPlayerLobbyUseCase {
         return colors[count % colors.length];
     }
 
-    private void publishEvents(String playerId, String identifierToken, Game game) {
+    private void publishEvents(
+            String playerId,
+            String identifierToken,
+            Game game) {
         applicationEventPublisher.publish(new PlayerConnectedEvent(playerId, identifierToken));
-        applicationEventPublisher.publish(new LobbyStateChangedEvent(
-                applicationDtoMapper.getPlayerWithSessionState(game)
-        ));
+        applicationEventPublisher.publish(new LobbyStateChangedEvent(game.getPlayers()));
     }
 }

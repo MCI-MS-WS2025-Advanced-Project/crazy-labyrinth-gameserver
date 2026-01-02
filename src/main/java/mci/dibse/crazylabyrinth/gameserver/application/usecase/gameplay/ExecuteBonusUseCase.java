@@ -2,7 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.UseBeamCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -73,7 +73,7 @@ public class ExecuteBonusUseCase {
     public void executePushFixed(String playerId, UsePushFixedCommand cmd) {
         Game game = getGameOrThrow();
 
-        game.executePushFixedBonus(playerId, cmd.rowOrColIndex(), cmd.direction(), cmd.tileEntrances());
+        game.executePushFixedBonus(playerId, cmd.rowOrColIndex(), cmd.direction());
 
         saveAndPublishEvents(game);
     }
@@ -102,7 +102,7 @@ public class ExecuteBonusUseCase {
     private void saveAndPublishEvents(Game game) {
         gameRepository.save(game);
         domainEventPublisher.publishEventsFrom(game);
-        applicationEventPublisher.publish(new GameStateChangedEvent(game.getId()));
+        applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
     }
 }
 

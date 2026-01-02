@@ -128,7 +128,6 @@ public class PathFindingService {
         Map<Coordinates, Integer> gScore = new HashMap<>();
         Set<Coordinates> closedSet = new HashSet<>();
 
-        // ... existing code ...
         int h = manhattanDistance(start, target);
         openSet.offer(new Node(start, 0, h));
         gScore.put(start, 0);
@@ -190,43 +189,43 @@ public class PathFindingService {
     private List<Coordinates> getValidNeighbors(
             Tile[][] tiles, Coordinates current, int rows, int cols) {
         List<Coordinates> neighbors = new ArrayList<>();
-        int x = current.x();
-        int y = current.y();
-        Tile currentTile = tiles[y][x];
+        int row = current.row();
+        int column = current.column();
+        Tile currentTile = tiles[row][column];
         if (currentTile == null || currentTile.getEntrances() == null) {
             return neighbors;
         }
         Set<Direction> currentEntrances = currentTile.getEntrances();
-        if (currentEntrances.contains(Direction.UP) && y > 0) {
-            Coordinates neighbor = new Coordinates(x, y - 1);
-            Tile neighborTile = tiles[y - 1][x];
+        if (currentEntrances.contains(Direction.UP) && row > 0) {
+            Coordinates neighbor = new Coordinates(row - 1, column);
+            Tile neighborTile = tiles[row - 1][column];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.DOWN)) {
                 neighbors.add(neighbor);
             }
         }
-        if (currentEntrances.contains(Direction.DOWN) && y < rows - 1) {
-            Coordinates neighbor = new Coordinates(x, y + 1);
-            Tile neighborTile = tiles[y + 1][x];
+        if (currentEntrances.contains(Direction.DOWN) && row < rows - 1) {
+            Coordinates neighbor = new Coordinates(row + 1, column);
+            Tile neighborTile = tiles[row + 1][column];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.UP)) {
                 neighbors.add(neighbor);
             }
         }
-        if (currentEntrances.contains(Direction.LEFT) && x > 0) {
-            Coordinates neighbor = new Coordinates(x - 1, y);
-            Tile neighborTile = tiles[y][x - 1];
+        if (currentEntrances.contains(Direction.LEFT) && column > 0) {
+            Coordinates neighbor = new Coordinates(row , column - 1);
+            Tile neighborTile = tiles[row][column - 1];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.RIGHT)) {
                 neighbors.add(neighbor);
             }
         }
-        if (currentEntrances.contains(Direction.RIGHT) && x < cols - 1) {
-            Coordinates neighbor = new Coordinates(x + 1, y);
-            Tile neighborTile = tiles[y][x + 1];
+        if (currentEntrances.contains(Direction.RIGHT) && column < cols - 1) {
+            Coordinates neighbor = new Coordinates(row , column + 1);
+            Tile neighborTile = tiles[row][column + 1];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.LEFT)) {
@@ -244,19 +243,19 @@ public class PathFindingService {
      * @return true if out of bounds, false otherwise
      */
     private boolean isValidPosition(Coordinates coordinates, int rows, int cols) {
-        return coordinates.x() < 0
-                || coordinates.x() >= cols
-                || coordinates.y() < 0
-                || coordinates.y() >= rows;
+        return coordinates.column() < 0
+                || coordinates.column() >= cols
+                || coordinates.row() < 0
+                || coordinates.row() >= rows;
     }
 
     /**
      * Calculates the Manhattan distance between two coordinates.
      * @param a first coordinate
      * @param b second coordinate
-     * @return Manhattan distance (sum of absolute differences in x and y)
+     * @return Manhattan distance (sum of absolute differences in column and row)
      */
     private int manhattanDistance(Coordinates a, Coordinates b) {
-        return Math.abs(a.x() - b.x()) + Math.abs(a.y() - b.y());
+        return Math.abs(a.column() - b.column()) + Math.abs(a.row() - b.row());
     }
 }

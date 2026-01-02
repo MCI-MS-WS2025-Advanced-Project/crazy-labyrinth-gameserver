@@ -17,19 +17,4 @@ public enum AchievementType {
      * Awarded to the player who performs the most push actions during the game.
      */
     PUSHER,
-
-    /**
-     * Awarded to the player who successfully blocks or impedes opponents the most.
-     */
-    BLOCKER,
-
-    /**
-     * Awarded to the player who wastes the most time during gameplay.
-     */
-    TIME_WASTER,
-
-    /**
-     * Awarded to the player who achieves three consecutive successful actions or objectives.
-     */
-    HATTRICK
 }
