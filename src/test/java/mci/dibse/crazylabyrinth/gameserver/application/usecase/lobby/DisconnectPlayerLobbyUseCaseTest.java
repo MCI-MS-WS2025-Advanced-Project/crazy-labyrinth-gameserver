@@ -7,7 +7,6 @@ import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -40,9 +39,6 @@ class DisconnectPlayerLobbyUseCaseTest {
     private ApplicationEventPublisher applicationEventPublisher;
 
     @Mock
-    private ApplicationDTOMapper applicationDtoMapper;
-
-    @Mock
     private ApplicationLifecycleService lifecycleService;
 
     private DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase;
@@ -56,7 +52,6 @@ class DisconnectPlayerLobbyUseCaseTest {
                 gameRepository,
                 playerContextService,
                 applicationEventPublisher,
-                applicationDtoMapper,
                 lifecycleService
         );
 
@@ -73,7 +68,6 @@ class DisconnectPlayerLobbyUseCaseTest {
         void testPlayerRemovedFromLobby() {
             // GIVEN: Lobby with 2 players, others still connected
             MockRepositoryHelper.setupGameRepository(gameRepository, lobbyGame);
-            when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
 
             // WHEN: Player disconnects
@@ -130,7 +124,6 @@ class DisconnectPlayerLobbyUseCaseTest {
         void testMultiplePlayersCanDisconnect() {
             // GIVEN: Lobby with 2 players
             MockRepositoryHelper.setupGameRepository(gameRepository, lobbyGame);
-            when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
             String player1Id = lobbyGame.getPlayers().get(0).getId();
             String player2Id = lobbyGame.getPlayers().get(1).getId();
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);

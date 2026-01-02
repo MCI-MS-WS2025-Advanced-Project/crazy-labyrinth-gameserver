@@ -7,10 +7,9 @@ import static org.mockito.Mockito.*;
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.domain.event.BoardShiftedEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
@@ -22,8 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
 
 /**
  * Unit tests for ExecutePushTileUseCase
@@ -75,7 +72,7 @@ class ExecutePushTileUseCaseTest {
         void testValidPushRightSucceeds() {
             // GIVEN: Game in progress, current player, valid push command
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 1, Direction.RIGHT);
 
             // WHEN: Executing push
             assertDoesNotThrow(() -> executePushTileUseCase.execute(currentPlayerId, cmd));
@@ -84,7 +81,7 @@ class ExecutePushTileUseCaseTest {
             MockRepositoryHelper.verifyGameSaved(gameRepository);
             MockRepositoryHelper.verifyDomainEventsPublished(domainEventPublisher, game);
             MockRepositoryHelper.verifyApplicationEventPublished(
-                    applicationEventPublisher, GameStateChangedEvent.class);
+                    applicationEventPublisher, GameSnapshot.class);
         }
 
         /**
@@ -94,9 +91,9 @@ class ExecutePushTileUseCaseTest {
         @Test
         @DisplayName("UT-PUSH-01: Valid push to the LEFT succeeds")
         void testValidPushLeftSucceeds() {
-            // GIVEN: Valid push command to the left
+            // GIVEN: Valid push with odd row index
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 3, Direction.LEFT);
 
             // WHEN: Executing push
             assertDoesNotThrow(() -> executePushTileUseCase.execute(currentPlayerId, cmd));
@@ -113,9 +110,9 @@ class ExecutePushTileUseCaseTest {
         @Test
         @DisplayName("UT-PUSH-01: Valid push UPWARD succeeds")
         void testValidPushUpSucceeds() {
-            // GIVEN: Valid push command upward
+            // GIVEN: Valid push to column (Direction.UP)
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.UP, List.of(Direction.UP, Direction.DOWN));
+                    currentPlayerId, 1, Direction.UP);
 
             // WHEN: Executing push
             assertDoesNotThrow(() -> executePushTileUseCase.execute(currentPlayerId, cmd));
@@ -134,7 +131,7 @@ class ExecutePushTileUseCaseTest {
         void testValidPushDownSucceeds() {
             // GIVEN: Valid push command downward
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.DOWN, List.of(Direction.UP, Direction.DOWN));
+                    currentPlayerId, 1, Direction.DOWN);
 
             // WHEN: Executing push
             assertDoesNotThrow(() -> executePushTileUseCase.execute(currentPlayerId, cmd));
@@ -153,7 +150,7 @@ class ExecutePushTileUseCaseTest {
         void testBoardShiftedEventIsPublished() {
             // GIVEN: Valid push command
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 1, Direction.RIGHT);
 
             // WHEN: Executing push
             executePushTileUseCase.execute(currentPlayerId, cmd);
@@ -166,7 +163,7 @@ class ExecutePushTileUseCaseTest {
             MockRepositoryHelper.setupGameRepository(gameRepository, freshGame);
             String freshPlayerId = freshGame.getCurrentPlayer().getId();
             PushTileCommand freshCmd = TestDataBuilder.createPushCommand(
-                    freshPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    freshPlayerId, 1, Direction.RIGHT);
 
             executePushTileUseCase.execute(freshPlayerId, freshCmd);
 
@@ -175,21 +172,21 @@ class ExecutePushTileUseCaseTest {
         }
 
         /**
-         * UT-PUSH-03: GameStateChangedEvent is published after push
+         * UT-PUSH-03: GameSnapshot is published after push
          * Verifies application event publishing
          */
         @Test
-        @DisplayName("UT-PUSH-03: GameStateChangedEvent is published")
-        void testGameStateChangedEventIsPublished() {
+        @DisplayName("UT-PUSH-03: GameSnapshot is published")
+        void testGameSnapshotIsPublished() {
             // GIVEN: Valid push command
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 1, Direction.RIGHT);
 
             // WHEN: Executing push
             executePushTileUseCase.execute(currentPlayerId, cmd);
 
             // THEN: Application event is published
-            verify(applicationEventPublisher).publish(any(GameStateChangedEvent.class));
+            verify(applicationEventPublisher).publish(any(GameSnapshot.class));
         }
 
         /**
@@ -200,7 +197,7 @@ class ExecutePushTileUseCaseTest {
         void testGameStateIsPersisted() {
             // GIVEN: Valid push command
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 1, Direction.RIGHT);
 
             // WHEN: Executing push
             executePushTileUseCase.execute(currentPlayerId, cmd);
@@ -217,9 +214,9 @@ class ExecutePushTileUseCaseTest {
         void testMovableRowsCanBePushed() {
             // GIVEN: Push commands for movable rows (1, 3)
             PushTileCommand cmd1 = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 1, Direction.RIGHT);
             PushTileCommand cmd3 = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 3, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 3, Direction.LEFT);
 
             // WHEN: Pushing movable rows
             assertDoesNotThrow(() -> executePushTileUseCase.execute(currentPlayerId, cmd1));
@@ -229,7 +226,7 @@ class ExecutePushTileUseCaseTest {
             MockRepositoryHelper.setupGameRepository(gameRepository, game2);
             String player2Id = game2.getCurrentPlayer().getId();
             PushTileCommand cmd3Updated = TestDataBuilder.createPushCommand(
-                    player2Id, 3, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT));
+                    player2Id, 3, Direction.LEFT);
 
             assertDoesNotThrow(() -> executePushTileUseCase.execute(player2Id, cmd3Updated));
 
@@ -252,7 +249,7 @@ class ExecutePushTileUseCaseTest {
             // GIVEN: No game exists
             MockRepositoryHelper.setupEmptyGameRepository(gameRepository);
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    "player0", 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    "player0", 1, Direction.RIGHT);
 
             // WHEN & THEN: Push throws exception
             assertThrows(
@@ -276,7 +273,7 @@ class ExecutePushTileUseCaseTest {
                     .getId();
 
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    otherPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    otherPlayerId, 1, Direction.RIGHT);
 
             // WHEN & THEN: Push throws NotYourTurnException
             assertThrows(
@@ -294,7 +291,7 @@ class ExecutePushTileUseCaseTest {
         void testCannotPushFixedRowWithoutBonus() {
             // GIVEN: Command to push fixed row (index 0 or 2 or 4)
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 0, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 0, Direction.RIGHT);
 
             // WHEN & THEN: Push throws InvalidPushException
             assertThrows(
@@ -312,7 +309,7 @@ class ExecutePushTileUseCaseTest {
         void testCannotPushFixedColumnWithoutBonus() {
             // GIVEN: Command to push fixed column (index 0 or 2 or 4)
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 0, Direction.UP, List.of(Direction.UP, Direction.DOWN));
+                    currentPlayerId, 0, Direction.UP);
 
             // WHEN & THEN: Push throws InvalidPushException
             assertThrows(
@@ -330,7 +327,7 @@ class ExecutePushTileUseCaseTest {
         void testCannotPushInWrongTurnState() {
             // GIVEN: Game after first push (now in WAITING_FOR_MOVE state)
             PushTileCommand cmd1 = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 1, Direction.RIGHT);
             executePushTileUseCase.execute(currentPlayerId, cmd1);
 
             // Refresh game state from repository (simulate what would happen in real scenario)
@@ -338,7 +335,7 @@ class ExecutePushTileUseCaseTest {
 
             // WHEN: Trying to push again without moving
             PushTileCommand cmd2 = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 3, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 3, Direction.LEFT);
 
             // THEN: Push throws exception (wrong turn state)
             assertThrows(
@@ -364,7 +361,7 @@ class ExecutePushTileUseCaseTest {
 
             // For this use case test, we verify that valid pushes work
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 1, Direction.RIGHT);
 
             // WHEN: Executing a valid push
             assertDoesNotThrow(() -> executePushTileUseCase.execute(currentPlayerId, cmd));
@@ -388,7 +385,7 @@ class ExecutePushTileUseCaseTest {
         void testOutOfBoundsIndexThrowsException() {
             // GIVEN: Command with invalid index (board is 5x5, so max index is 4)
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, 10, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 10, Direction.RIGHT);
 
             // WHEN & THEN: Push throws exception
             assertThrows(
@@ -405,7 +402,7 @@ class ExecutePushTileUseCaseTest {
         void testNegativeIndexThrowsException() {
             // GIVEN: Command with negative index
             PushTileCommand cmd = TestDataBuilder.createPushCommand(
-                    currentPlayerId, -1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, -1, Direction.RIGHT);
 
             // WHEN & THEN: Push throws exception
             assertThrows(

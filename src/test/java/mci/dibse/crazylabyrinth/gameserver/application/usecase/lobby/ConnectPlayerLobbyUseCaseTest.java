@@ -10,7 +10,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -51,7 +51,7 @@ class ConnectPlayerLobbyUseCaseTest {
     private ApplicationEventPublisher applicationEventPublisher;
 
     @Mock
-    private ApplicationDTOMapper applicationDtoMapper;
+    private PlayerStateAssembler playerStateAssembler;
 
     private ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase;
 
@@ -65,7 +65,7 @@ class ConnectPlayerLobbyUseCaseTest {
                 playerContextService,
                 lifecycleService,
                 applicationEventPublisher,
-                applicationDtoMapper,
+                playerStateAssembler,
                 4 // maxPlayers
         );
 
@@ -82,7 +82,6 @@ class ConnectPlayerLobbyUseCaseTest {
             // GIVEN: No existing game
             when(gameRepository.getGame()).thenReturn(null);
             when(gameFactory.createLobby()).thenReturn(lobbyGame);
-            when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
             when(playerContextService.generateToken(any())).thenReturn("token-123");
             ConnectCommand cmd = new ConnectCommand("Alice", null);
 
@@ -102,7 +101,6 @@ class ConnectPlayerLobbyUseCaseTest {
             // GIVEN: Lobby with 1 player
             lobbyGame = TestDataBuilder.createLobbyGame(1);
             MockRepositoryHelper.setupGameRepository(gameRepository, lobbyGame);
-            when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
             when(playerContextService.generateToken(any())).thenReturn("token-123");
             ConnectCommand cmd = new ConnectCommand("Bob", null);
 
@@ -120,7 +118,6 @@ class ConnectPlayerLobbyUseCaseTest {
         void testTokenGeneratedForPlayer() {
             // GIVEN: Existing lobby
             MockRepositoryHelper.setupGameRepository(gameRepository, lobbyGame);
-            when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
             when(playerContextService.generateToken(any())).thenReturn("token-123");
             ConnectCommand cmd = new ConnectCommand("Charlie", null);
 
@@ -136,7 +133,6 @@ class ConnectPlayerLobbyUseCaseTest {
         void testEventsPublishedOnConnection() {
             // GIVEN: Existing lobby
             MockRepositoryHelper.setupGameRepository(gameRepository, lobbyGame);
-            when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
             when(playerContextService.generateToken(any())).thenReturn("token-123");
             ConnectCommand cmd = new ConnectCommand("David", null);
 
@@ -153,7 +149,6 @@ class ConnectPlayerLobbyUseCaseTest {
         void testMultiplePlayersCanJoin() {
             // GIVEN: Empty lobby
             MockRepositoryHelper.setupGameRepository(gameRepository, lobbyGame);
-            when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
             when(playerContextService.generateToken(any())).thenReturn("token-123");
 
             // WHEN: 3 players connect

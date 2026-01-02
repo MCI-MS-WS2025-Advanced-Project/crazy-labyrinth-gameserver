@@ -2,12 +2,13 @@ package mci.dibse.crazylabyrinth.gameserver.event;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
-import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
@@ -177,14 +178,15 @@ class EventStructureTest {
     class ApplicationEventTests {
 
         @Test
-        @DisplayName("UT-EVENT-11: GameStateChangedEvent structure")
-        void testGameStateChangedEvent() {
+        @DisplayName("UT-EVENT-11: GameSnapshot structure")
+        void testGameSnapshotStructure() {
             // WHEN: Create event
-            GameStateChangedEvent event = new GameStateChangedEvent("game-1");
+            Game game = TestDataBuilder.createGameInProgress(2, 0);
+            GameSnapshot event = new GameSnapshot(game, GameSnapshot.Type.UPDATE);
 
             // THEN: Data accessible
             assertNotNull(event);
-            assertEquals("game-1", event.getGameId());
+            assertNotNull(event.getGame());
             assertTrue(event instanceof ApplicationEvent);
         }
 
@@ -202,28 +204,27 @@ class EventStructureTest {
         }
 
         @Test
-        @DisplayName("UT-EVENT-13: PlayerDisconnectedEvent structure")
-        void testPlayerDisconnectedEvent() {
+        @DisplayName("UT-EVENT-13: PlayerInfoChangedEvent structure")
+        void testPlayerInfoChangedEvent() {
             // WHEN: Create event
-            PlayerDisconnectedEvent event = new PlayerDisconnectedEvent("player-1");
+            Game game = TestDataBuilder.createGameInProgress(2, 0);
+            PlayerInfoChangedEvent event = new PlayerInfoChangedEvent(game.getPlayers().get(0));
 
             // THEN: Data accessible
             assertNotNull(event);
-            assertEquals("player-1", event.getPlayerId());
+            assertNotNull(event.getPlayer());
             assertTrue(event instanceof ApplicationEvent);
         }
 
         @Test
-        @DisplayName("UT-EVENT-14: PlayerControlStrategyChangedEvent structure")
-        void testPlayerControlStrategyChangedEvent() {
+        @DisplayName("UT-EVENT-14: PlayerReconnectedToGameEvent structure")
+        void testPlayerReconnectedToGameEvent() {
             // WHEN: Create event
-            PlayerControlStrategyChangedEvent event = new PlayerControlStrategyChangedEvent(
-                    "player-1", PlayerControlStrategy.AI);
+            PlayerReconnectedToGameEvent event = new PlayerReconnectedToGameEvent("player-1");
 
             // THEN: Data accessible
             assertNotNull(event);
             assertEquals("player-1", event.getPlayerId());
-            assertEquals(PlayerControlStrategy.AI, event.getNewStrategy());
             assertTrue(event instanceof ApplicationEvent);
         }
 
@@ -240,22 +241,7 @@ class EventStructureTest {
         }
 
         @Test
-        @DisplayName("UT-EVENT-16: PlayerTurnStartedEvent structure")
-        void testPlayerTurnStartedEvent() {
-            // WHEN: Create event
-            PlayerTurnStartedEvent event = new PlayerTurnStartedEvent(
-                    "player-1", "Alice", null, 60);
-
-            // THEN: Data accessible
-            assertNotNull(event);
-            assertEquals("player-1", event.getCurrentPlayerId());
-            assertEquals("Alice", event.getCurrentPlayerName());
-            assertEquals(60, event.getTurnTimeLimitSeconds());
-            assertTrue(event instanceof ApplicationEvent);
-        }
-
-        @Test
-        @DisplayName("UT-EVENT-17: GameTimerExpiredEvent structure")
+        @DisplayName("UT-EVENT-16: GameTimerExpiredEvent structure")
         void testGameTimerExpiredEvent() {
             // WHEN: Create event
             GameTimerExpiredEvent event = new GameTimerExpiredEvent();
@@ -266,7 +252,7 @@ class EventStructureTest {
         }
 
         @Test
-        @DisplayName("UT-EVENT-18: TurnTimerExpiredEvent structure")
+        @DisplayName("UT-EVENT-17: TurnTimerExpiredEvent structure")
         void testTurnTimerExpiredEvent() {
             // WHEN: Create event
             TurnTimerExpiredEvent event = new TurnTimerExpiredEvent("player-1");
@@ -278,7 +264,7 @@ class EventStructureTest {
         }
 
         @Test
-        @DisplayName("UT-EVENT-19: GameOverNotificationEvent structure")
+        @DisplayName("UT-EVENT-18: GameOverNotificationEvent structure")
         void testGameOverNotificationEvent() {
             // WHEN: Create event
             PlayerGameStats stats = new PlayerGameStats();
@@ -294,7 +280,7 @@ class EventStructureTest {
         }
 
         @Test
-        @DisplayName("UT-EVENT-20: AchievementUnlockedEvent structure")
+        @DisplayName("UT-EVENT-19: AchievementUnlockedEvent structure")
         void testAchievementUnlockedEvent() {
             // WHEN: Create event
             AchievementUnlockedEvent event = new AchievementUnlockedEvent(
@@ -337,19 +323,19 @@ class EventStructureTest {
         }
 
         @Test
-        @DisplayName("UT-EVENT-22: All application events extend ApplicationEvent")
+        @DisplayName("UT-EVENT-20: All application events extend ApplicationEvent")
         void testApplicationEventInheritance() {
             // WHEN: Create various application events
             PlayerGameStats stats = new PlayerGameStats();
             RankingEntry entry = new RankingEntry("p1", 1, 100, stats);
+            Game game = TestDataBuilder.createGameInProgress(2, 0);
 
             ApplicationEvent[] events = {
-                new GameStateChangedEvent("g1"),
+                new GameSnapshot(game, GameSnapshot.Type.UPDATE),
                 new PlayerConnectedEvent("p1", "token"),
-                new PlayerDisconnectedEvent("p1"),
-                new PlayerControlStrategyChangedEvent("p1", PlayerControlStrategy.AI),
+                new PlayerInfoChangedEvent(game.getPlayers().get(0)),
+                new PlayerReconnectedToGameEvent("p1"),
                 new LobbyStateChangedEvent(List.of()),
-                new PlayerTurnStartedEvent("p1", "Alice", null, 60),
                 new GameTimerExpiredEvent(),
                 new TurnTimerExpiredEvent("p1"),
                 new GameOverNotificationEvent("p1", List.of(entry)),

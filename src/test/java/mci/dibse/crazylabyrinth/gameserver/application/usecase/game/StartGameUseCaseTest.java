@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import java.util.*;
 import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
@@ -38,6 +39,7 @@ class StartGameUseCaseTest {
     @Mock private TimerServicePort timerService;
     @Mock private PlayerContextService playerContextService;
     @Mock private DomainEventPublisher eventPublisher;
+    @Mock private ApplicationEventPublisher applicationEventPublisher;
     @Mock private GameConfigurationService configService;
 
     private StartGameUseCase startGameUseCase;
@@ -53,6 +55,7 @@ class StartGameUseCaseTest {
                 timerService,
                 playerContextService,
                 eventPublisher,
+                applicationEventPublisher,
                 configService);
 
         // Setup valid lobby game with 2 players

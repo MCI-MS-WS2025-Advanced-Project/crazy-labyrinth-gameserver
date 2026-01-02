@@ -3,7 +3,9 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.publisher;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,7 +42,8 @@ class ApplicationEventPublisherTest {
     @DisplayName("UT-EVTPUB-01: Events published to Spring")
     void testEventsPublishedToSpring() {
         // GIVEN: Application event
-        GameStateChangedEvent event = new GameStateChangedEvent("game-123");
+        Game game = TestDataBuilder.createGameInProgress(2, 0);
+        GameSnapshot event = new GameSnapshot(game, GameSnapshot.Type.UPDATE);
 
         // WHEN: Publishing event
         publisher.publish(event);
@@ -57,8 +60,10 @@ class ApplicationEventPublisherTest {
     @DisplayName("UT-EVTPUB-02: Multiple events published")
     void testMultipleEventsPublished() {
         // GIVEN: Multiple events
-        GameStateChangedEvent event1 = new GameStateChangedEvent("game-1");
-        GameStateChangedEvent event2 = new GameStateChangedEvent("game-2");
+        Game game1 = TestDataBuilder.createGameInProgress(2, 0);
+        Game game2 = TestDataBuilder.createGameInProgress(2, 0);
+        GameSnapshot event1 = new GameSnapshot(game1, GameSnapshot.Type.START);
+        GameSnapshot event2 = new GameSnapshot(game2, GameSnapshot.Type.UPDATE);
 
         // WHEN: Publishing multiple events
         publisher.publish(event1);

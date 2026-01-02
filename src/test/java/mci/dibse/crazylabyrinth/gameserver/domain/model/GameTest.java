@@ -50,7 +50,7 @@ class GameTest {
                     : player1.getId();
 
             // Move to WAITING_FOR_MOVE state
-            game.executePush(currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(currentPlayerId, 1, Direction.RIGHT);
 
             // WHEN: Other player tries to move
             // THEN: Exception is thrown
@@ -68,12 +68,11 @@ class GameTest {
             Player initialPlayer = game.getCurrentPlayer();
 
             // WHEN: Current player completes full turn (push + move to different position)
-            game.executePush(
-                    initialPlayer.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(initialPlayer.getId(), 1, Direction.RIGHT);
             // Move to adjacent position to avoid triggering win condition
             Coordinates newPosition = new Coordinates(
-                    initialPlayer.getCurrentPosition().x() == 0 ? 1 : 0,  // x is column
-                    initialPlayer.getCurrentPosition().y());  // y is row
+                    initialPlayer.getCurrentPosition().row(),
+                    initialPlayer.getCurrentPosition().column() == 0 ? 1 : 0);
             game.executeMove(initialPlayer.getId(), newPosition);
 
             // THEN: Turn advances to next player
@@ -88,13 +87,13 @@ class GameTest {
             Player current = game.getCurrentPlayer();
 
             // WHEN: Player completes turn
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(current.getId(), 1, Direction.RIGHT);
             assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
 
             // Move to different position to avoid triggering win condition
             Coordinates newPosition = new Coordinates(
-                    current.getCurrentPosition().x() == 0 ? 1 : 0,  // x is column
-                    current.getCurrentPosition().y());  // y is row
+                    current.getCurrentPosition().row(),
+                    current.getCurrentPosition().column() == 0 ? 1 : 0);
             game.executeMove(current.getId(), newPosition);
 
             // THEN: Turn state resets
@@ -127,13 +126,13 @@ class GameTest {
             // GIVEN: Game started, player pushed once
             game.start();
             Player current = game.getCurrentPlayer();
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(current.getId(), 1, Direction.RIGHT);
 
             // WHEN: Player tries to push again without moving
             // THEN: Exception is thrown (wrong turn state)
             assertThrows(
                     GameException.GeneralGameException.class,
-                    () -> game.executePush(current.getId(), 3, Direction.LEFT, List.of(Direction.LEFT, Direction.RIGHT)),
+                    () -> game.executePush(current.getId(), 3, Direction.LEFT),
                     "Cannot push twice in same turn without PUSH_TWICE bonus");
         }
 
@@ -151,7 +150,7 @@ class GameTest {
             Coordinates otherPosition = other.getCurrentPosition();
 
             // WHEN: Pushing
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(current.getId(), 1, Direction.RIGHT);
 
             // WHEN: Current player tries to move to other player's position
             // THEN: Exception is thrown
@@ -168,11 +167,11 @@ class GameTest {
             game.start();
             Player current = game.getCurrentPlayer();
 
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(current.getId(), 1, Direction.RIGHT);
             // Move to different position to avoid triggering win condition
             Coordinates newPosition = new Coordinates(
-                    current.getCurrentPosition().x() == 0 ? 1 : 0,  // x is column
-                    current.getCurrentPosition().y());  // y is row
+                    current.getCurrentPosition().row(),
+                    current.getCurrentPosition().column() == 0 ? 1 : 0);
             game.executeMove(current.getId(), newPosition);
 
             // WHEN: Player tries to move again
@@ -191,8 +190,7 @@ class GameTest {
             Player current = gameWithBlockedPath.getCurrentPlayer();
 
             // WHEN: Pushing
-            gameWithBlockedPath.executePush(
-                    current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            gameWithBlockedPath.executePush(current.getId(), 1, Direction.RIGHT);
 
             // WHEN: Trying to move to center tile which is unreachable
             Coordinates unreachable = new Coordinates(2, 2);
@@ -444,7 +442,7 @@ class GameTest {
             Player current = game.getCurrentPlayer();
 
             // WHEN: Executing push
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(current.getId(), 1, Direction.RIGHT);
 
             // THEN: BoardShiftedEvent is published
             List<DomainEvent> events = game.getDomainEvents();
@@ -457,7 +455,7 @@ class GameTest {
             // GIVEN: Game started, after push
             game.start();
             Player current = game.getCurrentPlayer();
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(current.getId(), 1, Direction.RIGHT);
             game.clearDomainEvents();
 
             // WHEN: Executing move

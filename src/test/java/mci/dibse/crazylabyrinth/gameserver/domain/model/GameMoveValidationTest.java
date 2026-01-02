@@ -57,21 +57,13 @@ class GameMoveValidationTest {
             // THEN: Trying to push fixed row 2 (even index) throws exception
             assertThrows(
                     GameException.InvalidPushException.class,
-                    () -> game.executePush(
-                            current.getId(),
-                            2,
-                            Direction.LEFT,
-                            List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT)),
+                    () -> game.executePush(current.getId(), 2, Direction.LEFT),
                     "Should not be able to push fixed row without bonus");
 
             // THEN: Trying to push fixed column 4 (even index) throws exception
             assertThrows(
                     GameException.InvalidPushException.class,
-                    () -> game.executePush(
-                            current.getId(),
-                            4,
-                            Direction.UP,
-                            List.of(Direction.UP, Direction.LEFT, Direction.RIGHT)),
+                    () -> game.executePush(current.getId(), 4, Direction.UP),
                     "Should not be able to push fixed column without bonus");
         }
 
@@ -94,11 +86,7 @@ class GameMoveValidationTest {
             // WHEN: Pushing movable row 1 (odd index)
             // THEN: Should succeed
             assertDoesNotThrow(
-                    () -> game.executePush(
-                            current.getId(),
-                            1,
-                            Direction.RIGHT,
-                            List.of(Direction.UP, Direction.DOWN, Direction.RIGHT)));
+                    () -> game.executePush(current.getId(), 1, Direction.RIGHT));
         }
     }
 
@@ -128,7 +116,7 @@ class GameMoveValidationTest {
             ensurePlayerIsCurrent(player1);
 
             // WHEN: Player A moves from (0,0) to (6,0), passing through B
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
 
             // THEN: Path should be valid and move should succeed
             assertDoesNotThrow(
@@ -160,7 +148,7 @@ class GameMoveValidationTest {
 
             ensurePlayerIsCurrent(player1);
 
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
 
             // WHEN: Checking if path exists through player B
             Coordinates start = player1.getCurrentPosition();
@@ -189,7 +177,7 @@ class GameMoveValidationTest {
 
             ensurePlayerIsCurrent(player1);
 
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
 
             // WHEN: Player A tries to move to player B's position
             // THEN: Should throw exception (cannot stop on occupied tile)
@@ -274,7 +262,7 @@ class GameMoveValidationTest {
         while (!game.getCurrentPlayer().getId().equals(targetPlayer.getId()) && attempts < maxAttempts) {
             Player current = game.getCurrentPlayer();
             if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+                game.executePush(current.getId(), 1, Direction.RIGHT);
             }
             if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
                 game.executeMove(current.getId(), current.getCurrentPosition());
