@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 
 /**
  * WebSocket DTO for player connection commands.

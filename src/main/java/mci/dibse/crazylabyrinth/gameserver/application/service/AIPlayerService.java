@@ -50,11 +50,11 @@ public class AIPlayerService {
         if (decision.isFullTurn()) {
             AiDecision.PushDecision pushDecision = decision.getPushDecision();
             List<Direction> entrances = calculateTileEntrances(pushDecision.getRotations());
+            //TODO rotate spare tile accordingly
             PushTileCommand pushCmd = new PushTileCommand(
                     playerId,
                     pushDecision.getPushIndex(),
-                    pushDecision.getPushDirection(),
-                    entrances
+                    pushDecision.getPushDirection()
             );
             executePushTileUseCase.execute(playerId, pushCmd);
 

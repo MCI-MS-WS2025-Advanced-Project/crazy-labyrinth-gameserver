@@ -5,6 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.StartGameUse
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteBonusUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteRotateTileUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ConnectPlayerLobbyUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.DisconnectPlayerLobbyUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.ReconnectPlayerGameUseCase;
@@ -25,6 +26,7 @@ public class GameApplicationFacade {
     private final DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase;
     private final StartGameUseCase startGameUseCase;
     private final TogglePlayerAiControlUseCase togglePlayerAiControlUseCase;
+    private final ExecuteRotateTileUseCase executeRotateTileUseCase;
     private final ExecutePushTileUseCase executePushTileUseCase;
     private final ExecuteMovePawnUseCase executeMovePawnUseCase;
     private final ExecuteBonusUseCase executeBonusUseCase;
@@ -39,6 +41,7 @@ public class GameApplicationFacade {
             DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase,
             StartGameUseCase startGameUseCase,
             TogglePlayerAiControlUseCase togglePlayerAiControlUseCase,
+            ExecuteRotateTileUseCase executeRotateTileUseCase,
             ExecutePushTileUseCase executePushTileUseCase,
             ExecuteMovePawnUseCase executeMovePawnUseCase,
             ExecuteBonusUseCase executeBonusUseCase,
@@ -48,6 +51,7 @@ public class GameApplicationFacade {
         this.disconnectPlayerLobbyUseCase = disconnectPlayerLobbyUseCase;
         this.startGameUseCase = startGameUseCase;
         this.togglePlayerAiControlUseCase = togglePlayerAiControlUseCase;
+        this.executeRotateTileUseCase = executeRotateTileUseCase;
         this.executePushTileUseCase = executePushTileUseCase;
         this.executeMovePawnUseCase = executeMovePawnUseCase;
         this.executeBonusUseCase = executeBonusUseCase;
@@ -67,6 +71,12 @@ public class GameApplicationFacade {
         return connectPlayerLobbyUseCase.execute(playerIdToAssign, command);
     }
 
+    /**
+     * Handles a player reconnecting to an ongoing game.
+     *
+     * @param identifierToken the identifier token for reconnection
+     * @return the player ID associated with the token
+     */
     public String reconnectPlayer(String identifierToken) {
         return reconnectPlayerGameUseCase.execute(identifierToken);
     }
@@ -102,6 +112,15 @@ public class GameApplicationFacade {
     }
 
     // ========== Gameplay Operations ==========
+
+    /**
+     * Handles a tile rotation action by a player.
+     *
+     * @param command the rotate tile command with player ID
+     */
+    public void rotateTile(RotateTileCommand command) {
+        executeRotateTileUseCase.execute(command.playerId());
+    }
 
     /**
      * Handles a tile push action by a player.

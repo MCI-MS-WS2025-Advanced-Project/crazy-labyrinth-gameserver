@@ -1,8 +1,9 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Service;
  * Use case for handling player disconnection during active gameplay.
  * <p>
  * Switches a disconnected player to AI control to keep the game running.
+ * Starts a reconnection timeout window; if the player doesn't reconnect
+ * within the timeout, their token is invalidated.
  * If all players disconnect, the game is cancelled and cleanup is performed.
  * </p>
  */
@@ -41,25 +44,37 @@ public class DisconnectPlayerGameUseCase {
     private final ApplicationLifecycleService lifecycleCoordinator;
 
     /**
+     * Port for managing connection timeouts (reconnection window).
+     */
+    private final ConnectionTimeoutPort connectionTimeoutPort;
+
+    /**
      * Constructs a HandlePlayerDisconnectionUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerContextService unified service for player context
      * @param applicationEventPublisher publisher for application events
      * @param lifecycleCoordinator coordinator for lifecycle transitions
+     * @param connectionTimeoutPort port for managing connection timeouts
      */
     public DisconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
             PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
-            ApplicationLifecycleService lifecycleCoordinator) {
+            ApplicationLifecycleService lifecycleCoordinator,
+            ConnectionTimeoutPort connectionTimeoutPort) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.lifecycleCoordinator = lifecycleCoordinator;
+        this.connectionTimeoutPort = connectionTimeoutPort;
     }
 
     /**
      * Executes the player disconnection use case during active gameplay.
+     * <p>
+     * Marks the player as disconnected, switches them to AI control,
+     * starts the reconnection timeout, and notifies other players.
+     * </p>
      * @param playerId the ID of the disconnected player
      */
     public void execute(String playerId) {
@@ -76,12 +91,14 @@ public class DisconnectPlayerGameUseCase {
         playerContextService.setConnected(playerId, false);
         playerContextService.setControlStrategy(playerId, PlayerControlStrategy.AI);
 
+        connectionTimeoutPort.startReconnectTimeout(playerId);
+
         lifecycleCoordinator.handlePlayerDisconnect();
 
         if (playerContextService.areAllPlayersDisconnected()) {
             return;
         }
 
-        applicationEventPublisher.publish(new PlayerDisconnectedEvent(playerId));
+        applicationEventPublisher.publish(new PlayerInfoChangedEvent(game.getPlayer(playerId)));
     }
 }

@@ -62,6 +62,34 @@ public class Tile {
         this.isFixed = isFixed;
         rotateToOrientation(initialEntrances);
     }
+    /**
+     * Rotates the tile 90 degrees clockwise.
+     * <p>
+     * It calculates the new entrance positions based on a standard clockwise rotation
+     * (UP -> RIGHT -> DOWN -> LEFT) and updates the tile's orientation.
+     * </p>
+     */
+    public void rotateClockwise() {
+        List<Direction> newEntrances = new java.util.ArrayList<>();
+
+        for (Direction dir : this.entrances) {
+            newEntrances.add(getNextClockwiseDirection(dir));
+        }
+
+        rotateToOrientation(newEntrances);
+    }
+
+    /**
+     * Helper method to map a direction to its 90-degree clockwise counterpart.
+     */
+    private Direction getNextClockwiseDirection(Direction dir) {
+        return switch (dir) {
+            case UP -> Direction.RIGHT;
+            case RIGHT -> Direction.DOWN;
+            case DOWN -> Direction.LEFT;
+            case LEFT -> Direction.UP;
+        };
+    }
 
     /**
      * Rotates this tile to a new orientation by updating its entrance configuration.

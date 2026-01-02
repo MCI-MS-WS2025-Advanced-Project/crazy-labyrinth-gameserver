@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.game;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
@@ -22,7 +24,8 @@ public class StartGameUseCase {
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
     private final PlayerContextService playerContextService;
-    private final DomainEventPublisher eventPublisher;
+    private final DomainEventPublisher domainEventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final GameConfigurationService configService;
 
     /**
@@ -32,7 +35,8 @@ public class StartGameUseCase {
      * @param gameRepository Repository for accessing and saving game state.
      * @param timerService Service for managing game timers.
      * @param playerContextService Service for managing player context.
-     * @param eventPublisher Publisher for domain events.
+     * @param domainEventPublisher Publisher for domain events.
+     * @param applicationEventPublisher Publisher for application events.
      * @param configService Service for building game configurations.
      */
     public StartGameUseCase(
@@ -40,13 +44,15 @@ public class StartGameUseCase {
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             PlayerContextService playerContextService,
-            DomainEventPublisher eventPublisher,
+            DomainEventPublisher domainEventPublisher,
+            ApplicationEventPublisher applicationEventPublisher,
             GameConfigurationService configService) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.playerContextService = playerContextService;
-        this.eventPublisher = eventPublisher;
+        this.domainEventPublisher = domainEventPublisher;
+        this.applicationEventPublisher = applicationEventPublisher;
         this.configService = configService;
     }
 
@@ -60,10 +66,12 @@ public class StartGameUseCase {
      */
     public void execute(String adminId, StartGameCommand config) {
         Game lobbyGame = gameRepository.getGame();
+
         validateLobbyExists(lobbyGame);
         validateGameInLobby(lobbyGame);
         validateAdminPermission(adminId);
         validateMinimumPlayers(lobbyGame);
+
         var gameConfig = configService.buildGameConfiguration(config);
         Game initializedGame = gameFactory.createInitializedGame(
                 lobbyGame.getPlayers(),
@@ -74,8 +82,11 @@ public class StartGameUseCase {
         );
         initializedGame.start();
         gameRepository.save(initializedGame);
-        eventPublisher.publishEventsFrom(initializedGame);
+
         timerService.startGameTimer(gameConfig.gameDurationInSeconds());
+
+        domainEventPublisher.publishEventsFrom(initializedGame);
+        applicationEventPublisher.publish(new GameSnapshot(initializedGame, GameSnapshot.Type.START));
     }
 
     /**
