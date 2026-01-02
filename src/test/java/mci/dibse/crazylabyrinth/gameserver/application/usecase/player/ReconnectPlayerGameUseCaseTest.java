@@ -10,6 +10,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEven
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerReconnectedToGameEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.PlayerNotFoundException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -150,8 +152,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(null);
 
             // WHEN: Reconnect with invalid token
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            PlayerNotFoundException exception = assertThrows(
+                    PlayerNotFoundException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 
@@ -168,8 +170,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(gameRepository.getGame()).thenReturn(null);
 
             // WHEN: Reconnect with no game
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            ApplicationException exception = assertThrows(
+                    ApplicationException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 
@@ -187,8 +189,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(playerId);
 
             // WHEN: Reconnect to lobby game
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            ApplicationException exception = assertThrows(
+                    ApplicationException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 
@@ -206,8 +208,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(differentPlayerId);
 
             // WHEN: Reconnect with token for player not in game
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            PlayerNotFoundException exception = assertThrows(
+                    PlayerNotFoundException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 

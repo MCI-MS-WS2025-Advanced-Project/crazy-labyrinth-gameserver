@@ -8,6 +8,8 @@ import java.util.*;
 import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.NotAdminException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
@@ -226,7 +228,7 @@ class StartGameUseCaseTest {
 
             // WHEN & THEN: Starting game throws exception
             assertThrows(
-                    GameException.GeneralGameException.class,
+                    ApplicationException.class,
                     () -> startGameUseCase.execute("admin-id", validConfig),
                     "No lobby found");
         }
@@ -243,7 +245,7 @@ class StartGameUseCaseTest {
 
             // WHEN & THEN: Starting game throws exception
             assertThrows(
-                    GameException.GeneralGameException.class,
+                    NotAdminException.class,
                     () -> startGameUseCase.execute("non-admin", validConfig),
                     "Only the admin can start the game");
         }

@@ -10,6 +10,9 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.GameAlreadyStartedException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.LobbyFullException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.UsernameTakenException;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
@@ -176,7 +179,7 @@ class ConnectPlayerLobbyUseCaseTest {
             ConnectCommand cmd = new ConnectCommand("Late", null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(LobbyFullException.class,
                     () -> connectPlayerLobbyUseCase.execute("player-5", cmd));
         }
 
@@ -189,7 +192,7 @@ class ConnectPlayerLobbyUseCaseTest {
             ConnectCommand cmd = new ConnectCommand("Late", null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(GameAlreadyStartedException.class,
                     () -> connectPlayerLobbyUseCase.execute("player-x", cmd));
         }
 
@@ -201,7 +204,7 @@ class ConnectPlayerLobbyUseCaseTest {
             ConnectCommand cmd = new ConnectCommand("   ", null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(IllegalArgumentException.class,
                     () -> connectPlayerLobbyUseCase.execute("player-x", cmd));
         }
 
@@ -215,7 +218,7 @@ class ConnectPlayerLobbyUseCaseTest {
             ConnectCommand cmd = new ConnectCommand(existingName, null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(UsernameTakenException.class,
                     () -> connectPlayerLobbyUseCase.execute("player-x", cmd));
         }
 
@@ -227,7 +230,7 @@ class ConnectPlayerLobbyUseCaseTest {
             ConnectCommand cmd = new ConnectCommand(null, null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(IllegalArgumentException.class,
                     () -> connectPlayerLobbyUseCase.execute("player-x", cmd));
         }
     }

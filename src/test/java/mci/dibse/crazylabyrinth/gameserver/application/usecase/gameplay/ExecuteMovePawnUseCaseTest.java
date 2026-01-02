@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -217,7 +218,7 @@ class ExecuteMovePawnUseCaseTest {
 
             // WHEN & THEN: Move throws exception
             assertThrows(
-                    GameException.GeneralGameException.class,
+                    ApplicationException.class,
                     () -> executeMovePawnUseCase.execute("player0", cmd),
                     "Should throw exception when game not initialized");
         }
