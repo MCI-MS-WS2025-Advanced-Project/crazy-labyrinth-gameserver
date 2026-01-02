@@ -7,7 +7,7 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerTurnStartedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
@@ -64,8 +64,7 @@ class StartPlayerTurnUseCaseTest {
                 timerService,
                 aiPlayerService,
                 playerContextService,
-                applicationEventPublisher,
-                applicationDtoMapper
+                applicationEventPublisher
         );
 
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
@@ -83,8 +82,6 @@ class StartPlayerTurnUseCaseTest {
             // GIVEN: Game in progress
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.isAiControlled(playerId)).thenReturn(false);
-            when(timerService.getTotalTurnTimeSeconds()).thenReturn(60);
-            when(applicationDtoMapper.mapToTileDTO(any())).thenReturn(null);
 
             // WHEN: Start turn
             startPlayerTurnUseCase.execute(playerId);
@@ -99,14 +96,12 @@ class StartPlayerTurnUseCaseTest {
             // GIVEN: Game in progress
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.isAiControlled(playerId)).thenReturn(false);
-            when(timerService.getTotalTurnTimeSeconds()).thenReturn(60);
-            when(applicationDtoMapper.mapToTileDTO(any())).thenReturn(null);
 
             // WHEN: Start turn
             startPlayerTurnUseCase.execute(playerId);
 
-            // THEN: PlayerTurnStartedEvent published
-            verify(applicationEventPublisher).publish(any(PlayerTurnStartedEvent.class));
+            // THEN: GameSnapshot published
+            verify(applicationEventPublisher).publish(any(GameSnapshot.class));
         }
 
         @Test
@@ -115,8 +110,6 @@ class StartPlayerTurnUseCaseTest {
             // GIVEN: Player is AI controlled
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.isAiControlled(playerId)).thenReturn(true);
-            when(timerService.getTotalTurnTimeSeconds()).thenReturn(60);
-            when(applicationDtoMapper.mapToTileDTO(any())).thenReturn(null);
 
             // WHEN: Start turn
             startPlayerTurnUseCase.execute(playerId);
@@ -131,8 +124,6 @@ class StartPlayerTurnUseCaseTest {
             // GIVEN: Player is human controlled
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.isAiControlled(playerId)).thenReturn(false);
-            when(timerService.getTotalTurnTimeSeconds()).thenReturn(60);
-            when(applicationDtoMapper.mapToTileDTO(any())).thenReturn(null);
 
             // WHEN: Start turn
             startPlayerTurnUseCase.execute(playerId);
@@ -147,14 +138,12 @@ class StartPlayerTurnUseCaseTest {
             // GIVEN: Configured turn time
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.isAiControlled(playerId)).thenReturn(false);
-            when(timerService.getTotalTurnTimeSeconds()).thenReturn(120);
-            when(applicationDtoMapper.mapToTileDTO(any())).thenReturn(null);
 
             // WHEN: Start turn
             startPlayerTurnUseCase.execute(playerId);
 
-            // THEN: Timer service queried for configured time
-            verify(timerService).getTotalTurnTimeSeconds();
+            // THEN: Timer started (configured time is internal to timer service)
+            verify(timerService).startTurnTimer(playerId);
         }
     }
 
@@ -182,8 +171,6 @@ class StartPlayerTurnUseCaseTest {
             // GIVEN: AI controlled player
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.isAiControlled(playerId)).thenReturn(true);
-            when(timerService.getTotalTurnTimeSeconds()).thenReturn(60);
-            when(applicationDtoMapper.mapToTileDTO(any())).thenReturn(null);
 
             // WHEN: Start turn
             startPlayerTurnUseCase.execute(playerId);
