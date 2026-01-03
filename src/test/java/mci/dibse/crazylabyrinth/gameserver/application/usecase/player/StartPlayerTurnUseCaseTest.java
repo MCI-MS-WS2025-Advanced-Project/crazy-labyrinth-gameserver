@@ -50,9 +50,6 @@ class StartPlayerTurnUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
-    @Mock
-    private ApplicationDTOMapper applicationDtoMapper;
-
     private StartPlayerTurnUseCase startPlayerTurnUseCase;
 
     private Game game;
@@ -64,8 +61,7 @@ class StartPlayerTurnUseCaseTest {
                 gameRepository,
                 timerService,
                 aiPlayerService,
-                playerContextService,
-                applicationEventPublisher
+                playerContextService
         );
 
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
@@ -92,21 +88,7 @@ class StartPlayerTurnUseCaseTest {
         }
 
         @Test
-        @DisplayName("UT-START-02: Event published with current player info")
-        void testEventPublishedWithCurrentPlayerInfo() {
-            // GIVEN: Game in progress
-            MockRepositoryHelper.setupGameRepository(gameRepository, game);
-            when(playerContextService.isAiControlled(playerId)).thenReturn(false);
-
-            // WHEN: Start turn
-            startPlayerTurnUseCase.execute(playerId);
-
-            // THEN: GameSnapshot published
-            verify(applicationEventPublisher).publish(any(GameSnapshot.class));
-        }
-
-        @Test
-        @DisplayName("UT-START-03: AI executes turn when AI controlled")
+        @DisplayName("UT-START-02: AI executes turn when AI controlled")
         void testAiExecutesTurnWhenAiControlled() {
             // GIVEN: Player is AI controlled
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
@@ -120,7 +102,7 @@ class StartPlayerTurnUseCaseTest {
         }
 
         @Test
-        @DisplayName("UT-START-04: AI does not execute when human controlled")
+        @DisplayName("UT-START-03: AI does not execute when human controlled")
         void testAiDoesNotExecuteWhenHumanControlled() {
             // GIVEN: Player is human controlled
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
@@ -134,7 +116,7 @@ class StartPlayerTurnUseCaseTest {
         }
 
         @Test
-        @DisplayName("UT-START-05: Turn timer uses configured time")
+        @DisplayName("UT-START-04: Turn timer uses configured time")
         void testTurnTimerUsesConfiguredTime() {
             // GIVEN: Configured turn time
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
