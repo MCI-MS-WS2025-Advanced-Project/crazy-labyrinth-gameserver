@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
@@ -16,18 +18,23 @@ public class ExecuteMovePawnUseCase {
 
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
+
 
     /**
      * Constructs the use case with required dependencies.
      *
      * @param gameRepository Repository for accessing and saving game state.
      * @param domainEventPublisher Publisher for domain events.
+     * @param applicationEventPublisher Publisher forapplication events.
      */
     public ExecuteMovePawnUseCase(
             GameRepositoryPort gameRepository,
-            DomainEventPublisher domainEventPublisher) {
+            DomainEventPublisher domainEventPublisher,
+            ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.domainEventPublisher = domainEventPublisher;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -44,9 +51,8 @@ public class ExecuteMovePawnUseCase {
 
         gameRepository.save(game);
 
-        //TODO we potentially want to publish a snapshot if game ends here
-
         domainEventPublisher.publishEventsFrom(game);
+        applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
     }
 
     private Game getGameOrThrow() {

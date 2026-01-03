@@ -1,7 +1,5 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
@@ -21,7 +19,6 @@ public class StartPlayerTurnUseCase {
     private final TimerServicePort timerService;
     private final AIPlayerService aiPlayerService;
     private final PlayerContextService playerContextService;
-    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * Constructs a StartPlayerTurnUseCase with required dependencies.
@@ -30,19 +27,16 @@ public class StartPlayerTurnUseCase {
      * @param timerService            service for managing turn timers
      * @param aiPlayerService         service for executing AI player turns
      * @param playerContextService    unified service for player context
-     * @param applicationEventPublisher event publisher
      */
     public StartPlayerTurnUseCase(
             GameRepositoryPort gameRepository,
             TimerServicePort timerService,
             AIPlayerService aiPlayerService,
-            PlayerContextService playerContextService,
-            ApplicationEventPublisher applicationEventPublisher) {
+            PlayerContextService playerContextService) {
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.aiPlayerService = aiPlayerService;
         this.playerContextService = playerContextService;
-        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -55,8 +49,6 @@ public class StartPlayerTurnUseCase {
         Game game = getGameOrThrow();
 
         timerService.startTurnTimer(playerId);
-
-        applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
 
         if (playerContextService.isAiControlled(playerId)) {
             aiPlayerService.executeFullTurn(game, playerId);

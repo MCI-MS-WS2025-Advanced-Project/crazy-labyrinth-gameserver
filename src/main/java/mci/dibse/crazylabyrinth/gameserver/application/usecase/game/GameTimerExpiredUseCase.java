@@ -41,6 +41,7 @@ public class GameTimerExpiredUseCase {
 
         game.finishGameEarly();
         gameRepository.save(game);
+
         domainEventPublisher.publishEventsFrom(game);
     }
 }

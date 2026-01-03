@@ -101,6 +101,7 @@ public class ExecuteBonusUseCase {
 
     private void saveAndPublishEvents(Game game) {
         gameRepository.save(game);
+
         domainEventPublisher.publishEventsFrom(game);
         applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
     }
