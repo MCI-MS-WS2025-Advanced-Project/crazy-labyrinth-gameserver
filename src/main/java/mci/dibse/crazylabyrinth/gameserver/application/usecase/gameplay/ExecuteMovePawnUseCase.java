@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameFinalizationEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
@@ -53,6 +54,10 @@ public class ExecuteMovePawnUseCase {
 
         domainEventPublisher.publishEventsFrom(game);
         applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
+
+        if (game.getWinner() != null) {
+            applicationEventPublisher.publish(new GameFinalizationEvent(game.getId()));
+        }
     }
 
     private Game getGameOrThrow() {

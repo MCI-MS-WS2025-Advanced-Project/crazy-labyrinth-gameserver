@@ -2,7 +2,6 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameFinishedUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.StartPlayerTurnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -49,29 +48,21 @@ public class DomainEventHandler {
     private final StartPlayerTurnUseCase startPlayerTurnUseCase;
 
     /**
-     * Use case for finalizing game completion.
-     */
-    private final GameFinishedUseCase gameFinishedUseCase;
-
-    /**
      * Constructs a DomainEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
      * @param gameRepository repository for game state
      * @param applicationDtoMapper mapper for application models
      * @param startPlayerTurnUseCase use case for starting player turns
-     * @param gameFinishedUseCase use case for game finalization
      */
     public DomainEventHandler(
             NotificationServicePort notificationService,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
-            StartPlayerTurnUseCase startPlayerTurnUseCase,
-            GameFinishedUseCase gameFinishedUseCase) {
+            StartPlayerTurnUseCase startPlayerTurnUseCase) {
         this.notificationService = notificationService;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
         this.startPlayerTurnUseCase = startPlayerTurnUseCase;
-        this.gameFinishedUseCase = gameFinishedUseCase;
     }
 
     /**
@@ -109,19 +100,5 @@ public class DomainEventHandler {
     public void handleTurnAdvanced(TurnAdvancedEvent event) {
         log.debug("Turn advanced from {} to {}", event.getPreviousPlayerId(), event.getCurrentPlayerId());
         startPlayerTurnUseCase.execute(event.getCurrentPlayerId());
-    }
-
-    /**
-     * Handles GameFinishedEvent by executing game finalization use case.
-     *
-     * @param event the game finished event
-     */
-    @EventListener
-    public void handleGameFinished(GameFinishedEvent event) {
-        Game game = gameRepository.getGame();
-        if (game != null && game.getId().equals(event.getGameId())) {
-            log.debug("Game finished, winner: {}", event.getWinnerId());
-            gameFinishedUseCase.execute(game);
-        }
     }
 }

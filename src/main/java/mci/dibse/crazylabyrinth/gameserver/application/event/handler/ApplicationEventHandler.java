@@ -8,6 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionSt
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameTimerExpiredUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameFinishedUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ReturnToLobbyUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.PlayerTurnTimedOutUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -46,6 +47,11 @@ public class ApplicationEventHandler {
     private final GameTimerExpiredUseCase gameTimerExpiredUseCase;
 
     /**
+     * Use case for finalizing game completion.
+     */
+    private final GameFinishedUseCase gameFinishedUseCase;
+
+    /**
      * Use case for returning players to the lobby after game completion.
      */
     private final ReturnToLobbyUseCase returnToLobbyUseCase;
@@ -79,6 +85,7 @@ public class ApplicationEventHandler {
      * Constructs an ApplicationEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
      * @param gameTimerExpiredUseCase use case for game timer expiration
+     * @param gameFinishedUseCase use case for game finalization
      * @param returnToLobbyUseCase use case for returning players to lobby
      * @param playerTurnTimedOutUseCase use case for timeout handling
      * @param gameRepository repository for game state
@@ -89,6 +96,7 @@ public class ApplicationEventHandler {
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             GameTimerExpiredUseCase gameTimerExpiredUseCase,
+            GameFinishedUseCase gameFinishedUseCase,
             ReturnToLobbyUseCase returnToLobbyUseCase,
             PlayerTurnTimedOutUseCase playerTurnTimedOutUseCase,
             GameRepositoryPort gameRepository,
@@ -97,6 +105,7 @@ public class ApplicationEventHandler {
             PlayerStateAssembler playerStateAssembler) {
         this.notificationService = notificationService;
         this.gameTimerExpiredUseCase = gameTimerExpiredUseCase;
+        this.gameFinishedUseCase = gameFinishedUseCase;
         this.returnToLobbyUseCase = returnToLobbyUseCase;
         this.playerTurnTimedOutUseCase = playerTurnTimedOutUseCase;
         this.gameRepository = gameRepository;
@@ -153,6 +162,20 @@ public class ApplicationEventHandler {
         Game finishedGame = gameRepository.getGame();
         if (finishedGame != null) {
             returnToLobbyUseCase.execute(finishedGame);
+        }
+    }
+
+    /**
+     * Handles GameFinalizationEvent by executing game finalization after the snapshot is sent.
+     * This ensures clients receive the final game state before the game over notification.
+     * @param event the game finalization event
+     */
+    @EventListener
+    public void handleGameFinalization(GameFinalizationEvent event) {
+        Game game = gameRepository.getGame();
+        if (game != null && game.getId().equals(event.getGameId())) {
+            log.debug("Executing game finalization for game: {}", event.getGameId());
+            gameFinishedUseCase.execute(game);
         }
     }
 
