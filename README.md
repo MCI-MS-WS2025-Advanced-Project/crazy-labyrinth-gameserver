@@ -216,7 +216,9 @@ just clean      # Clean build artifacts
 
 ## 📄 License
 
-This project is part of the MCI DIBSE Crazy Labyrinth course project.
+This project is part of the MCI DiBSE Master (Digital Business & Software Engineering) course project at MCI | The Entrepreneurial School®.
+
+**Academic Use Only** - This software is developed as part of academic coursework and is not licensed for commercial use or redistribution without explicit permission from the authors and MCI.
 
 ## 🆘 Support & Troubleshooting
 
