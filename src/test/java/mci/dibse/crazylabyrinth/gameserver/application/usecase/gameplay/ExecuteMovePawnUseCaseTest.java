@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -43,6 +44,9 @@ class ExecuteMovePawnUseCaseTest {
     @Mock
     private DomainEventPublisher domainEventPublisher;
 
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
+
     private ExecuteMovePawnUseCase executeMovePawnUseCase;
     private Game game;
     private String currentPlayerId;
@@ -51,7 +55,8 @@ class ExecuteMovePawnUseCaseTest {
     void setUp() {
         executeMovePawnUseCase = new ExecuteMovePawnUseCase(
                 gameRepository,
-                domainEventPublisher);
+                domainEventPublisher,
+                applicationEventPublisher);
 
         // Create game with fully connected board for easier path testing
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
