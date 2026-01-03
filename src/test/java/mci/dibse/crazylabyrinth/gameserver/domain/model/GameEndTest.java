@@ -55,7 +55,7 @@ class GameEndTest {
             int attempts = 0;
             while (!game.getCurrentPlayer().equals(player1) && attempts < 10) {
                 Player current = game.getCurrentPlayer();
-                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+                game.executePush(current.getId(), 1, Direction.RIGHT);
                 game.executeMove(current.getId(), current.getCurrentPosition());
                 attempts++;
             }
@@ -63,7 +63,7 @@ class GameEndTest {
             game.clearDomainEvents();
 
             // WHEN: Player at home with all treasures collected makes a move back home
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             game.executeMove(player1.getId(), new Coordinates(0, 0));
 
             // THEN: Player should have won
@@ -103,13 +103,13 @@ class GameEndTest {
             int attempts2 = 0;
             while (!game.getCurrentPlayer().equals(player1) && attempts2 < 10) {
                 Player current = game.getCurrentPlayer();
-                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+                game.executePush(current.getId(), 1, Direction.RIGHT);
                 game.executeMove(current.getId(), current.getCurrentPosition());
                 attempts2++;
             }
 
             // WHEN: Player at home but with uncollected treasures makes a move
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             game.executeMove(player1.getId(), new Coordinates(0, 0));
 
             // THEN: Game should continue (player needs to collect treasures first)
@@ -138,7 +138,7 @@ class GameEndTest {
             while ((!game.getCurrentPlayer().equals(player1) || game.getTurnState() != TurnState.WAITING_FOR_PUSH) && attempts3 < 10) {
                 Player current = game.getCurrentPlayer();
                 if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-                    game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+                    game.executePush(current.getId(), 1, Direction.RIGHT);
                 }
                 if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
                     game.executeMove(current.getId(), current.getCurrentPosition());
@@ -150,7 +150,7 @@ class GameEndTest {
             }
 
             // WHEN: Player moves away from home (even with no treasures to collect)
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             game.executeMove(player1.getId(), new Coordinates(0, 1));
 
             // THEN: Game should continue (player has no treasures but not at home either)
@@ -184,7 +184,7 @@ class GameEndTest {
             int attempts4 = 0;
             while (!game.getCurrentPlayer().equals(player1) && attempts4 < 10) {
                 Player current = game.getCurrentPlayer();
-                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+                game.executePush(current.getId(), 1, Direction.RIGHT);
                 game.executeMove(current.getId(), current.getCurrentPosition());
                 attempts4++;
             }
@@ -192,7 +192,7 @@ class GameEndTest {
             game.clearDomainEvents();
 
             // WHEN: Player at home with no treasures makes a move (instant win)
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             game.executeMove(player1.getId(), new Coordinates(0, 0));
 
             // THEN: Winner should be set
@@ -219,7 +219,7 @@ class GameEndTest {
             int attempts5 = 0;
             while (!game.getCurrentPlayer().equals(player1) && attempts5 < 10) {
                 Player current = game.getCurrentPlayer();
-                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+                game.executePush(current.getId(), 1, Direction.RIGHT);
                 game.executeMove(current.getId(), current.getCurrentPosition());
                 attempts5++;
             }
@@ -227,7 +227,7 @@ class GameEndTest {
             game.clearDomainEvents();
 
             // WHEN: Player wins by moving home
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             game.executeMove(player1.getId(), new Coordinates(0, 0));
 
             // THEN: GameFinishedEvent should contain winner ID

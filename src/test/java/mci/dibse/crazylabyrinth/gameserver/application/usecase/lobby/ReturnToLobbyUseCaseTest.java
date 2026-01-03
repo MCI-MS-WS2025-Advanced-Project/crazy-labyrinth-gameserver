@@ -3,11 +3,9 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
@@ -46,9 +44,6 @@ class ReturnToLobbyUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
-    @Mock
-    private ApplicationDTOMapper applicationDtoMapper;
-
     private ReturnToLobbyUseCase returnToLobbyUseCase;
 
     private Game finishedGame;
@@ -61,14 +56,12 @@ class ReturnToLobbyUseCaseTest {
                 gameFactory,
                 playerContextService,
                 lifecycleService,
-                applicationEventPublisher,
-                applicationDtoMapper
+                applicationEventPublisher
         );
 
         finishedGame = TestDataBuilder.createGameInProgress(2, 0);
         newLobby = TestDataBuilder.createLobbyGame(0);
         when(gameFactory.createLobby()).thenReturn(newLobby);
-        when(applicationDtoMapper.getPlayerWithSessionState(any())).thenReturn(java.util.List.of());
     }
 
     @Nested

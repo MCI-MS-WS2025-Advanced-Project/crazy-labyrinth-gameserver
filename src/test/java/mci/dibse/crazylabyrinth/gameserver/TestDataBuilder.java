@@ -359,12 +359,11 @@ public class TestDataBuilder {
      * @param playerId player ID executing the command
      * @param index row/column index to push
      * @param direction push direction
-     * @param spareEntrances entrances of the spare tile
      * @return PushTileCommand instance
      */
     public static PushTileCommand createPushCommand(
-            String playerId, int index, Direction direction, List<Direction> spareEntrances) {
-        return new PushTileCommand(playerId, index, direction, spareEntrances);
+            String playerId, int index, Direction direction) {
+        return new PushTileCommand(playerId, index, direction);
     }
 
     /**
@@ -436,12 +435,11 @@ public class TestDataBuilder {
      * @param playerId player ID
      * @param index row/column index
      * @param direction push direction
-     * @param spareEntrances spare tile entrances
      * @return UsePushFixedCommand instance
      */
     public static UsePushFixedCommand createPushFixedCommand(
-            String playerId, int index, Direction direction, List<Direction> spareEntrances) {
-        return new UsePushFixedCommand(playerId, index, direction, spareEntrances);
+            String playerId, int index, Direction direction) {
+        return new UsePushFixedCommand(playerId, index, direction);
     }
 
     // ========== Treasure and Bonus Creation ==========

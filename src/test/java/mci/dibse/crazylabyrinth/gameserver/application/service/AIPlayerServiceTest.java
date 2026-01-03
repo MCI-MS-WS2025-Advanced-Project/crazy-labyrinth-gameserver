@@ -48,9 +48,9 @@ class AIPlayerServiceTest {
         game = TestDataBuilder.createGameInProgress(2, 0);
 
         // Give players treasures so they don't win immediately
-        game.getPlayers().forEach(player -> {
-            player.getTreasureDeck().addAll(TestDataBuilder.createTreasures(3));
-        });
+        game.getPlayers().forEach(player ->
+            player.getTreasureDeck().addAll(TestDataBuilder.createTreasures(3))
+        );
 
         aiPlayerId = game.getCurrentPlayer().getId();
     }
@@ -114,10 +114,8 @@ class AIPlayerServiceTest {
 
             PushTileCommand pushCmd = pushCaptor.getValue();
             assertNotNull(pushCmd, "Push command should not be null");
-            assertNotNull(pushCmd.playerId(), "Player ID should not be null");
+            assertNotNull(pushCmd.rowOrColIndex(), "Row/column index should not be null");
             assertNotNull(pushCmd.direction(), "Direction should not be null");
-            assertNotNull(pushCmd.tileEntrances(), "Tile entrances should not be null");
-            assertFalse(pushCmd.tileEntrances().isEmpty(), "Tile entrances should not be empty");
         }
 
         /**
@@ -172,10 +170,7 @@ class AIPlayerServiceTest {
         void testAiExecutesMoveOnly() {
             // GIVEN: Game in WAITING_FOR_MOVE state (already pushed)
             game.executePush(aiPlayerId, 1,
-                    mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction.RIGHT,
-                    java.util.List.of(
-                            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction.LEFT,
-                            mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction.RIGHT));
+                    mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction.RIGHT);
 
             // WHEN: AI executes move only
             aiPlayerService.executeMove(game, aiPlayerId);
@@ -253,12 +248,12 @@ class AIPlayerServiceTest {
             verify(executeMovePawnUseCase).execute(eq(aiPlayerId), moveCaptor.capture());
 
             MovePawnCommand moveCmd = moveCaptor.getValue();
-            assertTrue(moveCmd.targetCoordinates().x() >= 0, "X coordinate should be non-negative");
-            assertTrue(moveCmd.targetCoordinates().y() >= 0, "Y coordinate should be non-negative");
-            assertTrue(moveCmd.targetCoordinates().x() < game.getBoard().getCols(),
-                    "X coordinate should be within board bounds");
-            assertTrue(moveCmd.targetCoordinates().y() < game.getBoard().getRows(),
-                    "Y coordinate should be within board bounds");
+            assertTrue(moveCmd.targetCoordinates().row() >= 0, "Row coordinate should be non-negative");
+            assertTrue(moveCmd.targetCoordinates().column() >= 0, "Column coordinate should be non-negative");
+            assertTrue(moveCmd.targetCoordinates().column() < game.getBoard().getCols(),
+                    "Column coordinate should be within board bounds");
+            assertTrue(moveCmd.targetCoordinates().row() < game.getBoard().getRows(),
+                    "Row coordinate should be within board bounds");
         }
     }
 

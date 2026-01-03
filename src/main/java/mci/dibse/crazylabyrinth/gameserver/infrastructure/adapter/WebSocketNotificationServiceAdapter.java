@@ -192,6 +192,28 @@ public class WebSocketNotificationServiceAdapter implements NotificationServiceP
     }
 
     /**
+     * Sends the current game state to a specific player (used for reconnection).
+     * @param playerId the ID of the player to send the game state to
+     * @param gameState the current game state DTO
+     */
+    @Override
+    public void sendGameStateToPlayer(String playerId, GameState gameState) {
+        CurrentTurnInfoDTO currentTurnInfoDTO = new CurrentTurnInfoDTO(
+                gameState.getCurrentPlayerId(),
+                gameState.getCurrentTurnEndTime(),
+                gameState.getCurrentTurnState()
+        );
+
+        GameStateUpdateEventDTO payload = new GameStateUpdateEventDTO(
+                presentationMapper.toPresentation(gameState.getBoard()),
+                presentationMapper.toPresentationPlayerStates(gameState.getPlayers()),
+                currentTurnInfoDTO,
+                gameState.getGameEndTime()
+        );
+        sendToUser(playerId, payload);
+    }
+
+    /**
      * Serializes and broadcasts a payload to all connected clients.
      * @param payload the event payload to broadcast
      */

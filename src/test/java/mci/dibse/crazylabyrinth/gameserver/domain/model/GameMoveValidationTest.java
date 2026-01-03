@@ -57,21 +57,13 @@ class GameMoveValidationTest {
             // THEN: Trying to push fixed row 2 (even index) throws exception
             assertThrows(
                     GameException.InvalidPushException.class,
-                    () -> game.executePush(
-                            current.getId(),
-                            2,
-                            Direction.LEFT,
-                            List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT)),
+                    () -> game.executePush(current.getId(), 2, Direction.LEFT),
                     "Should not be able to push fixed row without bonus");
 
             // THEN: Trying to push fixed column 4 (even index) throws exception
             assertThrows(
                     GameException.InvalidPushException.class,
-                    () -> game.executePush(
-                            current.getId(),
-                            4,
-                            Direction.UP,
-                            List.of(Direction.UP, Direction.LEFT, Direction.RIGHT)),
+                    () -> game.executePush(current.getId(), 4, Direction.UP),
                     "Should not be able to push fixed column without bonus");
         }
 
@@ -94,11 +86,7 @@ class GameMoveValidationTest {
             // WHEN: Pushing movable row 1 (odd index)
             // THEN: Should succeed
             assertDoesNotThrow(
-                    () -> game.executePush(
-                            current.getId(),
-                            1,
-                            Direction.RIGHT,
-                            List.of(Direction.UP, Direction.DOWN, Direction.RIGHT)));
+                    () -> game.executePush(current.getId(), 1, Direction.RIGHT));
         }
     }
 
@@ -114,12 +102,12 @@ class GameMoveValidationTest {
         @DisplayName("Player can move through tiles occupied by other players")
         void testPlayerCanWalkThroughOtherPlayers() {
             // GIVEN: Two players on a straight path
-            // Player A on (0,0), Player B on (3,0)
-            // Continuous path from (0,0) to (6,0)
+            // Player A on (0,0), Player B on (0,3) - both in row 0 (horizontal corridor)
+            // Continuous path from (0,0) to (0,6)
             Board board = createHorizontalCorridorBoard();
 
             player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of(new Treasure(1, "T1")));
-            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of(new Treasure(2, "T2")));
+            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(0, 3), List.of(new Treasure(2, "T2")));
 
             game = new Game(board, new ArrayList<>(List.of(player1, player2)), pathFindingService);
             game.start();
@@ -127,19 +115,19 @@ class GameMoveValidationTest {
             // Ensure Player A is current
             ensurePlayerIsCurrent(player1);
 
-            // WHEN: Player A moves from (0,0) to (6,0), passing through B
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            // WHEN: Player A moves from (0,0) to (0,6), passing through B at (0,3)
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
 
             // THEN: Path should be valid and move should succeed
             assertDoesNotThrow(
-                    () -> game.executeMove(player1.getId(), new Coordinates(6, 0)),
+                    () -> game.executeMove(player1.getId(), new Coordinates(0, 6)),
                     "Player should be able to move through other players");
 
             // Verify player A reached destination
-            assertEquals(new Coordinates(6, 0), player1.getCurrentPosition());
+            assertEquals(new Coordinates(0, 6), player1.getCurrentPosition());
 
             // Verify player B hasn't moved
-            assertEquals(new Coordinates(3, 0), player2.getCurrentPosition());
+            assertEquals(new Coordinates(0, 3), player2.getCurrentPosition());
         }
 
         /**
@@ -153,18 +141,18 @@ class GameMoveValidationTest {
             Board board = createHorizontalCorridorBoard();
 
             player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of(new Treasure(1, "T1")));
-            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of(new Treasure(2, "T2")));
+            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(0, 3), List.of(new Treasure(2, "T2")));
 
             game = new Game(board, new ArrayList<>(List.of(player1, player2)), pathFindingService);
             game.start();
 
             ensurePlayerIsCurrent(player1);
 
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
 
             // WHEN: Checking if path exists through player B
             Coordinates start = player1.getCurrentPosition();
-            Coordinates end = new Coordinates(6, 0);
+            Coordinates end = new Coordinates(0, 6);  // row 0, column 6
 
             // THEN: Path should be found (PathFindingService allows walking over players)
             boolean pathExists = pathFindingService.isPathValid(board, start, end);
@@ -182,20 +170,20 @@ class GameMoveValidationTest {
             Board board = createHorizontalCorridorBoard();
 
             player1 = new Player("p1", "PlayerA", PlayerColor.RED, new Coordinates(0, 0), List.of(new Treasure(1, "T1")));
-            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(3, 0), List.of(new Treasure(2, "T2")));
+            player2 = new Player("p2", "PlayerB", PlayerColor.BLUE, new Coordinates(0, 3), List.of(new Treasure(2, "T2")));
 
             game = new Game(board, new ArrayList<>(List.of(player1, player2)), pathFindingService);
             game.start();
 
             ensurePlayerIsCurrent(player1);
 
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
 
-            // WHEN: Player A tries to move to player B's position
+            // WHEN: Player A tries to move to player B's position (row 0, column 3)
             // THEN: Should throw exception (cannot stop on occupied tile)
             assertThrows(
                     GameException.InvalidMoveException.class,
-                    () -> game.executeMove(player1.getId(), new Coordinates(3, 0)),
+                    () -> game.executeMove(player1.getId(), new Coordinates(0, 3)),
                     "Cannot stop on tile occupied by another player");
         }
     }
@@ -274,7 +262,7 @@ class GameMoveValidationTest {
         while (!game.getCurrentPlayer().getId().equals(targetPlayer.getId()) && attempts < maxAttempts) {
             Player current = game.getCurrentPlayer();
             if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.DOWN, Direction.RIGHT));
+                game.executePush(current.getId(), 1, Direction.RIGHT);
             }
             if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
                 game.executeMove(current.getId(), current.getCurrentPosition());
