@@ -41,8 +41,8 @@ public class ExecuteRotateTileUseCase {
         game.rotateTileClockwise(playerId);
 
         gameRepository.save(game);
-        domainEventPublisher.publishEventsFrom(game);
 
+        domainEventPublisher.publishEventsFrom(game);
         applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
     }
 

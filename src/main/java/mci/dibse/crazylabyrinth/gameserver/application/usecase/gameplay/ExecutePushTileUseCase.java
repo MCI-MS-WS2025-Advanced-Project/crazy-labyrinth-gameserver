@@ -47,8 +47,8 @@ public class ExecutePushTileUseCase {
         game.executePush(playerId, cmd.rowOrColIndex(), cmd.direction());
 
         gameRepository.save(game);
-        domainEventPublisher.publishEventsFrom(game);
 
+        domainEventPublisher.publishEventsFrom(game);
         applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
     }
 
