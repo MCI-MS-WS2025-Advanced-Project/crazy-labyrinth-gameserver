@@ -8,6 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.ConnectionTimeoutService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -38,6 +39,9 @@ class ApplicationLifecycleServiceTest {
     private TimerServicePort timerService;
 
     @Mock
+    private ConnectionTimeoutService connectionTimeoutService;
+
+    @Mock
     private PlayerContextService playerContextService;
 
     @Mock
@@ -50,6 +54,7 @@ class ApplicationLifecycleServiceTest {
         lifecycleService = new ApplicationLifecycleService(
                 gameRepository,
                 timerService,
+                connectionTimeoutService,
                 playerContextService,
                 achievementService
         );
@@ -150,32 +155,12 @@ class ApplicationLifecycleServiceTest {
         void testLobbyReturnStopsTimers() {
             // GIVEN: Finished game
             Game game = TestDataBuilder.createGameInProgress(2, 0);
-            when(playerContextService.isConnected(any())).thenReturn(true);
-            when(playerContextService.getAllStatistics()).thenReturn(new HashMap<>());
-
             // WHEN: Prepare for lobby return
             lifecycleService.prepareForLobbyReturn(game);
 
             // THEN: Timers stopped
             verify(timerService).stopTurnTimer();
             verify(timerService).stopGameTimer();
-        }
-
-        @Test
-        @DisplayName("UT-LIFECYCLE-09: Lobby return evaluates achievements")
-        void testLobbyReturnEvaluatesAchievements() {
-            // GIVEN: Finished game with player stats
-            Game game = TestDataBuilder.createGameInProgress(2, 0);
-            when(playerContextService.isConnected(any())).thenReturn(true);
-
-            Map<String, PlayerGameStats> stats = new HashMap<>();
-            when(playerContextService.getAllStatistics()).thenReturn(stats);
-
-            // WHEN: Prepare for lobby return
-            lifecycleService.prepareForLobbyReturn(game);
-
-            // THEN: Achievements evaluated
-            verify(achievementService).evaluateAndUnlockAchievements(stats);
         }
 
         @Test
@@ -187,7 +172,6 @@ class ApplicationLifecycleServiceTest {
             String player2Id = game.getPlayers().get(1).getId();
             when(playerContextService.isConnected(player1Id)).thenReturn(false);
             when(playerContextService.isConnected(player2Id)).thenReturn(true);
-            when(playerContextService.getAllStatistics()).thenReturn(new HashMap<>());
 
             // WHEN: Prepare for lobby return
             lifecycleService.prepareForLobbyReturn(game);

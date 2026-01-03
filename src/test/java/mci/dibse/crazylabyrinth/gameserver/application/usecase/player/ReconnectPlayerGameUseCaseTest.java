@@ -6,10 +6,13 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
-import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerReconnectedToGameEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.PlayerNotFoundException;
+import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -42,7 +45,7 @@ class ReconnectPlayerGameUseCaseTest {
     private ApplicationEventPublisher applicationEventPublisher;
 
     @Mock
-    private ApplicationDTOMapper applicationDtoMapper;
+    private ConnectionTimeoutPort connectionTimeoutPort;
 
     private ReconnectPlayerGameUseCase reconnectPlayerGameUseCase;
 
@@ -56,7 +59,7 @@ class ReconnectPlayerGameUseCaseTest {
                 gameRepository,
                 playerContextService,
                 applicationEventPublisher,
-                applicationDtoMapper
+                connectionTimeoutPort
         );
 
         // Create game in progress
@@ -75,7 +78,6 @@ class ReconnectPlayerGameUseCaseTest {
             // GIVEN: Valid token, game in progress, player exists
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(playerId);
-            when(applicationDtoMapper.getPlayerWithSessionState(game)).thenReturn(java.util.List.of());
 
             // WHEN: Player reconnects
             String result = reconnectPlayerGameUseCase.execute(token);
@@ -90,7 +92,6 @@ class ReconnectPlayerGameUseCaseTest {
             // GIVEN: Valid token, game in progress, player exists
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(playerId);
-            when(applicationDtoMapper.getPlayerWithSessionState(game)).thenReturn(java.util.List.of());
 
             // WHEN: Player reconnects
             reconnectPlayerGameUseCase.execute(token);
@@ -105,14 +106,14 @@ class ReconnectPlayerGameUseCaseTest {
             // GIVEN: Valid token, game in progress, player exists
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(playerId);
-            when(applicationDtoMapper.getPlayerWithSessionState(game)).thenReturn(java.util.List.of());
 
             // WHEN: Player reconnects
             reconnectPlayerGameUseCase.execute(token);
 
-            // THEN: Both events published
+            // THEN: All reconnection events published
             verify(applicationEventPublisher).publish(any(PlayerConnectedEvent.class));
-            verify(applicationEventPublisher).publish(any(LobbyStateChangedEvent.class));
+            verify(applicationEventPublisher).publish(any(PlayerInfoChangedEvent.class));
+            verify(applicationEventPublisher).publish(any(PlayerReconnectedToGameEvent.class));
         }
 
         @Test
@@ -127,7 +128,6 @@ class ReconnectPlayerGameUseCaseTest {
 
             when(playerContextService.getPlayerIdByToken(token1)).thenReturn(player1Id);
             when(playerContextService.getPlayerIdByToken(token2)).thenReturn(player2Id);
-            when(applicationDtoMapper.getPlayerWithSessionState(game)).thenReturn(java.util.List.of());
 
             // WHEN: Both players reconnect
             String result1 = reconnectPlayerGameUseCase.execute(token1);
@@ -152,8 +152,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(null);
 
             // WHEN: Reconnect with invalid token
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            PlayerNotFoundException exception = assertThrows(
+                    PlayerNotFoundException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 
@@ -170,8 +170,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(gameRepository.getGame()).thenReturn(null);
 
             // WHEN: Reconnect with no game
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            ApplicationException exception = assertThrows(
+                    ApplicationException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 
@@ -189,8 +189,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(playerId);
 
             // WHEN: Reconnect to lobby game
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            ApplicationException exception = assertThrows(
+                    ApplicationException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 
@@ -208,8 +208,8 @@ class ReconnectPlayerGameUseCaseTest {
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(differentPlayerId);
 
             // WHEN: Reconnect with token for player not in game
-            GameException.GeneralGameException exception = assertThrows(
-                    GameException.GeneralGameException.class,
+            PlayerNotFoundException exception = assertThrows(
+                    PlayerNotFoundException.class,
                     () -> reconnectPlayerGameUseCase.execute(token)
             );
 
@@ -229,7 +229,6 @@ class ReconnectPlayerGameUseCaseTest {
             // GIVEN: Player already connected
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.getPlayerIdByToken(token)).thenReturn(playerId);
-            when(applicationDtoMapper.getPlayerWithSessionState(game)).thenReturn(java.util.List.of());
 
             // WHEN: Player reconnects twice
             String result1 = reconnectPlayerGameUseCase.execute(token);

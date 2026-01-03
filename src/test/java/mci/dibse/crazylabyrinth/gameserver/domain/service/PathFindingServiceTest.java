@@ -57,10 +57,10 @@ class PathFindingServiceTest {
         @Test
         @DisplayName("UT-MOVE-06: Path validation - straight horizontal path")
         void testStraightHorizontalPath() {
-            // GIVEN: Board with horizontal corridor
+            // GIVEN: Board with horizontal corridor (1 row × 7 columns)
             Board board = createHorizontalCorridorBoard();
-            Coordinates start = new Coordinates(0, 0);
-            Coordinates end = new Coordinates(6, 0);
+            Coordinates start = new Coordinates(0, 0);  // row 0, column 0
+            Coordinates end = new Coordinates(0, 6);    // row 0, column 6
 
             // WHEN: Checking path along corridor
             boolean result = pathFindingService.isPathValid(board, start, end);

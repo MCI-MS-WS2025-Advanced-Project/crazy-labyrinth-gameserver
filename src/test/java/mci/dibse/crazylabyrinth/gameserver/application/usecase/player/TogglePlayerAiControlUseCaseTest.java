@@ -6,8 +6,9 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrategyChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
@@ -97,14 +98,14 @@ class TogglePlayerAiControlUseCaseTest {
             // WHEN: Toggle AI on
             togglePlayerAiControlUseCase.execute(playerId, true);
 
-            // THEN: Event published with AI strategy
-            ArgumentCaptor<PlayerControlStrategyChangedEvent> captor =
-                    ArgumentCaptor.forClass(PlayerControlStrategyChangedEvent.class);
+            // THEN: Event published with player info
+            ArgumentCaptor<PlayerInfoChangedEvent> captor =
+                    ArgumentCaptor.forClass(PlayerInfoChangedEvent.class);
             verify(applicationEventPublisher).publish(captor.capture());
 
-            PlayerControlStrategyChangedEvent event = captor.getValue();
-            assertEquals(playerId, event.getPlayerId());
-            assertEquals(PlayerControlStrategy.AI, event.getNewStrategy());
+            PlayerInfoChangedEvent event = captor.getValue();
+            assertNotNull(event.getPlayer());
+            assertEquals(playerId, event.getPlayer().getId());
         }
 
         @Test
@@ -116,14 +117,14 @@ class TogglePlayerAiControlUseCaseTest {
             // WHEN: Toggle AI off
             togglePlayerAiControlUseCase.execute(playerId, false);
 
-            // THEN: Event published with HUMAN strategy
-            ArgumentCaptor<PlayerControlStrategyChangedEvent> captor =
-                    ArgumentCaptor.forClass(PlayerControlStrategyChangedEvent.class);
+            // THEN: Event published with player info
+            ArgumentCaptor<PlayerInfoChangedEvent> captor =
+                    ArgumentCaptor.forClass(PlayerInfoChangedEvent.class);
             verify(applicationEventPublisher).publish(captor.capture());
 
-            PlayerControlStrategyChangedEvent event = captor.getValue();
-            assertEquals(playerId, event.getPlayerId());
-            assertEquals(PlayerControlStrategy.HUMAN, event.getNewStrategy());
+            PlayerInfoChangedEvent event = captor.getValue();
+            assertNotNull(event.getPlayer());
+            assertEquals(playerId, event.getPlayer().getId());
         }
     }
 
@@ -138,7 +139,7 @@ class TogglePlayerAiControlUseCaseTest {
             when(gameRepository.getGame()).thenReturn(null);
 
             // WHEN & THEN: Exception thrown
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> togglePlayerAiControlUseCase.execute(playerId, true));
 
             verify(playerContextService, never()).setControlStrategy(any(), any());

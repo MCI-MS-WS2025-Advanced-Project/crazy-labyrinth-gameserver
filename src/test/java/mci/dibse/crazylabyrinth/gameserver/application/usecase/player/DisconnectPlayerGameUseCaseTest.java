@@ -5,9 +5,10 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerDisconnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -43,6 +44,9 @@ class DisconnectPlayerGameUseCaseTest {
     @Mock
     private ApplicationLifecycleService lifecycleService;
 
+    @Mock
+    private ConnectionTimeoutPort connectionTimeoutPort;
+
     private DisconnectPlayerGameUseCase disconnectPlayerGameUseCase;
 
     private Game game;
@@ -54,7 +58,8 @@ class DisconnectPlayerGameUseCaseTest {
                 gameRepository,
                 playerContextService,
                 applicationEventPublisher,
-                lifecycleService
+                lifecycleService,
+                connectionTimeoutPort
         );
 
         // Create game in progress
@@ -108,8 +113,8 @@ class DisconnectPlayerGameUseCaseTest {
             // WHEN: Player disconnects
             disconnectPlayerGameUseCase.execute(playerId);
 
-            // THEN: PlayerDisconnectedEvent published
-            verify(applicationEventPublisher).publish(any(PlayerDisconnectedEvent.class));
+            // THEN: PlayerInfoChangedEvent published
+            verify(applicationEventPublisher).publish(any(PlayerInfoChangedEvent.class));
         }
 
         @Test

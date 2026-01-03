@@ -8,11 +8,11 @@ import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.command.UseBeamCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Bonus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -26,8 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
 
 /**
  * Unit tests for ExecuteBonusUseCase
@@ -64,9 +62,9 @@ class ExecuteBonusUseCaseTest {
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
 
         // Give players treasures so they don't win immediately
-        game.getPlayers().forEach(player -> {
-            player.getTreasureDeck().addAll(TestDataBuilder.createTreasures(3));
-        });
+        game.getPlayers().forEach(player ->
+            player.getTreasureDeck().addAll(TestDataBuilder.createTreasures(3))
+        );
 
         game.start();
 
@@ -106,7 +104,7 @@ class ExecuteBonusUseCaseTest {
             MockRepositoryHelper.verifyGameSaved(gameRepository);
             MockRepositoryHelper.verifyDomainEventsPublished(domainEventPublisher, game);
             MockRepositoryHelper.verifyApplicationEventPublished(
-                    applicationEventPublisher, GameStateChangedEvent.class);
+                    applicationEventPublisher, GameSnapshot.class);
         }
 
         /**
@@ -158,7 +156,7 @@ class ExecuteBonusUseCaseTest {
         @DisplayName("Beam bonus requires WAITING_FOR_PUSH state")
         void testBeamBonusRequiresCorrectTurnState() {
             // GIVEN: Game in WAITING_FOR_MOVE state (after push)
-            game.executePush(currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(currentPlayerId, 1, Direction.RIGHT);
 
             Player currentPlayer = game.getCurrentPlayer();
             currentPlayer.addBonus(BonusType.BEAM);
@@ -260,7 +258,7 @@ class ExecuteBonusUseCaseTest {
 
             // Try to push fixed row (index 2 - not at edge, so no home positions)
             UsePushFixedCommand cmd = TestDataBuilder.createPushFixedCommand(
-                    currentPlayerId, 2, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 2, Direction.RIGHT);
 
             // WHEN: Using push fixed bonus
             assertDoesNotThrow(() -> executeBonusUseCase.executePushFixed(currentPlayerId, cmd));
@@ -278,7 +276,7 @@ class ExecuteBonusUseCaseTest {
         void testPushFixedBonusFailsWhenNotAvailable() {
             // GIVEN: Current player does NOT have Push Fixed bonus
             UsePushFixedCommand cmd = TestDataBuilder.createPushFixedCommand(
-                    currentPlayerId, 2, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 2, Direction.RIGHT);
 
             // WHEN & THEN: Using push fixed without having it throws exception
             assertThrows(
@@ -298,7 +296,7 @@ class ExecuteBonusUseCaseTest {
             currentPlayer.addBonus(BonusType.PUSH_FIXED);
 
             UsePushFixedCommand cmd = TestDataBuilder.createPushFixedCommand(
-                    currentPlayerId, 2, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 2, Direction.RIGHT);
 
             // WHEN: Using push fixed bonus
             executeBonusUseCase.executePushFixed(currentPlayerId, cmd);
@@ -319,7 +317,7 @@ class ExecuteBonusUseCaseTest {
         @DisplayName("UT-BONUS-09: Push Twice allows second push")
         void testPushTwiceBonusAllowsSecondPush() {
             // GIVEN: Current player has Push Twice bonus and already pushed
-            game.executePush(currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(currentPlayerId, 1, Direction.RIGHT);
 
             Player currentPlayer = game.getCurrentPlayer();
             currentPlayer.addBonus(BonusType.PUSH_TWICE);
@@ -339,7 +337,7 @@ class ExecuteBonusUseCaseTest {
         @DisplayName("UT-BONUS-10: Push Twice fails when not available")
         void testPushTwiceBonusFailsWhenNotAvailable() {
             // GIVEN: Current player does NOT have Push Twice bonus, already pushed
-            game.executePush(currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(currentPlayerId, 1, Direction.RIGHT);
 
             // WHEN & THEN: Using push twice without having it throws exception
             assertThrows(
@@ -372,7 +370,7 @@ class ExecuteBonusUseCaseTest {
         @DisplayName("Push Twice transitions to WAITING_FOR_PUSH")
         void testPushTwiceTransitionsToWaitingForPush() {
             // GIVEN: Game in WAITING_FOR_MOVE state after push
-            game.executePush(currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(currentPlayerId, 1, Direction.RIGHT);
 
             Player currentPlayer = game.getCurrentPlayer();
             currentPlayer.addBonus(BonusType.PUSH_TWICE);
@@ -381,10 +379,8 @@ class ExecuteBonusUseCaseTest {
             executeBonusUseCase.executePushTwice(currentPlayerId);
 
             // THEN: Can push again (state is WAITING_FOR_PUSH)
-            // Use the current spare tile's entrances for the second push
             assertDoesNotThrow(() ->
-                    game.executePush(currentPlayerId, 3, Direction.LEFT,
-                            new java.util.ArrayList<>(game.getBoard().getSpareTile().getEntrances())),
+                    game.executePush(currentPlayerId, 3, Direction.LEFT),
                     "Should be able to push again after using push twice bonus");
         }
     }
@@ -405,16 +401,16 @@ class ExecuteBonusUseCaseTest {
             UseBeamCommand beamCmd = TestDataBuilder.createBeamCommand(
                     currentPlayerId, new Coordinates(1, 1));
             UsePushFixedCommand pushFixedCmd = TestDataBuilder.createPushFixedCommand(
-                    currentPlayerId, 0, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                    currentPlayerId, 0, Direction.RIGHT);
 
             // WHEN & THEN: All bonus use cases throw exception
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executeBeam(currentPlayerId, beamCmd));
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executeSwap(currentPlayerId, otherPlayerId));
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executePushFixed(currentPlayerId, pushFixedCmd));
-            assertThrows(GameException.GeneralGameException.class,
+            assertThrows(ApplicationException.class,
                     () -> executeBonusUseCase.executePushTwice(currentPlayerId));
         }
 
@@ -460,7 +456,7 @@ class ExecuteBonusUseCaseTest {
             executeBonusUseCase.executeBeam(currentPlayerId, beamCmd);
 
             // THEN: Application event published
-            verify(applicationEventPublisher, atLeastOnce()).publish(any(GameStateChangedEvent.class));
+            verify(applicationEventPublisher, atLeastOnce()).publish(any(GameSnapshot.class));
 
             // AND: Domain events published
             verify(domainEventPublisher, atLeastOnce()).publishEventsFrom(any(Game.class));

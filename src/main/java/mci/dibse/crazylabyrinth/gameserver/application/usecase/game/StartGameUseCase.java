@@ -4,10 +4,11 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.NotAdminException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -62,7 +63,8 @@ public class StartGameUseCase {
      *
      * @param adminId ID of the admin player.
      * @param config Game configuration command.
-     * @throws GameException.GeneralGameException if validation fails.
+     * @throws ApplicationException if lobby doesn't exist
+     * @throws NotAdminException if the requesting player is not the admin
      */
     public void execute(String adminId, StartGameCommand config) {
         Game lobbyGame = gameRepository.getGame();
@@ -96,7 +98,7 @@ public class StartGameUseCase {
      */
     private void validateLobbyExists(Game lobbyGame) {
         if (lobbyGame == null) {
-            throw new GameException.GeneralGameException("No lobby found. Connect players first.");
+            throw new ApplicationException("No lobby found. Connect players first.");
         }
     }
 
@@ -116,7 +118,7 @@ public class StartGameUseCase {
      */
     private void validateAdminPermission(String adminId) {
         if (!playerContextService.isAdmin(adminId)) {
-            throw new GameException.GeneralGameException("Only the admin can start the game.");
+            throw new NotAdminException("Only the admin can start the game.");
         }
     }
 

@@ -4,11 +4,12 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.GameAlreadyStartedException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.LobbyFullException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.UsernameTakenException;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -18,7 +19,6 @@ import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -104,7 +104,10 @@ public class ConnectPlayerLobbyUseCase {
      * @param playerIdToAssign the player ID to assign to the new player
      * @param cmd the connect command with player information
      * @return the player ID of the newly connected player
-     * @throws GameException.GeneralGameException if validation fails
+     * @throws GameAlreadyStartedException if the game has already started
+     * @throws LobbyFullException if the lobby is full
+     * @throws UsernameTakenException if the username is already taken
+     * @throws IllegalArgumentException if the username is empty or null
      */
     public String execute(String playerIdToAssign, ConnectCommand cmd) {
         Game game = getOrCreateLobby();
@@ -144,17 +147,17 @@ public class ConnectPlayerLobbyUseCase {
 
     private void validateCanJoin(Game game) {
         if (game.getStatus() != GameStatus.LOBBY) {
-            throw new GameException.GeneralGameException("Cannot join a game in progress.");
+            throw new GameAlreadyStartedException("Cannot join a game in progress.");
         }
 
         if (game.getPlayers().size() >= maxPlayers) {
-            throw new GameException.GeneralGameException("Lobby is full.");
+            throw new LobbyFullException("Lobby is full.");
         }
     }
 
     private void validateUsername(Game game, String username) {
         if (username == null || username.trim().isEmpty()) {
-            throw new GameException.GeneralGameException("Username cannot be empty.");
+            throw new IllegalArgumentException("Username cannot be empty.");
         }
 
         String trimmedUsername = username.trim();
@@ -162,7 +165,7 @@ public class ConnectPlayerLobbyUseCase {
                 .anyMatch(p -> p.getName() != null && p.getName().equalsIgnoreCase(trimmedUsername));
 
         if (usernameTaken) {
-            throw new GameException.GeneralGameException("Username already taken.");
+            throw new UsernameTakenException("Username already taken.");
         }
     }
 

@@ -1,21 +1,17 @@
 package mci.dibse.crazylabyrinth.gameserver.application.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
+import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
-import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Unit tests for ApplicationDTOMapper
@@ -23,12 +19,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
  * Maps to test cases: UT-MAPPER-01 through UT-MAPPER-08
  * Requirements: S12.1.1 (DTO Mapping)
  */
-@ExtendWith(MockitoExtension.class)
 @DisplayName("ApplicationDTOMapper Tests")
 class ApplicationDTOMapperTest {
-
-    @Mock
-    private PlayerContextService playerContextService;
 
     private ApplicationDTOMapper mapper;
 
@@ -36,7 +28,7 @@ class ApplicationDTOMapperTest {
 
     @BeforeEach
     void setUp() {
-        mapper = new ApplicationDTOMapper(playerContextService);
+        mapper = new ApplicationDTOMapper();
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
         game.start();
     }
@@ -48,67 +40,56 @@ class ApplicationDTOMapperTest {
         @Test
         @DisplayName("UT-MAPPER-01: Maps game state with all fields")
         void testMapsGameStateWithAllFields() {
-            // GIVEN: Game in progress
-            when(playerContextService.isAdmin(any())).thenReturn(false);
-            when(playerContextService.isAiControlled(any())).thenReturn(false);
+            // GIVEN: Game in progress with player states
+            List<PlayerWithSessionState> playerStates = List.of();
 
             // WHEN: Map to DTO
-            GameState state = mapper.mapToGameStateDTO(game);
+            GameState state = mapper.mapToGameStateDTO(game, playerStates, null, null);
 
             // THEN: All fields mapped
             assertNotNull(state);
             assertEquals(game.getId(), state.getGameId());
             assertEquals(game.getStatus().name(), state.getGameStatus());
             assertNotNull(state.getBoard());
-            assertNotNull(state.getPlayers());
-            assertEquals(2, state.getPlayers().size());
         }
 
         @Test
-        @DisplayName("UT-MAPPER-02: Maps player admin status")
-        void testMapsPlayerAdminStatus() {
-            // GIVEN: First player is admin, second is not
-            String player1Id = game.getPlayers().get(0).getId();
-            String player2Id = game.getPlayers().get(1).getId();
-            when(playerContextService.isAdmin(player1Id)).thenReturn(true);
-            when(playerContextService.isAdmin(player2Id)).thenReturn(false);
-            when(playerContextService.isAiControlled(player1Id)).thenReturn(false);
-            when(playerContextService.isAiControlled(player2Id)).thenReturn(false);
+        @DisplayName("UT-MAPPER-02: Maps board correctly")
+        void testMapsBoardCorrectly() {
+            // GIVEN: Game with board
+            List<PlayerWithSessionState> playerStates = List.of();
 
             // WHEN: Map to DTO
-            GameState state = mapper.mapToGameStateDTO(game);
+            GameState state = mapper.mapToGameStateDTO(game, playerStates, null, null);
 
-            // THEN: Admin status in DTO
-            verify(playerContextService).isAdmin(player1Id);
+            // THEN: Board is mapped
+            assertNotNull(state.getBoard());
+            assertNotNull(state.getBoard().getTiles());
+            assertNotNull(state.getBoard().getSpareTile());
         }
 
         @Test
-        @DisplayName("UT-MAPPER-03: Maps player AI control status")
-        void testMapsPlayerAiControlStatus() {
-            // GIVEN: Second player is AI controlled, first is not
-            String player1Id = game.getPlayers().get(0).getId();
-            String player2Id = game.getPlayers().get(1).getId();
-            when(playerContextService.isAdmin(player1Id)).thenReturn(false);
-            when(playerContextService.isAdmin(player2Id)).thenReturn(false);
-            when(playerContextService.isAiControlled(player1Id)).thenReturn(false);
-            when(playerContextService.isAiControlled(player2Id)).thenReturn(true);
+        @DisplayName("UT-MAPPER-03: Maps game with finished status")
+        void testMapsGameWithFinishedStatus() {
+            // GIVEN: Game marked as finished
+            game.getPlayers().get(0).getTreasureDeck().clear();
+            List<PlayerWithSessionState> playerStates = List.of();
 
             // WHEN: Map to DTO
-            GameState state = mapper.mapToGameStateDTO(game);
+            GameState state = mapper.mapToGameStateDTO(game, playerStates, null, null);
 
-            // THEN: AI control status queried
-            verify(playerContextService).isAiControlled(player2Id);
+            // THEN: Status is mapped correctly
+            assertNotNull(state.getGameStatus());
         }
 
         @Test
         @DisplayName("UT-MAPPER-04: Maps current player ID")
         void testMapsCurrentPlayerId() {
             // GIVEN: Game with current player
-            when(playerContextService.isAdmin(any())).thenReturn(false);
-            when(playerContextService.isAiControlled(any())).thenReturn(false);
+            List<PlayerWithSessionState> playerStates = List.of();
 
             // WHEN: Map to DTO
-            GameState state = mapper.mapToGameStateDTO(game);
+            GameState state = mapper.mapToGameStateDTO(game, playerStates, null, null);
 
             // THEN: Current player ID mapped
             assertEquals(game.getCurrentPlayer().getId(), state.getCurrentPlayerId());
@@ -118,14 +99,13 @@ class ApplicationDTOMapperTest {
         @DisplayName("UT-MAPPER-05: Maps turn state")
         void testMapsTurnState() {
             // GIVEN: Game with turn state
-            when(playerContextService.isAdmin(any())).thenReturn(false);
-            when(playerContextService.isAiControlled(any())).thenReturn(false);
+            List<PlayerWithSessionState> playerStates = List.of();
 
             // WHEN: Map to DTO
-            GameState state = mapper.mapToGameStateDTO(game);
+            GameState state = mapper.mapToGameStateDTO(game, playerStates, null, null);
 
             // THEN: Turn state mapped
-            assertEquals(game.getTurnState().name(), state.getCurrentTurnState());
+            assertEquals(game.getTurnState(), state.getCurrentTurnState());
         }
     }
 
@@ -144,41 +124,6 @@ class ApplicationDTOMapperTest {
 
             // THEN: Tile mapped
             assertNotNull(tileDto);
-        }
-    }
-
-    @Nested
-    @DisplayName("Player With Session State")
-    class PlayerSessionMappingTests {
-
-        @Test
-        @DisplayName("UT-MAPPER-07: Gets player with session state")
-        void testGetsPlayerWithSessionState() {
-            // GIVEN: Game with players
-            when(playerContextService.isAdmin(any())).thenReturn(false);
-            when(playerContextService.isAiControlled(any())).thenReturn(false);
-
-            // WHEN: Get player with session state
-            var players = mapper.getPlayerWithSessionState(game);
-
-            // THEN: Players returned
-            assertNotNull(players);
-            assertEquals(2, players.size());
-        }
-
-        @Test
-        @DisplayName("UT-MAPPER-08: Queries session state for all players")
-        void testQueriesSessionStateForAllPlayers() {
-            // GIVEN: Game with 2 players
-            when(playerContextService.isAdmin(any())).thenReturn(false);
-            when(playerContextService.isAiControlled(any())).thenReturn(false);
-
-            // WHEN: Get player with session state
-            mapper.getPlayerWithSessionState(game);
-
-            // THEN: Session state queried for each player
-            verify(playerContextService, times(2)).isAdmin(any());
-            verify(playerContextService, times(2)).isAiControlled(any());
         }
     }
 }

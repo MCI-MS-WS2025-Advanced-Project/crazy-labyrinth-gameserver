@@ -4,14 +4,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameStateChangedEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
@@ -44,9 +43,6 @@ class ExecuteMovePawnUseCaseTest {
     @Mock
     private DomainEventPublisher domainEventPublisher;
 
-    @Mock
-    private ApplicationEventPublisher applicationEventPublisher;
-
     private ExecuteMovePawnUseCase executeMovePawnUseCase;
     private Game game;
     private String currentPlayerId;
@@ -55,22 +51,21 @@ class ExecuteMovePawnUseCaseTest {
     void setUp() {
         executeMovePawnUseCase = new ExecuteMovePawnUseCase(
                 gameRepository,
-                domainEventPublisher,
-                applicationEventPublisher);
+                domainEventPublisher);
 
         // Create game with fully connected board for easier path testing
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
 
         // Give players treasures so they don't win immediately (hasWon requires empty deck AND home position)
-        game.getPlayers().forEach(player -> {
-            player.getTreasureDeck().addAll(TestDataBuilder.createTreasures(3));
-        });
+        game.getPlayers().forEach(player ->
+            player.getTreasureDeck().addAll(TestDataBuilder.createTreasures(3))
+        );
 
         game.start();
 
         // Execute initial push to reach WAITING_FOR_MOVE state
         currentPlayerId = game.getCurrentPlayer().getId();
-        game.executePush(currentPlayerId, 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+        game.executePush(currentPlayerId, 1, Direction.RIGHT);
 
         // Setup repository to return the game
         MockRepositoryHelper.setupGameRepository(gameRepository, game);
@@ -93,8 +88,8 @@ class ExecuteMovePawnUseCaseTest {
 
             // Find an adjacent reachable position (in fully connected board, adjacent tiles are reachable)
             Coordinates targetPos = new Coordinates(
-                    currentPos.x() == 0 ? 1 : currentPos.x() - 1,
-                    currentPos.y());
+                    currentPos.row(),
+                    currentPos.column() == 0 ? 1 : currentPos.column() - 1);
 
             MovePawnCommand cmd = TestDataBuilder.createMoveCommand(currentPlayerId, targetPos);
 
@@ -104,8 +99,6 @@ class ExecuteMovePawnUseCaseTest {
             // THEN: Game is saved and events are published
             MockRepositoryHelper.verifyGameSaved(gameRepository);
             MockRepositoryHelper.verifyDomainEventsPublished(domainEventPublisher, game);
-            MockRepositoryHelper.verifyApplicationEventPublished(
-                    applicationEventPublisher, GameStateChangedEvent.class);
         }
 
         /**
@@ -128,23 +121,6 @@ class ExecuteMovePawnUseCaseTest {
             MockRepositoryHelper.verifyGameSaved(gameRepository);
         }
 
-        /**
-         * Verifies that GameStateChangedEvent is published after move
-         */
-        @Test
-        @DisplayName("GameStateChangedEvent is published after move")
-        void testGameStateChangedEventIsPublished() {
-            // GIVEN: Valid move command
-            Player currentPlayer = game.getCurrentPlayer();
-            Coordinates currentPos = currentPlayer.getCurrentPosition();
-            MovePawnCommand cmd = TestDataBuilder.createMoveCommand(currentPlayerId, currentPos);
-
-            // WHEN: Executing move
-            executeMovePawnUseCase.execute(currentPlayerId, cmd);
-
-            // THEN: Application event is published
-            verify(applicationEventPublisher).publish(any(GameStateChangedEvent.class));
-        }
 
         /**
          * Verifies that game state is persisted after move
@@ -242,7 +218,7 @@ class ExecuteMovePawnUseCaseTest {
 
             // WHEN & THEN: Move throws exception
             assertThrows(
-                    GameException.GeneralGameException.class,
+                    ApplicationException.class,
                     () -> executeMovePawnUseCase.execute("player0", cmd),
                     "Should throw exception when game not initialized");
         }

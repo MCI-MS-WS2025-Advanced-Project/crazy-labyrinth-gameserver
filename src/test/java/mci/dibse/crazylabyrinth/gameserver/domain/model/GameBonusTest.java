@@ -205,10 +205,8 @@ class GameBonusTest {
             player1.addBonus(BonusType.PUSH_FIXED);
 
             // WHEN: Using bonus to push fixed row 2
-            // After ensurePlayer1IsCurrent, spare tile is now T_SHAPE, use valid T-SHAPE orientation
             assertDoesNotThrow(
-                    () -> game.executePushFixedBonus(
-                            player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT)));
+                    () -> game.executePushFixedBonus(player1.getId(), 2, Direction.LEFT));
 
             // THEN: Bonus is consumed
             assertFalse(player1.getAvailableBonuses().contains(BonusType.PUSH_FIXED));
@@ -224,9 +222,7 @@ class GameBonusTest {
             assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
 
             // WHEN: Using bonus
-            // After ensurePlayer1IsCurrent, spare tile is now T_SHAPE, use valid T-SHAPE orientation
-            game.executePushFixedBonus(
-                    player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT));
+            game.executePushFixedBonus(player1.getId(), 2, Direction.LEFT);
 
             // THEN: State transitions
             assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
@@ -240,11 +236,9 @@ class GameBonusTest {
             ensurePlayer1IsCurrent();
 
             // WHEN & THEN: Trying to use throws exception
-            // After ensurePlayer1IsCurrent, spare tile is now T_SHAPE, use valid T-SHAPE orientation
             assertThrows(
                     GameException.BonusNotAvailableException.class,
-                    () -> game.executePushFixedBonus(
-                            player1.getId(), 2, Direction.LEFT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT)));
+                    () -> game.executePushFixedBonus(player1.getId(), 2, Direction.LEFT));
         }
     }
 
@@ -260,8 +254,8 @@ class GameBonusTest {
             ensurePlayer1IsCurrent();
             player1.addBonus(BonusType.PUSH_TWICE);
 
-            // First push: spare is T_SHAPE now, use valid T-SHAPE orientation
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT));
+            // First push
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
 
             // WHEN: Using PUSH_TWICE bonus
@@ -270,10 +264,9 @@ class GameBonusTest {
             // THEN: State returns to WAITING_FOR_PUSH
             assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
 
-            // THEN: Can push again - spare is still T_SHAPE, use valid T-SHAPE orientation
+            // THEN: Can push again
             assertDoesNotThrow(
-                    () -> game.executePush(
-                            player1.getId(), 3, Direction.LEFT, List.of(Direction.UP, Direction.LEFT, Direction.RIGHT)));
+                    () -> game.executePush(player1.getId(), 3, Direction.LEFT));
         }
 
         @Test
@@ -283,8 +276,7 @@ class GameBonusTest {
             game.start();
             ensurePlayer1IsCurrent();
             player1.addBonus(BonusType.PUSH_TWICE);
-            // Spare is T_SHAPE now, use valid T-SHAPE orientation
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.DOWN, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             assertTrue(player1.getAvailableBonuses().contains(BonusType.PUSH_TWICE));
 
             // WHEN: Using bonus
@@ -327,8 +319,7 @@ class GameBonusTest {
             Coordinates bonusPosition = new Coordinates(2, 2);
 
             // WHEN: Player pushes and moves to bonus tile
-            gameWithBonus.executePush(
-                    current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            gameWithBonus.executePush(current.getId(), 1, Direction.RIGHT);
 
             int bonusCountBefore = current.getAvailableBonuses().size();
             gameWithBonus.executeMove(current.getId(), bonusPosition);
@@ -489,7 +480,7 @@ class GameBonusTest {
         if (!game.getCurrentPlayer().getId().equals(player1.getId())) {
             Player current = game.getCurrentPlayer();
             if (game.getTurnState() == TurnState.WAITING_FOR_PUSH) {
-                game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+                game.executePush(current.getId(), 1, Direction.RIGHT);
             }
             if (game.getTurnState() == TurnState.WAITING_FOR_MOVE) {
                 game.executeMove(current.getId(), current.getCurrentPosition());
@@ -500,12 +491,11 @@ class GameBonusTest {
             }
         } else {
             // Player1 is already current, but do one push-move cycle to normalize spare tile
-            // This ensures spare is always T_SHAPE after calling this method
-            game.executePush(player1.getId(), 1, Direction.RIGHT, List.of(Direction.LEFT, Direction.RIGHT));
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
             game.executeMove(player1.getId(), player1.getCurrentPosition());
             // After completing turn, advance to next player and back to player1
             Player current = game.getCurrentPlayer();
-            game.executePush(current.getId(), 1, Direction.RIGHT, List.of(Direction.UP, Direction.LEFT, Direction.RIGHT));
+            game.executePush(current.getId(), 1, Direction.RIGHT);
             game.executeMove(current.getId(), current.getCurrentPosition());
 
             if (!game.getCurrentPlayer().getId().equals(player1.getId())) {
