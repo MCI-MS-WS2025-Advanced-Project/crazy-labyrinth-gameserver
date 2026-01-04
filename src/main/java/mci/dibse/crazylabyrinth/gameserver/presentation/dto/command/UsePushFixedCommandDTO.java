@@ -3,9 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.command;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 
@@ -19,25 +17,16 @@ public record UsePushFixedCommandDTO(
     Integer rowOrColIndex,
 
     @NotNull(message = "Direction cannot be null")
-    Direction direction,
-
-    @NotNull(message = "Tile entrances cannot be null")
-    @NotEmpty(message = "Tile must have at least one entrance")
-    List<@NotNull Direction> tileEntrances
+    Direction direction
 ) implements CommandDTO {
 
     @JsonCreator
     public UsePushFixedCommandDTO(
             @JsonProperty("rowOrColIndex") Integer rowOrColIndex,
-            @JsonProperty("direction") String directionStr,
-            @JsonProperty("tileEntrances") List<String> tileEntranceStrs) {
+            @JsonProperty("direction") String directionStr) {
         this(
             rowOrColIndex,
-            parseDirection(directionStr, "direction"),
-            tileEntranceStrs == null ? null :
-                tileEntranceStrs.stream()
-                    .map(s -> parseDirection(s, "tileEntrances"))
-                    .toList()
+            parseDirection(directionStr, "direction")
         );
     }
 
