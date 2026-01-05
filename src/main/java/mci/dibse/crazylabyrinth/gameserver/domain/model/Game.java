@@ -441,6 +441,8 @@ public class Game {
         // Check win condition - game finishes itself when player wins
         if (player.hasWon()) {
             finishWithCurrentPlayerAsWinner();
+        } else {
+            turnState = TurnState.WAITING_FOR_MOVE;
         }
 
     }
@@ -478,6 +480,8 @@ public class Game {
         // Check win condition - game finishes itself when player wins
         if (actor.hasWon()) {
             finishWithCurrentPlayerAsWinner();
+        } else {
+            turnState = TurnState.WAITING_FOR_MOVE;
         }
 
     }
