@@ -34,11 +34,14 @@ public record PushTileCommandDTO(
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " cannot be null or blank");
         }
+
+        String sanitized = value.trim().replaceAll("[^a-zA-Z]", "");
+
         try {
-            return Direction.valueOf(value.toUpperCase());
+            return Direction.valueOf(sanitized.toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(
-                "Invalid " + fieldName + ": '" + value + "'. Must be one of: UP, DOWN, LEFT, RIGHT",
+                "Invalid " + fieldName + ": '" + sanitized + "'. Must be one of: UP, DOWN, LEFT, RIGHT",
                 e
             );
         }
