@@ -144,6 +144,10 @@ Domain → Domain Event → Application Event Handler → Application Event → 
 - **`mapper/`**: DTO ↔ Command/Model mappings
   - `CommandMapper`: DTO to command objects
   - `EventMapper`: Domain/Application models to DTOs
+  - `SafeStringValidator`: Validator rejecting injection attacks
+  - `@SafeString`: Custom Jakarta Validation annotation
+- **`validation/`**: Custom input validation (Security)
+
   
 - **`exception/`**: Presentation-level exceptions
 
