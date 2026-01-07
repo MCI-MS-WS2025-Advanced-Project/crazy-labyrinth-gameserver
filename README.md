@@ -145,7 +145,7 @@ The server implements a WebSocket-based API with JSON messages. All messages use
 - `ACTION_ERROR` - Command failures
 - `GAME_OVER` - Final results
 
-Full API specification: [gameserver-spec.yaml](docs/websocket-protocol.yaml) (AsyncAPI 2.6.0)
+Full API specification: [gameserver-spec.yaml](docs/messaging-spec.yaml) (AsyncAPI 2.6.0)
 
 ## 🧪 Testing
 
@@ -204,7 +204,7 @@ just clean      # Clean build artifacts
 - [Architecture & Design](docs/ARCHITECTURE.md) - Detailed architecture, patterns, and decisions
 - [Configuration Guide](docs/CONFIGURATION.md) - Complete configuration reference
 - [Testing Guide](docs/TESTING.md) - Testing strategies and best practices
-- [API Specification](docs/websocket-protocol.yaml) - Complete WebSocket API documentation
+- [API Specification](docs/messaging-spec.yaml) - Complete WebSocket API documentation
 - [Deployment Guide](docs/DEPLOYMENT.md) - Production deployment instructions
 
 ## 🤝 Contributing
