@@ -21,7 +21,7 @@ Welcome to The Amazing Labyrinth game server documentation. This directory conta
   - All commands and events
   - Client implementation examples
   - Best practices
-  - See also: [AsyncAPI Specification](websocket-protocol.yaml)
+  - See also: [AsyncAPI Specification](messaging-spec.yaml)
 
 - **[Testing Guide](TESTING.md)** - Testing strategies and best practices
   - Test structure and organization
@@ -83,13 +83,13 @@ crazy-labyrinth-gameserver/
 |-------|----------|
 | Installation | [README - Quick Start](../README.md#quick-start) |
 | Architecture | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| WebSocket API | [API.md](API.md), [gameserver-spec.yaml](websocket-protocol.yaml) |
+| WebSocket API | [API.md](API.md), [gameserver-spec.yaml](messaging-spec.yaml) |
 | Configuration | [CONFIGURATION.md](CONFIGURATION.md) |
 | Testing | [TESTING.md](TESTING.md) |
 | Deployment | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Troubleshooting | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Game Rules | [gameserver-spec.yaml](websocket-protocol.yaml) description |
+| Game Rules | [gameserver-spec.yaml](messaging-spec.yaml) description |
 
 ### By Question
 
@@ -133,7 +133,7 @@ When making changes:
 
 | Change Type | Update This |
 |-------------|-------------|
-| API commands/events | [API.md](API.md) + [gameserver-spec.yaml](websocket-protocol.yaml) |
+| API commands/events | [API.md](API.md) + [gameserver-spec.yaml](messaging-spec.yaml) |
 | Configuration properties | [CONFIGURATION.md](CONFIGURATION.md) |
 | Architecture/design | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Build/run process | [README.md](../README.md) |
