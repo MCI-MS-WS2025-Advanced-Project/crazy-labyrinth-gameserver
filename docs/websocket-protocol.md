@@ -399,7 +399,43 @@ sequenceDiagram
     end
 ```
 
-### Disconnection and Reconnection Flow
+### Lobby Disconnection Flow
+
+```mermaid
+sequenceDiagram
+    participant P1 as Player 1 (Admin)
+    participant P2 as Player 2
+    participant P3 as Player 3
+    participant S as Server
+    participant All as All Clients
+
+    Note over P1,All: Lobby with 3 players
+
+    rect rgb(255, 240, 240)
+        Note over P2,S: Non-Admin Player Disconnects
+        P2--xS: Connection Lost / DISCONNECT
+        S-->>All: LOBBY_STATE [{P1: admin}, {P3}]
+        Note over S: Player removed from lobby
+        Note over S: Token invalidated
+    end
+
+    rect rgb(255, 230, 200)
+        Note over P1,S: Admin Player Disconnects
+        P1--xS: Connection Lost / DISCONNECT
+        Note over S: Reassign admin to next player
+        S-->>All: LOBBY_STATE [{P3: admin}]
+        Note over S: P3 is now admin
+    end
+
+    rect rgb(255, 200, 200)
+        Note over P3,S: Last Player Disconnects
+        P3--xS: Connection Lost / DISCONNECT
+        Note over S: Lobby destroyed
+        Note over S: No events sent (no recipients)
+    end
+```
+
+### In-Game Disconnection and Reconnection Flow
 
 ```mermaid
 sequenceDiagram
@@ -428,6 +464,18 @@ sequenceDiagram
         Note over S: Player remains AI-controlled for game duration
     end
 ```
+
+### Disconnection Comparison
+
+| Aspect | Lobby Phase | In-Game Phase |
+|--------|-------------|---------------|
+| Player removed? | Yes | No (stays in game) |
+| AI takeover? | N/A | Yes |
+| Reconnection possible? | No (must rejoin as new player) | Yes (with identifierToken) |
+| Reconnection timeout? | No | Yes |
+| Token invalidated? | Immediately | After timeout expires |
+| Admin reassignment? | Yes (if admin left) | No (admin role not relevant) |
+| Event broadcast | LOBBY_STATE | PLAYER_UPDATED |
 
 ### Game End Flows
 
