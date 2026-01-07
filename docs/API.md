@@ -1,6 +1,6 @@
 # API Guide
 
-This guide provides practical examples and usage patterns for The Amazing Labyrinth WebSocket API. For the complete formal specification, see [gameserver-spec.yaml](gameserver-spec.yaml).
+This guide provides practical examples and usage patterns for The Amazing Labyrinth WebSocket API. For the complete formal specification, see [gameserver-spec.yaml](websocket-protocol.yaml).
 
 ## API Overview
 
@@ -794,7 +794,7 @@ Clients should verify compatibility and handle version mismatches gracefully.
 
 ## Further Reading
 
-- [Complete AsyncAPI Specification](gameserver-spec.yaml)
+- [Complete AsyncAPI Specification](websocket-protocol.yaml)
 - [Architecture Documentation](ARCHITECTURE.md)
 - [Configuration Guide](CONFIGURATION.md)
 - [WebSocket RFC 6455](https://tools.ietf.org/html/rfc6455)

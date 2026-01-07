@@ -872,7 +872,7 @@ Current implementation is in-memory (no persistence). For production:
 
 1. Review the [Architecture Documentation](ARCHITECTURE.md)
 2. Check the [Configuration Guide](CONFIGURATION.md)
-3. Consult the [API Specification](gameserver-spec.yaml)
+3. Consult the [API Specification](websocket-protocol.yaml)
 4. Review [Testing Guide](TESTING.md) for test examples
 5. Check GitHub Issues (if applicable)
 6. Contact the development team
