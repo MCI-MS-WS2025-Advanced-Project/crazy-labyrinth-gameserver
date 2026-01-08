@@ -84,11 +84,11 @@ public class GameApplicationFacade {
     /**
      * Handles a player disconnecting from the game.
      *
-     * @param command the disconnect command with player ID
+     * @param command the disconnect command with player ID and intentional flag
      */
     public void disconnectPlayer(DisconnectCommand command) {
         disconnectPlayerLobbyUseCase.execute(command.playerId());
-        disconnectPlayerGameUseCase.execute(command.playerId());
+        disconnectPlayerGameUseCase.execute(command.playerId(), command.intentional());
     }
 
     // ========== Game Management Operations ==========

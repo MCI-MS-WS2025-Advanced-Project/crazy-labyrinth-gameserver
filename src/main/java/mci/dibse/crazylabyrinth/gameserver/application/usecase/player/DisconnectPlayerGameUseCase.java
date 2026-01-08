@@ -73,11 +73,14 @@ public class DisconnectPlayerGameUseCase {
      * Executes the player disconnection use case during active gameplay.
      * <p>
      * Marks the player as disconnected, switches them to AI control,
-     * starts the reconnection timeout, and notifies other players.
+     * and handles token management based on disconnect type:
+     * - Intentional (DISCONNECT command): Token is invalidated immediately
+     * - Unintentional (websocket disconnect): Reconnection timeout is started
      * </p>
      * @param playerId the ID of the disconnected player
+     * @param intentional true if player sent DISCONNECT command, false if websocket lost
      */
-    public void execute(String playerId) {
+    public void execute(String playerId, boolean intentional) {
         Game game = gameRepository.getGame();
 
         if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
@@ -91,7 +94,11 @@ public class DisconnectPlayerGameUseCase {
         playerContextService.setConnected(playerId, false);
         playerContextService.setControlStrategy(playerId, PlayerControlStrategy.AI);
 
-        connectionTimeoutPort.startReconnectTimeout(playerId);
+        if (intentional) {
+            playerContextService.invalidateTokenForPlayer(playerId);
+        } else {
+            connectionTimeoutPort.startReconnectTimeout(playerId);
+        }
 
         lifecycleCoordinator.handlePlayerDisconnect();
 

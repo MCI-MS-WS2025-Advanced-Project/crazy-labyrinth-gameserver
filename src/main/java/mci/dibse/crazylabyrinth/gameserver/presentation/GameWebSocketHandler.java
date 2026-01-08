@@ -168,8 +168,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Invoked after a WebSocket connection is closed or after a connection error occurs.
      * <p>
+     * Handles unintentional disconnects (websocket connection lost, network issues, etc.).
      * Removes the session from the connection manager, cleans up any pending timeouts,
      * retrieves the associated player ID, and notifies the application layer of the disconnection.
+     * </p>
+     * <p>
+     * For intentional disconnects (DISCONNECT command), the player is already handled by
+     * {@link #handleDisconnect(WebSocketSession)} and unregistered, so playerId will be null here.
      * </p>
      * @param session the closed WebSocketSession
      * @param status the close status code and reason
@@ -181,10 +186,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         connectionManager.removeSession(session.getId());
         if (playerId != null) {
             try {
-                DisconnectCommand cmd = new DisconnectCommand(playerId);
+                DisconnectCommand cmd = new DisconnectCommand(playerId, false);
                 applicationFacade.disconnectPlayer(cmd);
             } catch (Exception e) {
-                log.error("Error handling disconnect for player {}", playerId, e);
+                log.error("Error handling unintentional disconnect for player {}", playerId, e);
             }
         }
     }
@@ -302,10 +307,21 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     }
 
     /**
-     * Handles DISCONNECT commands and unregisters player-session association.
+     * Handles DISCONNECT commands (intentional client disconnect).
+     * Invalidates the player's token immediately and closes the connection.
      * @param session the WebSocketSession
      */
     public void handleDisconnect(WebSocketSession session) {
+        String playerId = connectionManager.getPlayerId(session.getId());
+        if (playerId != null) {
+            try {
+                DisconnectCommand cmd = new DisconnectCommand(playerId, true);
+                applicationFacade.disconnectPlayer(cmd);
+            } catch (Exception e) {
+                log.error("Error handling intentional disconnect for player {}", playerId, e);
+            }
+            connectionManager.unregisterPlayerSession(playerId);
+        }
         connectionManager.closeConnectionBySessionId(
                 session.getId(),
                 "Client requested disconnect"
