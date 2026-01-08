@@ -72,19 +72,39 @@ class DisconnectPlayerGameUseCaseTest {
     class SuccessCases {
 
         @Test
-        @DisplayName("UT-DISC-01: Player disconnects successfully")
+        @DisplayName("UT-DISC-01: Player disconnects successfully (unintentional)")
         void testPlayerDisconnectsSuccessfully() {
             // GIVEN: Game in progress, player connected
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
             when(playerContextService.isConnected(playerId)).thenReturn(true);
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
 
-            // WHEN: Player disconnects
-            disconnectPlayerGameUseCase.execute(playerId);
+            // WHEN: Player disconnects unintentionally (websocket lost)
+            disconnectPlayerGameUseCase.execute(playerId, false);
 
-            // THEN: Player marked disconnected, switched to AI
+            // THEN: Player marked disconnected, switched to AI, timeout started
             verify(playerContextService).setConnected(playerId, false);
             verify(playerContextService).setControlStrategy(playerId, PlayerControlStrategy.AI);
+            verify(connectionTimeoutPort).startReconnectTimeout(playerId);
+            verify(playerContextService, never()).invalidateTokenForPlayer(playerId);
+        }
+
+        @Test
+        @DisplayName("UT-DISC-01b: Player disconnects intentionally (DISCONNECT command)")
+        void testPlayerDisconnectsIntentionally() {
+            // GIVEN: Game in progress, player connected
+            MockRepositoryHelper.setupGameRepository(gameRepository, game);
+            when(playerContextService.isConnected(playerId)).thenReturn(true);
+            when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
+
+            // WHEN: Player disconnects intentionally (DISCONNECT command)
+            disconnectPlayerGameUseCase.execute(playerId, true);
+
+            // THEN: Player marked disconnected, switched to AI, token invalidated immediately
+            verify(playerContextService).setConnected(playerId, false);
+            verify(playerContextService).setControlStrategy(playerId, PlayerControlStrategy.AI);
+            verify(playerContextService).invalidateTokenForPlayer(playerId);
+            verify(connectionTimeoutPort, never()).startReconnectTimeout(playerId);
         }
 
         @Test
@@ -96,7 +116,7 @@ class DisconnectPlayerGameUseCaseTest {
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
 
             // WHEN: Player disconnects
-            disconnectPlayerGameUseCase.execute(playerId);
+            disconnectPlayerGameUseCase.execute(playerId, false);
 
             // THEN: Lifecycle handler called
             verify(lifecycleService).handlePlayerDisconnect();
@@ -111,7 +131,7 @@ class DisconnectPlayerGameUseCaseTest {
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
 
             // WHEN: Player disconnects
-            disconnectPlayerGameUseCase.execute(playerId);
+            disconnectPlayerGameUseCase.execute(playerId, false);
 
             // THEN: PlayerInfoChangedEvent published
             verify(applicationEventPublisher).publish(any(PlayerInfoChangedEvent.class));
@@ -130,7 +150,7 @@ class DisconnectPlayerGameUseCaseTest {
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
 
             // WHEN: First player disconnects
-            disconnectPlayerGameUseCase.execute(player1Id);
+            disconnectPlayerGameUseCase.execute(player1Id, false);
 
             // THEN: First player marked disconnected
             verify(playerContextService).setConnected(player1Id, false);
@@ -141,7 +161,7 @@ class DisconnectPlayerGameUseCaseTest {
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
 
             // WHEN: Second player disconnects
-            disconnectPlayerGameUseCase.execute(player2Id);
+            disconnectPlayerGameUseCase.execute(player2Id, false);
 
             // THEN: Second player marked disconnected
             verify(playerContextService).setConnected(player2Id, false);
@@ -161,7 +181,7 @@ class DisconnectPlayerGameUseCaseTest {
             when(playerContextService.isConnected(playerId)).thenReturn(false);
 
             // WHEN: Disconnect called again
-            disconnectPlayerGameUseCase.execute(playerId);
+            disconnectPlayerGameUseCase.execute(playerId, false);
 
             // THEN: No state changes or events
             verify(playerContextService, never()).setConnected(any(), anyBoolean());
@@ -176,7 +196,7 @@ class DisconnectPlayerGameUseCaseTest {
             when(gameRepository.getGame()).thenReturn(null);
 
             // WHEN: Player tries to disconnect
-            disconnectPlayerGameUseCase.execute(playerId);
+            disconnectPlayerGameUseCase.execute(playerId, false);
 
             // THEN: No state changes
             verify(playerContextService, never()).setConnected(any(), anyBoolean());
@@ -191,7 +211,7 @@ class DisconnectPlayerGameUseCaseTest {
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
 
             // WHEN: Player disconnects
-            disconnectPlayerGameUseCase.execute(playerId);
+            disconnectPlayerGameUseCase.execute(playerId, false);
 
             // THEN: No state changes
             verify(playerContextService, never()).setConnected(any(), anyBoolean());
@@ -212,7 +232,7 @@ class DisconnectPlayerGameUseCaseTest {
             when(playerContextService.areAllPlayersDisconnected()).thenReturn(true);
 
             // WHEN: Last player disconnects
-            disconnectPlayerGameUseCase.execute(playerId);
+            disconnectPlayerGameUseCase.execute(playerId, false);
 
             // THEN: Player marked disconnected but NO event published
             verify(playerContextService).setConnected(playerId, false);
@@ -228,7 +248,7 @@ class DisconnectPlayerGameUseCaseTest {
 
             // WHEN: Disconnect with null player ID
             // THEN: Should not throw (PlayerContextService will handle validation)
-            disconnectPlayerGameUseCase.execute(null);
+            disconnectPlayerGameUseCase.execute(null, false);
 
             // PlayerContextService handles null validation
             verify(playerContextService).isConnected(null);
