@@ -253,6 +253,15 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                     ? playerContextService.getPlayerIdByToken(dto.identifierToken())
                     : UUID.randomUUID().toString();
 
+            if (playerIdToAssign == null && dto.identifierToken() != null) {
+                log.warn("Reconnection attempt with invalid token for session {}", session.getId());
+                sendError(session, ErrorCodeDTO.PLAYER_NOT_FOUND,
+                        "Reconnection refused. Invalid IdentifierToken (Reason: Timeout, " +
+                                "explicit DISCONNECT command, or Game Ended). " +
+                                "Please connect as a new player only when the server is in LOBBY state.");
+                return;
+            }
+
             connectionManager.registerPlayerSession(playerIdToAssign, session.getId());
             sessionRegistered = true;
 
