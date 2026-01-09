@@ -160,6 +160,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      */
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
+        log.info("WebSocket connection established: sessionId={}", session.getId());
         connectionManager.addSession(session);
         connectionTimeoutService.startAuthTimeout(session.getId());
         sendServerInfoToSession(session);
@@ -181,10 +182,12 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        log.info("WebSocket connection closed: sessionId={}, closeStatus={}", session.getId(), status);
         connectionTimeoutService.cleanupSession(session.getId());
         String playerId = connectionManager.getPlayerId(session.getId());
         connectionManager.removeSession(session.getId());
         if (playerId != null) {
+            log.debug("Processing unintentional disconnect for player {}", playerId);
             try {
                 DisconnectCommand cmd = new DisconnectCommand(playerId, false);
                 applicationFacade.disconnectPlayer(cmd);
@@ -322,10 +325,12 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      */
     public void handleDisconnect(WebSocketSession session) {
         String playerId = connectionManager.getPlayerId(session.getId());
+        log.info("Processing intentional disconnect: sessionId={}, playerId={}", session.getId(), playerId);
         if (playerId != null) {
             try {
                 DisconnectCommand cmd = new DisconnectCommand(playerId, true);
                 applicationFacade.disconnectPlayer(cmd);
+                log.debug("Player {} disconnected successfully", playerId);
             } catch (Exception e) {
                 log.error("Error handling intentional disconnect for player {}", playerId, e);
             }
@@ -377,6 +382,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      */
     private void routeCommand(String playerId, JsonNode node) throws JsonProcessingException {
         CommandTypeDTO type = CommandTypeDTO.valueOf(node.get("type").asText());
+        log.debug("Routing command: type={}, playerId={}", type, playerId);
 
         switch (type) {
             case START_GAME -> {

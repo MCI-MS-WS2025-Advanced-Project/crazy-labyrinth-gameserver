@@ -7,6 +7,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEve
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,6 +16,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class GameTimerExpiredUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(GameTimerExpiredUseCase.class);
 
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
@@ -40,11 +44,16 @@ public class GameTimerExpiredUseCase {
      * If the game is in progress, it forces the game to finish early.
      */
     public void execute() {
+        log.info("Game timer expired - processing timeout");
+
         Game game = gameRepository.getGame();
 
         if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
+            log.debug("No active game in progress, ignoring timer expiration");
             return;
         }
+
+        log.info("Forcing game to finish early due to timer expiration: gameId={}", game.getId());
 
         game.finishGameEarly();
         gameRepository.save(game);
@@ -52,5 +61,8 @@ public class GameTimerExpiredUseCase {
         domainEventPublisher.publishEventsFrom(game);
         applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
         applicationEventPublisher.publish(new GameFinalizationEvent(game.getId()));
+
+        log.info("Game finished early: gameId={}, winnerId={}",
+                game.getId(), game.getWinner() != null ? game.getWinner().getId() : "none");
     }
 }

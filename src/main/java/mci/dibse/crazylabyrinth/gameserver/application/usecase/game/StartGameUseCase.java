@@ -12,6 +12,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextServ
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,6 +22,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class StartGameUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(StartGameUseCase.class);
 
     private final GameFactory gameFactory;
     private final GameRepositoryPort gameRepository;
@@ -67,6 +71,9 @@ public class StartGameUseCase {
      * @throws NotAdminException if the requesting player is not the admin
      */
     public void execute(String adminId, StartGameCommand config) {
+        log.info("Starting game: adminId={}, playerCount to start with={}",
+                adminId, gameRepository.getGame() != null ? gameRepository.getGame().getPlayerCount() : 0);
+
         Game lobbyGame = gameRepository.getGame();
 
         validateLobbyExists(lobbyGame);
@@ -75,6 +82,11 @@ public class StartGameUseCase {
         validateMinimumPlayers(lobbyGame);
 
         var gameConfig = configService.buildGameConfiguration(config);
+        log.debug("Game configuration: boardSize={}x{}, treasures={}, bonuses={}, duration={}s",
+                gameConfig.boardSizeRows(), gameConfig.boardSizeCols(),
+                gameConfig.treasureCardCount(), gameConfig.totalBonusCount(),
+                gameConfig.gameDurationInSeconds());
+
         Game initializedGame = gameFactory.createInitializedGame(
                 lobbyGame.getPlayers(),
                 gameConfig.boardSizeRows(),
@@ -85,7 +97,13 @@ public class StartGameUseCase {
         initializedGame.start();
         gameRepository.save(initializedGame);
 
-        timerService.startGameTimer(gameConfig.gameDurationInSeconds());
+        log.info("Game initialized and started: gameId={}, players={}",
+                initializedGame.getId(), initializedGame.getPlayerCount());
+
+        if (gameConfig.gameDurationInSeconds() != null) {
+            timerService.startGameTimer(gameConfig.gameDurationInSeconds());
+            log.debug("Game timer started: duration={}s", gameConfig.gameDurationInSeconds());
+        }
 
         domainEventPublisher.publishEventsFrom(initializedGame);
         applicationEventPublisher.publish(new GameSnapshot(initializedGame, GameSnapshot.Type.START));

@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event.publisher;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.ApplicationEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,6 +14,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ApplicationEventPublisher {
+
+    private static final Logger log = LoggerFactory.getLogger(ApplicationEventPublisher.class);
 
     /**
      * Spring's application event publisher for broadcasting events.
@@ -31,6 +35,7 @@ public class ApplicationEventPublisher {
      * @param event the application event to publish
      */
     public void publish(ApplicationEvent event) {
+        log.debug("Publishing application event: {}", event.getClass().getSimpleName());
         eventPublisher.publishEvent(event);
     }
 }

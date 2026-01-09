@@ -16,6 +16,8 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +32,8 @@ import java.util.UUID;
  */
 @Service
 public class ConnectPlayerLobbyUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ConnectPlayerLobbyUseCase.class);
 
     /**
      * Repository for persisting and retrieving game state.
@@ -110,6 +114,8 @@ public class ConnectPlayerLobbyUseCase {
      * @throws IllegalArgumentException if the username is empty or null
      */
     public String execute(String playerIdToAssign, ConnectCommand cmd) {
+        log.debug("Executing ConnectPlayerLobbyUseCase: username={}", cmd.username());
+
         Game game = getOrCreateLobby();
 
         validateCanJoin(game);
@@ -118,6 +124,9 @@ public class ConnectPlayerLobbyUseCase {
         boolean isAdmin = game.getPlayers().isEmpty();
         String newPlayerId = playerIdToAssign != null ? playerIdToAssign : UUID.randomUUID().toString();
         PlayerColor assignedColor = assignNextAvailableColor(game);
+
+        log.info("Adding player to lobby: playerId={}, username={}, color={}, isAdmin={}",
+                newPlayerId, cmd.username(), assignedColor, isAdmin);
 
         Player newPlayer = new Player(newPlayerId, cmd.username(), assignedColor);
         game.addPlayer(newPlayer);
@@ -129,6 +138,9 @@ public class ConnectPlayerLobbyUseCase {
 
         publishEvents(newPlayerId, identifierToken, game);
 
+        log.debug("Player successfully added to lobby: playerId={}, totalPlayers={}",
+                newPlayerId, game.getPlayerCount());
+
         return newPlayerId;
     }
 
@@ -136,6 +148,7 @@ public class ConnectPlayerLobbyUseCase {
         Game game = gameRepository.getGame();
 
         if (game == null) {
+            log.info("Creating new game lobby");
             lifecycleCoordinator.prepareForNewLobby();
             game = gameFactory.createLobby();
             gameRepository.save(game);
