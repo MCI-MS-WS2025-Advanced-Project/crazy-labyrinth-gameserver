@@ -56,8 +56,8 @@ public class StartPlayerTurnUseCase {
 
         timerService.startTurnTimer(playerId);
 
-        if (playerContextService.isAiControlled(playerId)) {
-            log.debug("Player is AI-controlled, executing AI turn: playerId={}", playerId);
+        if (playerContextService.isAiControlled(playerId) && !playerContextService.isConnected(playerId)) {
+            log.debug("Player is AI-controlled and not connected, executing AI turn: playerId={}", playerId);
             aiPlayerService.executeFullTurn(game, playerId);
         }
     }
