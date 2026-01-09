@@ -6,10 +6,15 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEve
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ExecuteRotateTileUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecuteRotateTileUseCase.class);
+
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
@@ -37,6 +42,8 @@ public class ExecuteRotateTileUseCase {
      */
     public void execute(String playerId) {
         Game game = getGameOrThrow();
+
+        log.debug("Executing tile rotation: playerId={}", playerId);
 
         game.rotateTileClockwise(playerId);
 

@@ -9,6 +9,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextServ
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -22,6 +24,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class DisconnectPlayerGameUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(DisconnectPlayerGameUseCase.class);
 
     /**
      * Repository for persisting and retrieving game state.
@@ -81,28 +85,39 @@ public class DisconnectPlayerGameUseCase {
      * @param intentional true if player sent DISCONNECT command, false if websocket lost
      */
     public void execute(String playerId, boolean intentional) {
+        log.debug("Handling player disconnect from game: playerId={}, intentional={}",
+                playerId, intentional);
+
         Game game = gameRepository.getGame();
 
         if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
+            log.debug("No active game in progress, skipping game disconnect handling");
             return;
         }
 
         if (!playerContextService.isConnected(playerId)) {
+            log.debug("Player already disconnected, skipping: playerId={}", playerId);
             return;
         }
+
+        log.info("Player disconnected from game: playerId={}, intentional={}, switching to AI",
+                playerId, intentional);
 
         playerContextService.setConnected(playerId, false);
         playerContextService.setControlStrategy(playerId, PlayerControlStrategy.AI);
 
         if (intentional) {
+            log.debug("Invalidating token for intentional disconnect: playerId={}", playerId);
             playerContextService.invalidateTokenForPlayer(playerId);
         } else {
+            log.debug("Starting reconnect timeout for unintentional disconnect: playerId={}", playerId);
             connectionTimeoutPort.startReconnectTimeout(playerId);
         }
 
         lifecycleCoordinator.handlePlayerDisconnect();
 
         if (playerContextService.areAllPlayersDisconnected()) {
+            log.info("All players disconnected from game");
             return;
         }
 

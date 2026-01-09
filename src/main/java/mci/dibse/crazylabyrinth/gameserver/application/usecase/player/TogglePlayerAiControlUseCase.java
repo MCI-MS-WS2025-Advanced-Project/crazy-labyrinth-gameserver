@@ -7,6 +7,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControl
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class TogglePlayerAiControlUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(TogglePlayerAiControlUseCase.class);
 
     /**
      * Repository for persisting and retrieving game state.
@@ -67,6 +71,9 @@ public class TogglePlayerAiControlUseCase {
         PlayerControlStrategy strategy = enabled
                 ? PlayerControlStrategy.AI
                 : PlayerControlStrategy.HUMAN;
+
+        log.info("Toggling player AI control: playerId={}, enabled={}, strategy={}",
+                playerId, enabled, strategy);
 
         playerContextService.setControlStrategy(player.getId(), strategy);
 
