@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -27,15 +29,21 @@ public class PlayerTurnTimedOutUseCase {
     private final ConnectionServicePort connectionService;
 
     /**
+     * Service for AI player control.
+     */
+    private final AIPlayerService aiPlayerService;
+    /**
      * Constructs a HandlePlayerTimeoutUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param connectionService port for connection management
      */
     public PlayerTurnTimedOutUseCase(
             GameRepositoryPort gameRepository,
-            ConnectionServicePort connectionService) {
+            ConnectionServicePort connectionService,
+            AIPlayerService aiPlayerService) {
         this.gameRepository = gameRepository;
         this.connectionService = connectionService;
+        this.aiPlayerService = aiPlayerService;
     }
 
     /**
@@ -58,6 +66,23 @@ public class PlayerTurnTimedOutUseCase {
             return;
         }
 
+        // TODO: löschen nach Logik Tests
+        String playerName = game.getCurrentPlayer().getName();
+        if ("Test".equals(playerName)) {
+            System.out.println("Skipping timeout for test playser: " + playerName);
+            return;
+        }
+
         connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
+
+        TurnState currentState = game.getTurnState();
+
+        if (currentState == TurnState.WAITING_FOR_PUSH) {
+            // Full turn: AI needs to push AND move
+            aiPlayerService.executeFullTurn(game, playerId);
+        } else if (currentState == TurnState.WAITING_FOR_MOVE) {
+            // Only move: Player already pushed (or used bonus), now just needs to move
+            aiPlayerService.executeMove(game, playerId);
+        }
     }
 }

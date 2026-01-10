@@ -75,7 +75,21 @@ public class StartPlayerTurnUseCase {
         );
 
         if (playerContextService.isAiControlled(playerId)) {
-            aiPlayerService.executeFullTurn(game, playerId);
+            // AI Zug neuer Thread
+            new Thread(() -> {
+                try {
+                    Thread.sleep(500); // Simuliere "Bedenkzeit"
+                    Game freshGame = getGameOrThrow();
+                    if (freshGame.getCurrentPlayer().getId().equals(playerId)) {
+                        aiPlayerService.executeFullTurn(freshGame, playerId);
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }).start();
+        } else {
+            // Nur für echte Spieler Timer starten
+            timerService.startTurnTimer(playerId);
         }
     }
 
