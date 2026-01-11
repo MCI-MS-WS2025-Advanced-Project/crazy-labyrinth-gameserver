@@ -3,15 +3,13 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.command;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-import java.util.List;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 
 /**
  * WebSocket DTO for pushing a tile into the board.
- * This DTO includes the row or column index, the direction of the push, and the tile entrances.
+ * This DTO includes the row or column index and the direction of the push.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record PushTileCommandDTO(
@@ -19,26 +17,16 @@ public record PushTileCommandDTO(
     Integer rowOrColIndex,
 
     @NotNull(message = "Direction cannot be null")
-    Direction direction,
-
-    @NotNull(message = "Tile entrances cannot be null")
-    @NotEmpty(message = "Tile must have at least one entrance")
-    @Size(min = 1, message = "Tile must have at least one entrance")
-    List<@NotNull Direction> tileEntrances
+    Direction direction
 ) implements CommandDTO {
 
     @JsonCreator
     public PushTileCommandDTO(
             @JsonProperty("rowOrColIndex") Integer rowOrColIndex,
-            @JsonProperty("direction") String directionStr,
-            @JsonProperty("tileEntrances") List<String> tileEntranceStrs) {
+            @JsonProperty("direction") String directionStr) {
         this(
             rowOrColIndex,
-            parseDirection(directionStr, "direction"),
-            tileEntranceStrs == null ? null :
-                tileEntranceStrs.stream()
-                    .map(s -> parseDirection(s, "tileEntrances"))
-                    .toList()
+            parseDirection(directionStr, "direction")
         );
     }
 
@@ -46,11 +34,14 @@ public record PushTileCommandDTO(
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " cannot be null or blank");
         }
+
+        String sanitized = value.trim().replaceAll("[^a-zA-Z]", "");
+
         try {
-            return Direction.valueOf(value.toUpperCase());
+            return Direction.valueOf(sanitized.toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(
-                "Invalid " + fieldName + ": '" + value + "'. Must be one of: UP, DOWN, LEFT, RIGHT",
+                "Invalid " + fieldName + ": '" + sanitized + "'. Must be one of: UP, DOWN, LEFT, RIGHT",
                 e
             );
         }

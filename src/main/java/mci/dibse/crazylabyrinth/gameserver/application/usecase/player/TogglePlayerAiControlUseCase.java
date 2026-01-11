@@ -1,10 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrategyChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
@@ -57,23 +57,27 @@ public class TogglePlayerAiControlUseCase {
      * </p>
      * @param playerId the ID of the player
      * @param enabled true to enable AI control, false for human control
+     * @throws ApplicationException if game is not initialized
      */
     public void execute(String playerId, boolean enabled) {
-        throwIfGameNotInitialized();
+        Game game = getGameOrThrow();
+
+        var player = game.getPlayer(playerId);
 
         PlayerControlStrategy strategy = enabled
                 ? PlayerControlStrategy.AI
                 : PlayerControlStrategy.HUMAN;
 
-        playerContextService.setControlStrategy(playerId, strategy);
+        playerContextService.setControlStrategy(player.getId(), strategy);
 
-        applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy));
+        applicationEventPublisher.publish(new PlayerInfoChangedEvent(player));
     }
 
-    private void throwIfGameNotInitialized() {
+    private Game getGameOrThrow() {
         Game game = gameRepository.getGame();
         if (game == null) {
-            throw new GameException.GeneralGameException("Game not initialized.");
+            throw new ApplicationException("Game not initialized.");
         }
+        return game;
     }
 }

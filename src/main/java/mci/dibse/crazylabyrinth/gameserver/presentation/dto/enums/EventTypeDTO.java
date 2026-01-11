@@ -29,19 +29,14 @@ public enum EventTypeDTO {
     GAME_STATE_UPDATE,
 
     /**
-     * Player turn notification event sent to all clients.
-     */
-    PLAYER_TURN,
-
-    /**
      * Action error event sent to requesting client.
      */
     ACTION_ERROR,
 
     /**
-     * Player disconnection event sent to all clients.
+     * Player updated event sent to all clients during the game.
      */
-    PLAYER_DISCONNECTED,
+    PLAYER_UPDATED,
 
     /**
      * Achievement unlocked event sent to all clients.

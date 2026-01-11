@@ -2,7 +2,6 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
@@ -36,7 +35,6 @@ public class ReturnToLobbyUseCase {
     private final PlayerContextService playerContextService;
     private final ApplicationLifecycleService lifecycleCoordinator;
     private final ApplicationEventPublisher applicationEventPublisher;
-    private final ApplicationDTOMapper applicationDtoMapper;
 
     /**
      * Constructs a ReturnToLobbyUseCase with required dependencies.
@@ -45,22 +43,19 @@ public class ReturnToLobbyUseCase {
      * @param gameFactory             factory for creating new game lobbies
      * @param playerContextService    unified service for player context
      * @param lifecycleCoordinator    coordinator for lifecycle transitions
-     * @param applicationEventPublisher event publisher
-     * @param applicationDtoMapper    mapper for models to DTOs
+     * @param applicationEventPublisher event publisher for notifying clients
      */
     public ReturnToLobbyUseCase(
             GameRepositoryPort gameRepository,
             GameFactory gameFactory,
             PlayerContextService playerContextService,
             ApplicationLifecycleService lifecycleCoordinator,
-            ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper) {
+            ApplicationEventPublisher applicationEventPublisher) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.playerContextService = playerContextService;
         this.lifecycleCoordinator = lifecycleCoordinator;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
     }
 
     /**
@@ -107,17 +102,19 @@ public class ReturnToLobbyUseCase {
             newLobby.addPlayer(lobbyPlayer);
         }
 
+        if (!playerContextService.hasAnyAdmin()) {
+            playerContextService.promoteFirstToAdmin();
+        }
+
         return newLobby;
     }
 
     /**
      * Notifies all clients about the new lobby state.
      *
-     * @param lobby the new lobby
+     * @param game the new lobby game
      */
-    private void notifyLobbyStateChanged(Game lobby) {
-        var playerDTOs = applicationDtoMapper.getPlayerWithSessionState(lobby);
-        applicationEventPublisher.publish(new LobbyStateChangedEvent(playerDTOs));
+    private void notifyLobbyStateChanged(Game game) {
+        applicationEventPublisher.publish(new LobbyStateChangedEvent(game.getPlayers()));
     }
 }
-

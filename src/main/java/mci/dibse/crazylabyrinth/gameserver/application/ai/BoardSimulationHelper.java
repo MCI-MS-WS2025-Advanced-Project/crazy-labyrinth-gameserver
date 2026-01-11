@@ -35,33 +35,33 @@ public class BoardSimulationHelper {
             int rows,
             int cols
     ) {
-        int x = currentPos.x();
-        int y = currentPos.y();
+        int row = currentPos.row();
+        int column = currentPos.column();
 
         switch (pushDirection) {
             case RIGHT:
-                if (y == pushIndex) {
-                    x = (x + 1) % cols;
+                if (row == pushIndex) {
+                    column = (column + 1) % cols;
                 }
                 break;
             case LEFT:
-                if (y == pushIndex) {
-                    x = (x - 1 + cols) % cols;
+                if (row == pushIndex) {
+                    column = (column - 1 + cols) % cols;
                 }
                 break;
             case DOWN:
-                if (x == pushIndex) {
-                    y = (y + 1) % rows;
+                if (column == pushIndex) {
+                    row = (row + 1) % rows;
                 }
                 break;
             case UP:
-                if (x == pushIndex) {
-                    y = (y - 1 + rows) % rows;
+                if (column == pushIndex) {
+                    row = (row - 1 + rows) % rows;
                 }
                 break;
         }
 
-        return new Coordinates(x, y);
+        return new Coordinates(row, column);
     }
 
     /**
@@ -124,11 +124,11 @@ public class BoardSimulationHelper {
 
         Tile[][] tiles = board.getTiles();
 
-        for (int y = 0; y < board.getRows(); y++) {
-            for (int x = 0; x < board.getCols(); x++) {
-                Tile tile = tiles[y][x];
+        for (int row = 0; row < board.getRows(); row++) {
+            for (int col = 0; col < board.getCols(); col++) {
+                Tile tile = tiles[row][col];
                 if (tile.getTreasure() != null && tile.getTreasure().equals(treasure)) {
-                    return new Coordinates(x, y);
+                    return new Coordinates(row, col);
                 }
             }
         }
@@ -145,21 +145,21 @@ public class BoardSimulationHelper {
      * @return the neighboring coordinate, or null if out of bounds
      */
     public Coordinates getNeighbor(Coordinates pos, Direction dir, Board board) {
-        int x = pos.x();
-        int y = pos.y();
+        int row = pos.row();
+        int col = pos.column();
 
         switch (dir) {
-            case UP: y--; break;
-            case DOWN: y++; break;
-            case LEFT: x--; break;
-            case RIGHT: x++; break;
+            case UP: row--; break;
+            case DOWN: row++; break;
+            case LEFT: col--; break;
+            case RIGHT: col++; break;
         }
 
-        if (x < 0 || x >= board.getCols() || y < 0 || y >= board.getRows()) {
+        if (col < 0 || col >= board.getCols() || row < 0 || row >= board.getRows()) {
             return null;
         }
 
-        return new Coordinates(x, y);
+        return new Coordinates(row, col);
     }
 
     /**
@@ -170,8 +170,8 @@ public class BoardSimulationHelper {
      * @return the Euclidean distance
      */
     public double calculateDistance(Coordinates a, Coordinates b) {
-        int dx = a.x() - b.x();
-        int dy = a.y() - b.y();
+        int dx = a.column() - b.row();
+        int dy = a.row() - b.column();
         return Math.sqrt(dx * dx + dy * dy);
     }
 

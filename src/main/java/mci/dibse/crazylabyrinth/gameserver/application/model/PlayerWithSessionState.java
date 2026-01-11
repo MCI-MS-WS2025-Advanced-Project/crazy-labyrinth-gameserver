@@ -10,11 +10,13 @@ public class PlayerWithSessionState {
     private final Player player;
     private final boolean isAdmin;
     private final boolean isAiControlled;
+    private final boolean isConnected;
 
-    public PlayerWithSessionState(Player player, boolean isAdmin, boolean isAiControlled) {
+    public PlayerWithSessionState(Player player, boolean isAdmin, boolean isAiControlled, boolean isConnected) {
         this.player = player;
         this.isAdmin = isAdmin;
         this.isAiControlled = isAiControlled;
+        this.isConnected = isConnected;
     }
 
     public Player getPlayer() {
@@ -26,5 +28,9 @@ public class PlayerWithSessionState {
     }
     public boolean isAiControlled() {
         return isAiControlled;
+    }
+
+    public boolean isConnected() {
+        return isConnected;
     }
 }

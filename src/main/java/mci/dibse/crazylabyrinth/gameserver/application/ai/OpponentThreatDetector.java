@@ -26,7 +26,7 @@ public class OpponentThreatDetector {
         this.boardSimulationHelper = boardSimulationHelper;
     }
 
-    // deprecated
+
     /**
      * Checks if any opponent can win in their next turn,
      * considering that AI will make a push first.
@@ -38,7 +38,6 @@ public class OpponentThreatDetector {
      * @param board the game board
      * @return true if at least one opponent can win after ANY AI push
      */
-    /*
     public boolean canOpponentWinNextTurn(Game game, Board board) {
         Player aiPlayer = game.getCurrentPlayer();
 
@@ -309,7 +308,7 @@ public class OpponentThreatDetector {
 
         System.out.println("✅ No opponent threat detected");
         return false;
-    } */
+    }
 
 
 
@@ -370,9 +369,9 @@ public class OpponentThreatDetector {
         }
         System.out.println("No Danger: return false");
         return false;
-    }*/
+    } */
 
-    // deprecated
+
     /**
      * Checks if an opponent can win with any single push + move combination.
      *
@@ -380,7 +379,6 @@ public class OpponentThreatDetector {
      * @param opponent the opponent player to check
      * @return true if opponent can win with one push
      */
-    /*
     public boolean canOpponentWinWithOnePush(Board board, Player opponent) {
         Coordinates opponentPos = opponent.getCurrentPosition();
         Coordinates opponentHome = opponent.getHomePosition();
@@ -437,10 +435,9 @@ public class OpponentThreatDetector {
         System.out.println("🔍 DEBUG: Checked " + checkedPushes + " possible opponent pushes, " +
                 winningPushes + " would lead to win");
         return false;
-    } */
+    }
 
-    // deprecated
-    /*
+
     private boolean canOpponentCollectLastTreasureAndWin(Game game, Board board, Player opponent) {
         // Find last treasure position
         Coordinates treasurePos = boardSimulationHelper.findTreasurePosition(
@@ -508,9 +505,9 @@ public class OpponentThreatDetector {
         }
 
         return false;
-    } */
+    }
 
-    // deprecated
+
     /**
      * Checks if opponent can still win AFTER a given AI push.
      * Uses PERFECT simulation with findPathAfterTwoPushes().
@@ -523,7 +520,6 @@ public class OpponentThreatDetector {
      * @param opponentPosAfterAiPush opponent's position after AI's push
      * @return true if opponent can still win after AI's push
      */
-    /*
     public boolean canOpponentWinAfterThisPush(
             Board board,
             int aiPushIndex,
@@ -591,14 +587,12 @@ public class OpponentThreatDetector {
                 ", checked " + checkedCombinations + " opponent combinations, " +
                 winningCombinations + " would lead to victory");
         return false;
-    } */
+    }
 
-    // deprecated
     /**
      * Calculates how many rotations were applied to get from original to rotated entrances.
      * Returns 0-3 representing number of 90-degree clockwise rotations.
      */
-    /*
     private int calculateRotationsFromEntrances(Set<Direction> original, List<Direction> rotated) {
         Set<Direction> rotatedSet = new HashSet<>(rotated);
 
@@ -622,13 +616,12 @@ public class OpponentThreatDetector {
         // If no match found, return 0 (should not happen)
         System.err.println("⚠️  WARNING: Could not calculate rotations from entrances!");
         return 0;
-    }*/
+    }
 
-    // deprecated
+
     /**
      * Rotates a direction 90 degrees clockwise.
      */
-    /*
     private Direction rotateDirectionClockwise(Direction dir) {
         switch (dir) {
             case UP:
@@ -642,7 +635,7 @@ public class OpponentThreatDetector {
             default:
                 throw new IllegalArgumentException("Invalid direction: " + dir);
         }
-    } */
+    }
 
     /**
      * Checks if a push would reverse another push.
@@ -664,6 +657,7 @@ public class OpponentThreatDetector {
                 (pushDir1 == Direction.DOWN && pushDir2 == Direction.UP);
     }
 
+    // Future
     /**
      * Analyzes ALL possible AI pushes and returns which ones allow opponents to win.
      * This avoids recalculating in DefensiveMoveCalculator.
@@ -672,6 +666,7 @@ public class OpponentThreatDetector {
      * @param board the game board
      * @return detailed threat analysis with dangerous pushes
      */
+    /*
     public ThreatAnalysis analyzeAllThreats(Game game, Board board) {
         Player aiPlayer = game.getCurrentPlayer();
         Map<ThreatAnalysis.PushInfo, ThreatAnalysis.PushDanger> pushDangers = new HashMap<>();
@@ -811,6 +806,6 @@ public class OpponentThreatDetector {
         System.out.println("      Dangerous: " + dangerousPushCount);
 
         return new ThreatAnalysis(pushDangers, anyThreatExists);
-    }
+    } */
 
 }

@@ -2,9 +2,13 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.handler;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.*;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerTurn;
+import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
+import mci.dibse.crazylabyrinth.gameserver.application.model.GameState;
+import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameTimerExpiredUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameFinishedUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ReturnToLobbyUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.PlayerTurnTimedOutUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -13,6 +17,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * Handler for application-level events and coordinator of related infrastructure concerns.
@@ -36,14 +42,14 @@ public class ApplicationEventHandler {
     private final NotificationServicePort notificationService;
 
     /**
-     * Mapper for transforming application models to DTOs.
-     */
-    private final ApplicationDTOMapper applicationDtoMapper;
-
-    /**
      * Use case for handling game timer expiration.
      */
     private final GameTimerExpiredUseCase gameTimerExpiredUseCase;
+
+    /**
+     * Use case for finalizing game completion.
+     */
+    private final GameFinishedUseCase gameFinishedUseCase;
 
     /**
      * Use case for returning players to the lobby after game completion.
@@ -61,27 +67,51 @@ public class ApplicationEventHandler {
     private final GameRepositoryPort gameRepository;
 
     /**
+     * Mapper for converting domain events to application DTOs.
+     */
+    private final ApplicationDTOMapper applicationDtoMapper;
+
+    /**
+     * Port for accessing timer-related services.
+     */
+    private final TimerServicePort timerService;
+
+    /**
+     * Assembler for player state transformations.
+     */
+    private final PlayerStateAssembler playerStateAssembler;
+
+    /**
      * Constructs an ApplicationEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
-     * @param applicationDtoMapper mapper for application models
      * @param gameTimerExpiredUseCase use case for game timer expiration
+     * @param gameFinishedUseCase use case for game finalization
      * @param returnToLobbyUseCase use case for returning players to lobby
      * @param playerTurnTimedOutUseCase use case for timeout handling
      * @param gameRepository repository for game state
+     * @param applicationDtoMapper mapper for domain to application DTO conversion
+     * @param timerService port for accessing timer-related services
+     * @param playerStateAssembler assembler for player state transformations
      */
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
-            ApplicationDTOMapper applicationDtoMapper,
             GameTimerExpiredUseCase gameTimerExpiredUseCase,
+            GameFinishedUseCase gameFinishedUseCase,
             ReturnToLobbyUseCase returnToLobbyUseCase,
             PlayerTurnTimedOutUseCase playerTurnTimedOutUseCase,
-            GameRepositoryPort gameRepository) {
+            GameRepositoryPort gameRepository,
+            ApplicationDTOMapper applicationDtoMapper,
+            TimerServicePort timerService,
+            PlayerStateAssembler playerStateAssembler) {
         this.notificationService = notificationService;
-        this.applicationDtoMapper = applicationDtoMapper;
         this.gameTimerExpiredUseCase = gameTimerExpiredUseCase;
+        this.gameFinishedUseCase = gameFinishedUseCase;
         this.returnToLobbyUseCase = returnToLobbyUseCase;
         this.playerTurnTimedOutUseCase = playerTurnTimedOutUseCase;
         this.gameRepository = gameRepository;
+        this.applicationDtoMapper = applicationDtoMapper;
+        this.timerService = timerService;
+        this.playerStateAssembler = playerStateAssembler;
     }
 
     /**
@@ -91,7 +121,8 @@ public class ApplicationEventHandler {
      */
     @EventListener
     public void handleLobbyStateChanged(LobbyStateChangedEvent event) {
-        notificationService.notifyLobbyState(event.getPlayers());
+        List<PlayerWithSessionState> sessionPlayers = playerStateAssembler.toPlayerWithSessionStates(event.getPlayers());
+        notificationService.notifyLobbyState(sessionPlayers);
     }
 
     /**
@@ -105,20 +136,18 @@ public class ApplicationEventHandler {
     }
 
     /**
-     * Handles PlayerTurnStartedEvent by notifying all clients whose turn it is.
+     * Handles PlayerReconnectedToGameEvent by sending the current game state to the reconnecting player.
+     * This allows the reconnecting player to see the current board without disrupting other players.
      *
-     * @param event the player turn started event
+     * @param event the player reconnected to game event
      */
     @EventListener
-    public void handlePlayerTurnStarted(PlayerTurnStartedEvent event) {
-        notificationService.notifyPlayerTurn(
-                new PlayerTurn(
-                        event.getCurrentPlayerId(),
-                        event.getCurrentPlayerName(),
-                        event.getSpareTile(),
-                        event.getTurnTimeLimitSeconds()
-                )
-        );
+    public void handlePlayerReconnectedToGame(PlayerReconnectedToGameEvent event) {
+        Game game = gameRepository.getGame();
+        if (game != null) {
+            GameState gameState = buildGameState(game);
+            notificationService.sendGameStateToPlayer(event.getPlayerId(), gameState);
+        }
     }
 
     /**
@@ -137,13 +166,23 @@ public class ApplicationEventHandler {
     }
 
     /**
-     * Handles PlayerDisconnectedEvent by notifying all clients about the disconnection.
-     * This is an application-level concern related to player connectivity.
-     * @param event the player disconnected event
+     * Handles GameFinalizationEvent by executing game finalization after the snapshot is sent.
+     * This ensures clients receive the final game state before the game over notification.
+     * @param event the game finalization event
      */
     @EventListener
-    public void handlePlayerDisconnected(PlayerDisconnectedEvent event) {
-        notificationService.notifyPlayerDisconnected(event.getPlayerId());
+    public void handleGameFinalization(GameFinalizationEvent event) {
+        Game game = gameRepository.getGame();
+        if (game != null && game.getId().equals(event.getGameId())) {
+            log.debug("Executing game finalization for game: {}", event.getGameId());
+            gameFinishedUseCase.execute(game);
+        }
+    }
+
+    @EventListener
+    public void handlePlayerInfoChanged(PlayerInfoChangedEvent event) {
+        PlayerWithSessionState playerWithSessionState = playerStateAssembler.toPlayerWithSessionState(event.getPlayer());
+        notificationService.notifyPlayerInfoUpdate(playerWithSessionState);
     }
 
     /**
@@ -153,45 +192,65 @@ public class ApplicationEventHandler {
      */
     @EventListener
     public void handleGameTimerExpired(GameTimerExpiredEvent event) {
-        log.debug("Game timer expired");
         gameTimerExpiredUseCase.execute();
     }
 
     /**
      * Handles TurnTimerExpiredEvent by triggering turn timeout logic.
-     * This is an application-level concern related to timer expiration.
      * Delegates to HandlePlayerTimeoutUseCase for orchestration.
      * @param event the turn timer expired event
      */
     @EventListener
     public void handleTurnTimerExpired(TurnTimerExpiredEvent event) {
-        log.debug("Turn timer expired for player: {}", event.getPlayerId());
         playerTurnTimedOutUseCase.execute(event.getPlayerId());
     }
 
 
     /**
      * Handles AchievementUnlockedEvent by notifying all clients.
-     * This is an application-level concern as achievements are not part of the domain.
      * @param event the achievement unlocked event
      */
     @EventListener
     public void handleAchievementUnlocked(AchievementUnlockedEvent event) {
-        log.debug("Achievement unlocked: {} for player {}", event.getAchievementType(), event.getPlayerId());
         notificationService.notifyAchievementUnlocked(event.getPlayerId(), event.getAchievementType());
     }
 
+
     /**
-     * Handles GameStateChangedEvent by broadcasting game state to all clients.
-     * This consolidates multiple domain events into a single efficient notification.
-     * This is an application-level concern (notification coordination), not domain logic.
-     * @param event the game state changed event
+     * Handles GameSnapshot events by notifying clients of game start or state updates.
+     * @param event the game snapshot event
      */
     @EventListener
-    public void handleGameStateChanged(GameStateChangedEvent event) {
-        var game = gameRepository.getGame();
-        if (game != null && game.getId().equals(event.getGameId())) {
-            notificationService.notifyGameStateUpdate(applicationDtoMapper.mapToGameStateDTO(game));
+    public void handleGameSnapshot(GameSnapshot event) {
+        GameState gameState = buildGameState(event.getGame());
+        GameSnapshot.Type snapshotType = event.getType();
+
+        if (snapshotType == GameSnapshot.Type.START) {
+            notificationService.notifyGameStarted(gameState);
+        } else if (snapshotType == GameSnapshot.Type.UPDATE) {
+            notificationService.notifyGameStateUpdate(gameState);
+        } else {
+            log.warn("Received GameSnapshot event with unknown type: {}", snapshotType);
         }
+    }
+
+    /**
+     * Assembles GameState DTO from the current game state.
+     * @param game the current game state
+     * @return the assembled GameState DTO
+     */
+    private GameState buildGameState(Game game) {
+        List<PlayerWithSessionState> sessionPlayers =
+                playerStateAssembler.toPlayerWithSessionStates(game.getPlayers());
+
+        String gameEndTime = timerService.getGameEndTime();
+        String turnEndTime = timerService.getTurnEndTime();
+
+        return applicationDtoMapper.mapToGameStateDTO(
+                game,
+                sessionPlayers,
+                turnEndTime,
+                gameEndTime
+        );
     }
 }

@@ -52,4 +52,11 @@ public class PlayerInfoDTO {
     @JsonProperty("isAiControlled")
     @Getter(onMethod_ = @JsonIgnore)
     private boolean isAiControlled;
+
+    /**
+     * Whether this player is connected to the game session.
+     */
+    @JsonProperty("isConnected")
+    @Getter(onMethod_ = @JsonIgnore)
+    private boolean isConnected;
 }

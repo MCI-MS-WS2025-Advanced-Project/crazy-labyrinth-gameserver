@@ -37,10 +37,9 @@ public class DefensiveMoveCalculator {
      * @param board the game board
      * @return the best defensive decision
      */
-    //deprecated
-    /* public AiDecision calculateDefensiveMove(Game game, Board board) {*/
+    public AiDecision calculateDefensiveMove(Game game, Board board) {
 
-    public AiDecision calculateDefensiveMove(Game game, Board board, ThreatAnalysis threatAnalysis) {
+   /* public AiDecision calculateDefensiveMove(Game game, Board board, ThreatAnalysis threatAnalysis) {*/
 
         logDefensiveAction("🛡️  DEFENSIVE MODE: Blocking opponent win!");
 
@@ -65,6 +64,8 @@ public class DefensiveMoveCalculator {
         List<Integer> validIndices = boardSimulationHelper.getValidPushIndices(board);
         Direction[] directions = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
 
+        // Future
+                /*
         for (int pushIndex : validIndices) {
             for (Direction pushDirection : directions) {
                 if (!board.canShift(pushIndex, pushDirection)) {
@@ -74,6 +75,7 @@ public class DefensiveMoveCalculator {
                 if (boardSimulationHelper.isReversePush(board, pushIndex, pushDirection)) {
                     continue;
                 }
+
 
                 // Get precomputed danger info!
                 ThreatAnalysis.PushDanger pushDanger = threatAnalysis.getPushDanger(pushIndex, pushDirection);
@@ -91,7 +93,7 @@ public class DefensiveMoveCalculator {
                             spareTileAfterAiPush.getBonus(),
                             false
                     );
-
+                    /*
                     // Use precomputed danger level
                     int defenseScore = pushDanger.getDangerLevel();
 
@@ -99,11 +101,10 @@ public class DefensiveMoveCalculator {
                         logDefensiveAction("   ⚠️  Push " + pushIndex + " " + pushDirection +
                                 " (rot " + rotations + ") - Direct wins: " + pushDanger.opponentsWhoCanWinDirectly.size() +
                                 ", OnePush wins: " + pushDanger.opponentsWhoCanWinWithOnePush.size());
-                    }
+                    } */
 
 
-        // deprecated
-        /*
+
         // Try all possible pushes
         for (int pushIndex : validIndices) {
             for (Direction pushDirection : directions) {
@@ -173,7 +174,7 @@ public class DefensiveMoveCalculator {
 
                         // This push successfully blocks the opponent!
                         defenseScore += 10000;
-                    } */
+                    }
 
                     // ============================================================
                     // CALCULATE AI'S POSITION AND MOVE TARGET AFTER PUSH
