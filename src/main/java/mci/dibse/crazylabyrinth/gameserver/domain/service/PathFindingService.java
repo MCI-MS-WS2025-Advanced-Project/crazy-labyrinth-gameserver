@@ -128,7 +128,6 @@ public class PathFindingService {
         Map<Coordinates, Integer> gScore = new HashMap<>();
         Set<Coordinates> closedSet = new HashSet<>();
 
-        // ... existing code ...
         int h = manhattanDistance(start, target);
         openSet.offer(new Node(start, 0, h));
         gScore.put(start, 0);
@@ -190,43 +189,43 @@ public class PathFindingService {
     private List<Coordinates> getValidNeighbors(
             Tile[][] tiles, Coordinates current, int rows, int cols) {
         List<Coordinates> neighbors = new ArrayList<>();
-        int x = current.x();
-        int y = current.y();
-        Tile currentTile = tiles[y][x];
+        int column = current.column();
+        int row = current.row();
+        Tile currentTile = tiles[row][column];
         if (currentTile == null || currentTile.getEntrances() == null) {
             return neighbors;
         }
         Set<Direction> currentEntrances = currentTile.getEntrances();
-        if (currentEntrances.contains(Direction.UP) && y > 0) {
-            Coordinates neighbor = new Coordinates(x, y - 1);
-            Tile neighborTile = tiles[y - 1][x];
+        if (currentEntrances.contains(Direction.UP) && row > 0) {
+            Coordinates neighbor = new Coordinates(row-1, column);
+            Tile neighborTile = tiles[row - 1][column];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.DOWN)) {
                 neighbors.add(neighbor);
             }
         }
-        if (currentEntrances.contains(Direction.DOWN) && y < rows - 1) {
-            Coordinates neighbor = new Coordinates(x, y + 1);
-            Tile neighborTile = tiles[y + 1][x];
+        if (currentEntrances.contains(Direction.DOWN) && row < rows - 1) {
+            Coordinates neighbor = new Coordinates(row + 1, column);
+            Tile neighborTile = tiles[row + 1][column];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.UP)) {
                 neighbors.add(neighbor);
             }
         }
-        if (currentEntrances.contains(Direction.LEFT) && x > 0) {
-            Coordinates neighbor = new Coordinates(x - 1, y);
-            Tile neighborTile = tiles[y][x - 1];
+        if (currentEntrances.contains(Direction.LEFT) && column > 0) {
+            Coordinates neighbor = new Coordinates(row, column - 1);
+            Tile neighborTile = tiles[row][column - 1];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.RIGHT)) {
                 neighbors.add(neighbor);
             }
         }
-        if (currentEntrances.contains(Direction.RIGHT) && x < cols - 1) {
-            Coordinates neighbor = new Coordinates(x + 1, y);
-            Tile neighborTile = tiles[y][x + 1];
+        if (currentEntrances.contains(Direction.RIGHT) && column < cols - 1) {
+            Coordinates neighbor = new Coordinates(row, column + 1);
+            Tile neighborTile = tiles[row][column + 1];
             if (neighborTile != null
                     && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.LEFT)) {
@@ -244,10 +243,10 @@ public class PathFindingService {
      * @return true if out of bounds, false otherwise
      */
     private boolean isValidPosition(Coordinates coordinates, int rows, int cols) {
-        return coordinates.x() < 0
-                || coordinates.x() >= cols
-                || coordinates.y() < 0
-                || coordinates.y() >= rows;
+        return coordinates.column() < 0
+                || coordinates.column() >= cols
+                || coordinates.row() < 0
+                || coordinates.row() >= rows;
     }
 
     /**
@@ -257,7 +256,7 @@ public class PathFindingService {
      * @return Manhattan distance (sum of absolute differences in x and y)
      */
     private int manhattanDistance(Coordinates a, Coordinates b) {
-        return Math.abs(a.x() - b.x()) + Math.abs(a.y() - b.y());
+        return Math.abs(a.column() - b.column()) + Math.abs(a.row() - b.row());
     }
 
 
@@ -382,10 +381,10 @@ public class PathFindingService {
             int cols
     ) {
         List<Coordinates> neighbors = new ArrayList<>();
-        int x = current.x();
-        int y = current.y();
+        int column = current.column();
+        int row = current.row();
 
-        Tile currentTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, x, y);
+        Tile currentTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, row, column);
 
         if (currentTile == null || currentTile.getEntrances() == null) {
             return neighbors;
@@ -393,36 +392,36 @@ public class PathFindingService {
 
         Set<Direction> currentEntrances = currentTile.getEntrances();
 
-        if (currentEntrances.contains(Direction.UP) && y > 0) {
-            Coordinates neighbor = new Coordinates(x, y - 1);
-            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, x, y - 1);
+        if (currentEntrances.contains(Direction.UP) && row > 0) {
+            Coordinates neighbor = new Coordinates(row - 1, column);
+            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, row - 1, column);
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.DOWN)) {
                 neighbors.add(neighbor);
             }
         }
 
-        if (currentEntrances.contains(Direction.DOWN) && y < rows - 1) {
-            Coordinates neighbor = new Coordinates(x, y + 1);
-            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, x, y + 1);
+        if (currentEntrances.contains(Direction.DOWN) && row < rows - 1) {
+            Coordinates neighbor = new Coordinates(row + 1, column);
+            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, row + 1, column);
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.UP)) {
                 neighbors.add(neighbor);
             }
         }
 
-        if (currentEntrances.contains(Direction.LEFT) && x > 0) {
-            Coordinates neighbor = new Coordinates(x - 1, y);
-            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, x - 1, y);
+        if (currentEntrances.contains(Direction.LEFT) && column > 0) {
+            Coordinates neighbor = new Coordinates(row, column -1);
+            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, row, column - 1);
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.RIGHT)) {
                 neighbors.add(neighbor);
             }
         }
 
-        if (currentEntrances.contains(Direction.RIGHT) && x < cols - 1) {
-            Coordinates neighbor = new Coordinates(x + 1, y);
-            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, x + 1, y);
+        if (currentEntrances.contains(Direction.RIGHT) && column < cols - 1) {
+            Coordinates neighbor = new Coordinates(row, column + 1);
+            Tile neighborTile = getVirtualTileAt(board, pushIndex, pushDirection, rotatedSpareTile, row, column + 1);
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.LEFT)) {
                 neighbors.add(neighbor);
@@ -437,40 +436,40 @@ public class PathFindingService {
             int pushIndex,
             Direction pushDirection,
             Tile rotatedSpareTile,
-            int x,
-            int y
+            int row,
+            int column
     ) {
         int rows = board.getRows();
         int cols = board.getCols();
 
         switch (pushDirection) {
             case RIGHT:
-                if (y == pushIndex) {
-                    if (x == 0) return rotatedSpareTile;
-                    return board.getTileAt(new Coordinates(x - 1, y));
+                if (row == pushIndex) {
+                    if (column == 0) return rotatedSpareTile;
+                    return board.getTileAt(new Coordinates(row, column - 1));
                 }
                 break;
             case LEFT:
-                if (y == pushIndex) {
-                    if (x == cols - 1) return rotatedSpareTile;
-                    return board.getTileAt(new Coordinates(x + 1, y));
+                if (row == pushIndex) {
+                    if (column == cols - 1) return rotatedSpareTile;
+                    return board.getTileAt(new Coordinates(row, column + 1));
                 }
                 break;
             case DOWN:
-                if (x == pushIndex) {
-                    if (y == 0) return rotatedSpareTile;
-                    return board.getTileAt(new Coordinates(x, y - 1));
+                if (column == pushIndex) {
+                    if (row == 0) return rotatedSpareTile;
+                    return board.getTileAt(new Coordinates(row -1, column));
                 }
                 break;
             case UP:
-                if (x == pushIndex) {
-                    if (y == rows - 1) return rotatedSpareTile;
-                    return board.getTileAt(new Coordinates(x, y + 1));
+                if (column == pushIndex) {
+                    if (row == rows - 1) return rotatedSpareTile;
+                    return board.getTileAt(new Coordinates(row +1, column));
                 }
                 break;
         }
 
-        return board.getTileAt(new Coordinates(x, y));
+        return board.getTileAt(new Coordinates(row, column));
     }
 
 
@@ -725,15 +724,15 @@ public class PathFindingService {
             int cols) {
 
         List<Coordinates> neighbors = new ArrayList<>();
-        int x = current.x();
-        int y = current.y();
+        int column = current.column();
+        int row = current.row();
 
         // Get the tile at current position after BOTH pushes
         Tile currentTile = getVirtualTileAfterTwoPushes(
                 board,
                 push1Index, push1Direction, virtualSpareTile1,
                 push2Index, push2Direction, virtualSpareTile2,
-                x, y
+                row, column
         );
 
         if (currentTile == null || currentTile.getEntrances() == null) {
@@ -743,13 +742,13 @@ public class PathFindingService {
         Set<Direction> currentEntrances = currentTile.getEntrances();
 
         // Check UP
-        if (currentEntrances.contains(Direction.UP) && y > 0) {
-            Coordinates neighbor = new Coordinates(x, y - 1);
+        if (currentEntrances.contains(Direction.UP) && row > 0) {
+            Coordinates neighbor = new Coordinates(row - 1, column);
             Tile neighborTile = getVirtualTileAfterTwoPushes(
                     board,
                     push1Index, push1Direction, virtualSpareTile1,
                     push2Index, push2Direction, virtualSpareTile2,
-                    x, y - 1
+                    row - 1, column
             );
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.DOWN)) {
@@ -758,13 +757,13 @@ public class PathFindingService {
         }
 
         // Check DOWN
-        if (currentEntrances.contains(Direction.DOWN) && y < rows - 1) {
-            Coordinates neighbor = new Coordinates(x, y + 1);
+        if (currentEntrances.contains(Direction.DOWN) && row < rows - 1) {
+            Coordinates neighbor = new Coordinates(row + 1, column);
             Tile neighborTile = getVirtualTileAfterTwoPushes(
                     board,
                     push1Index, push1Direction, virtualSpareTile1,
                     push2Index, push2Direction, virtualSpareTile2,
-                    x, y + 1
+                    row + 1, column
             );
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.UP)) {
@@ -773,13 +772,13 @@ public class PathFindingService {
         }
 
         // Check LEFT
-        if (currentEntrances.contains(Direction.LEFT) && x > 0) {
-            Coordinates neighbor = new Coordinates(x - 1, y);
+        if (currentEntrances.contains(Direction.LEFT) && column > 0) {
+            Coordinates neighbor = new Coordinates(row, column - 1);
             Tile neighborTile = getVirtualTileAfterTwoPushes(
                     board,
                     push1Index, push1Direction, virtualSpareTile1,
                     push2Index, push2Direction, virtualSpareTile2,
-                    x - 1, y
+                    row, column -1
             );
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.RIGHT)) {
@@ -788,13 +787,13 @@ public class PathFindingService {
         }
 
         // Check RIGHT
-        if (currentEntrances.contains(Direction.RIGHT) && x < cols - 1) {
-            Coordinates neighbor = new Coordinates(x + 1, y);
+        if (currentEntrances.contains(Direction.RIGHT) && column < cols - 1) {
+            Coordinates neighbor = new Coordinates(row, column + 1);
             Tile neighborTile = getVirtualTileAfterTwoPushes(
                     board,
                     push1Index, push1Direction, virtualSpareTile1,
                     push2Index, push2Direction, virtualSpareTile2,
-                    x + 1, y
+                    row, column + 1
             );
             if (neighborTile != null && neighborTile.getEntrances() != null
                     && neighborTile.getEntrances().contains(Direction.LEFT)) {
@@ -817,44 +816,45 @@ public class PathFindingService {
             int push2Index,
             Direction push2Direction,
             Tile virtualSpareTile2,
-            int x,
-            int y) {
+            int row,
+            int column
+    ) {
 
         int rows = board.getRows();
         int cols = board.getCols();
 
         // STEP 1: Apply first push virtually
         Coordinates afterPush1 = applyVirtualPush(
-                x, y, push1Index, push1Direction, rows, cols
+                row, column, push1Index, push1Direction, rows, cols
         );
 
         // STEP 2: Get the tile at this position after first push
         Tile tileAfterPush1 = getVirtualTileAt(
                 board, push1Index, push1Direction, virtualSpareTile1,
-                afterPush1.x(), afterPush1.y()
+                afterPush1.row(), afterPush1.column()
         );
 
         // STEP 3: Apply second push on top of first push
         Coordinates afterPush2 = applyVirtualPush(
-                afterPush1.x(), afterPush1.y(),
+                afterPush1.row(), afterPush1.column(),
                 push2Index, push2Direction, rows, cols
         );
 
         // STEP 4: Determine which tile is at this final position
         // If position is affected by push2
-        if (isAffectedByPush(afterPush1.x(), afterPush1.y(), push2Index, push2Direction)) {
+        if (isAffectedByPush(afterPush1.row(), afterPush1.column(), push2Index, push2Direction)) {
             // The tile at afterPush1 position gets shifted by push2
-            if (isInsertionPoint(afterPush2.x(), afterPush2.y(), push2Index, push2Direction, rows, cols)) {
+            if (isInsertionPoint(afterPush2.row(), afterPush2.column(), push2Index, push2Direction, rows, cols)) {
                 return virtualSpareTile2;
             } else {
                 // The tile came from a different position (shifted by push2)
                 Coordinates sourcePush2 = getSourceBeforePush(
-                        afterPush2.x(), afterPush2.y(), push2Index, push2Direction, rows, cols
+                        afterPush2.row(), afterPush2.column(), push2Index, push2Direction, rows, cols
                 );
                 // Tile's state after push1
                 return getVirtualTileAt(
                         board, push1Index, push1Direction, virtualSpareTile1,
-                        sourcePush2.x(), sourcePush2.y()
+                        sourcePush2.row(), sourcePush2.column()
                 );
             }
         } else {
@@ -867,47 +867,47 @@ public class PathFindingService {
      * Applies a virtual push to coordinates (shifts them if in the push row/column).
      */
     private Coordinates applyVirtualPush(
-            int x, int y,
+            int row, int column,
             int pushIndex,
             Direction pushDirection,
             int rows, int cols) {
 
         switch (pushDirection) {
             case RIGHT:
-                if (y == pushIndex) {
-                    return new Coordinates((x + 1) % cols, y);
+                if (row == pushIndex) {
+                    return new Coordinates(row, (column + 1) % cols);
                 }
                 break;
             case LEFT:
-                if (y == pushIndex) {
-                    return new Coordinates((x - 1 + cols) % cols, y);
+                if (row == pushIndex) {
+                    return new Coordinates(row,(column - 1 + cols) % cols);
                 }
                 break;
             case DOWN:
-                if (x == pushIndex) {
-                    return new Coordinates(x, (y + 1) % rows);
+                if (column == pushIndex) {
+                    return new Coordinates((row + 1) % rows, column);
                 }
                 break;
             case UP:
-                if (x == pushIndex) {
-                    return new Coordinates(x, (y - 1 + rows) % rows);
+                if (column == pushIndex) {
+                    return new Coordinates( (row - 1 + rows) % rows, column);
                 }
                 break;
         }
-        return new Coordinates(x, y); // Not affected by this push
+        return new Coordinates(row, column); // Not affected by this push
     }
 
     /**
      * Checks if a position is affected by a given push.
      */
-    private boolean isAffectedByPush(int x, int y, int pushIndex, Direction pushDirection) {
+    private boolean isAffectedByPush(int row, int column, int pushIndex, Direction pushDirection) {
         switch (pushDirection) {
             case RIGHT:
             case LEFT:
-                return y == pushIndex;
+                return row == pushIndex;
             case DOWN:
             case UP:
-                return x == pushIndex;
+                return column == pushIndex;
         }
         return false;
     }
@@ -916,20 +916,20 @@ public class PathFindingService {
      * Checks if a position is where the spare tile gets inserted.
      */
     private boolean isInsertionPoint(
-            int x, int y,
+            int row, int column,
             int pushIndex,
             Direction pushDirection,
             int rows, int cols) {
 
         switch (pushDirection) {
             case RIGHT:
-                return y == pushIndex && x == 0;
+                return row == pushIndex && column == 0;
             case LEFT:
-                return y == pushIndex && x == cols - 1;
+                return row == pushIndex && column == cols - 1;
             case DOWN:
-                return x == pushIndex && y == 0;
+                return column == pushIndex && row == 0;
             case UP:
-                return x == pushIndex && y == rows - 1;
+                return column == pushIndex && row == rows - 1;
         }
         return false;
     }
@@ -938,34 +938,34 @@ public class PathFindingService {
      * Gets the source coordinates before a push (inverse of push operation).
      */
     private Coordinates getSourceBeforePush(
-            int x, int y,
+            int row, int column,
             int pushIndex,
             Direction pushDirection,
             int rows, int cols) {
 
         switch (pushDirection) {
             case RIGHT:
-                if (y == pushIndex) {
-                    return new Coordinates((x - 1 + cols) % cols, y);
+                if (row == pushIndex) {
+                    return new Coordinates(row,(column - 1 + cols) % cols);
                 }
                 break;
             case LEFT:
-                if (y == pushIndex) {
-                    return new Coordinates((x + 1) % cols, y);
+                if (row == pushIndex) {
+                    return new Coordinates(row,(column + 1) % cols);
                 }
                 break;
             case DOWN:
-                if (x == pushIndex) {
-                    return new Coordinates(x, (y - 1 + rows) % rows);
+                if (column == pushIndex) {
+                    return new Coordinates( (row - 1 + rows) % rows, column);
                 }
                 break;
             case UP:
-                if (x == pushIndex) {
-                    return new Coordinates(x, (y + 1) % rows);
+                if (column == pushIndex) {
+                    return new Coordinates((row + 1) % rows, column);
                 }
                 break;
         }
-        return new Coordinates(x, y);
+        return new Coordinates(row, column);
     }
 
 

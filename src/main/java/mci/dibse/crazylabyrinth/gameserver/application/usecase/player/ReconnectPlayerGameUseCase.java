@@ -1,12 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerReconnectedToGameEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.PlayerNotFoundException;
+import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.springframework.stereotype.Service;
@@ -17,6 +20,7 @@ import org.springframework.stereotype.Service;
  * Validates the identifier token, ensures the game is in progress (not in lobby or finished),
  * verifies the player exists in the game, and marks the player as connected.
  * Tokens can only be used to reconnect to running games.
+ * Cancels any pending reconnection timeout when the player successfully reconnects.
  * </p>
  */
 @Service
@@ -38,26 +42,27 @@ public class ReconnectPlayerGameUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * Mapper for transforming models to DTOs.
+     * Port for managing connection timeouts.
      */
-    private final ApplicationDTOMapper applicationDtoMapper;
+    private final ConnectionTimeoutPort connectionTimeoutPort;
+
 
     /**
      * Constructs a ReconnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerContextService unified service for player context
-     * @param applicationEventPublisher event publisher
-     * @param applicationDtoMapper mapper for models to DTOs
+     * @param applicationEventPublisher event publisher for application events
+     * @param connectionTimeoutPort port for managing connection timeouts
      */
     public ReconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
             PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper) {
+            ConnectionTimeoutPort connectionTimeoutPort) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
+        this.connectionTimeoutPort = connectionTimeoutPort;
     }
 
     /**
@@ -69,50 +74,52 @@ public class ReconnectPlayerGameUseCase {
      * </p>
      * @param identifierToken the identifier token for reconnection
      * @return the player ID associated with the token
-     * @throws GameException.GeneralGameException if validation fails
+     * @throws ApplicationException if validation fails
      */
     public String execute(String identifierToken) {
         String playerId = playerContextService.getPlayerIdByToken(identifierToken);
 
         if (playerId == null) {
-            throw new GameException.GeneralGameException(
+            throw new PlayerNotFoundException(
                 "Invalid or expired reconnection token. Please connect as a new player.");
         }
 
         Game game = gameRepository.getGame();
 
         if (game == null || game.getStatus() == GameStatus.LOBBY) {
-            throw new GameException.GeneralGameException(
+            throw new ApplicationException(
                 "Reconnection token can only be used for running games. Please connect as a new player.");
         }
 
-        boolean playerExists = game.getPlayers().stream()
-            .anyMatch(p -> p.getId().equals(playerId));
 
-        if (!playerExists) {
-            throw new GameException.GeneralGameException(
+        Player player = game.getPlayers().stream()
+            .filter(p -> p.getId().equals(playerId))
+            .findFirst()
+            .orElse(null);
+
+        if (player == null) {
+            throw new PlayerNotFoundException(
                 "Player not found in the current game. Token may be invalid.");
         }
 
+        connectionTimeoutPort.cancelReconnectTimeout(playerId);
+
         playerContextService.setConnected(playerId, true);
 
-        publishReconnectionEvents(playerId, identifierToken, game);
+        publishReconnectionEvents(player, identifierToken);
 
         return playerId;
     }
 
     /**
      * Publishes events for player reconnection.
-     * @param playerId the player ID
+     * The ApplicationEventHandler will handle sending appropriate notifications.
+     * @param player the player who reconnected
      * @param identifierToken the identifier token
-     * @param game the current game state
      */
-    private void publishReconnectionEvents(String playerId, String identifierToken, Game game) {
-        applicationEventPublisher.publish(new PlayerConnectedEvent(playerId, identifierToken));
-        applicationEventPublisher.publish(new LobbyStateChangedEvent(
-                applicationDtoMapper.getPlayerWithSessionState(game)
-        ));
-
+    private void publishReconnectionEvents(Player player, String identifierToken) {
+        applicationEventPublisher.publish(new PlayerConnectedEvent(player.getId(), identifierToken));
+        applicationEventPublisher.publish(new PlayerInfoChangedEvent(player));
+        applicationEventPublisher.publish(new PlayerReconnectedToGameEvent(player.getId()));
     }
 }
-

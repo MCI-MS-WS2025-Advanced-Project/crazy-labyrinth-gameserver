@@ -8,14 +8,17 @@ import jakarta.validation.Validator;
 import mci.dibse.crazylabyrinth.gameserver.application.command.DisconnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.command.*;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ActionErrorEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.event.ServerInfoEventDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCodeDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.mapper.CommandMapper;
+import mci.dibse.crazylabyrinth.gameserver.presentation.mapper.ExceptionToErrorCodeMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.facade.GameApplicationFacade;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.presentation.exception.ValidationException;
+import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.ConnectionTimeoutService;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,6 +63,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final WebSocketConnectionManager connectionManager;
 
     /**
+     * Service for managing connection timeouts (authentication and reconnection).
+     */
+    private final ConnectionTimeoutService connectionTimeoutService;
+
+    /**
      * Application facade - single entry point to the application layer for all game commands.
      */
     private final GameApplicationFacade applicationFacade;
@@ -85,6 +93,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final CommandMapper commandMapper;
 
     /**
+     * Mapper for converting exceptions to error codes.
+     */
+    private final ExceptionToErrorCodeMapper errorCodeMapper;
+
+    /**
      * The game server version, provided via configuration.
      */
     private final String serverVersion;
@@ -102,30 +115,36 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Constructs a GameWebSocketHandler with required dependencies.
      * @param connectionManager manages WebSocket connections and player associations
+     * @param connectionTimeoutService service for managing connection timeouts
      * @param applicationFacade application facade for executing game commands
      * @param objectMapper for JSON serialization/deserialization
      * @param validator Jakarta validator for DTO validation
      * @param playerContextService service for managing player identifier tokens
      * @param commandMapper mapper for converting DTOs to application commands
+     * @param errorCodeMapper mapper for converting exceptions to error codes
      * @param serverVersion the game server version from configuration
      * @param protocolVersion the client-server protocol version from configuration
      * @param motd the message of the day from configuration
      */
     public GameWebSocketHandler(WebSocketConnectionManager connectionManager,
+                                ConnectionTimeoutService connectionTimeoutService,
                                 GameApplicationFacade applicationFacade,
                                 ObjectMapper objectMapper,
                                 Validator validator,
                                 PlayerContextService playerContextService,
                                 CommandMapper commandMapper,
+                                ExceptionToErrorCodeMapper errorCodeMapper,
                                 @Value("${game.server.version}") String serverVersion,
                                 @Value("${game.server.protocol-version}") String protocolVersion,
                                 @Value("${game.server.motd}") String motd) {
         this.connectionManager = connectionManager;
+        this.connectionTimeoutService = connectionTimeoutService;
         this.applicationFacade = applicationFacade;
         this.objectMapper = objectMapper;
         this.validator = validator;
         this.playerContextService = playerContextService;
         this.commandMapper = commandMapper;
+        this.errorCodeMapper = errorCodeMapper;
         this.serverVersion = serverVersion;
         this.protocolVersion = protocolVersion;
         this.motd = motd;
@@ -134,35 +153,43 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Invoked immediately after a new WebSocket connection is established.
      * <p>
-     * Registers the session with the connection manager and sends a server info message to the client.
+     * Registers the session with the connection manager, starts the authentication timeout,
+     * and sends a server info message to the client.
      * </p>
      * @param session the newly established WebSocketSession
      */
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         connectionManager.addSession(session);
+        connectionTimeoutService.startAuthTimeout(session.getId());
         sendServerInfoToSession(session);
     }
 
     /**
      * Invoked after a WebSocket connection is closed or after a connection error occurs.
      * <p>
-     * Removes the session from the connection manager, retrieves the associated player ID,
-     * and notifies the application layer of the disconnection.
+     * Handles unintentional disconnects (websocket connection lost, network issues, etc.).
+     * Removes the session from the connection manager, cleans up any pending timeouts,
+     * retrieves the associated player ID, and notifies the application layer of the disconnection.
+     * </p>
+     * <p>
+     * For intentional disconnects (DISCONNECT command), the player is already handled by
+     * {@link #handleDisconnect(WebSocketSession)} and unregistered, so playerId will be null here.
      * </p>
      * @param session the closed WebSocketSession
      * @param status the close status code and reason
      */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        connectionTimeoutService.cleanupSession(session.getId());
         String playerId = connectionManager.getPlayerId(session.getId());
         connectionManager.removeSession(session.getId());
         if (playerId != null) {
             try {
-                DisconnectCommand cmd = new DisconnectCommand(playerId);
+                DisconnectCommand cmd = new DisconnectCommand(playerId, false);
                 applicationFacade.disconnectPlayer(cmd);
             } catch (Exception e) {
-                log.error("Error handling disconnect for player {}", playerId, e);
+                log.error("Error handling unintentional disconnect for player {}", playerId, e);
             }
         }
     }
@@ -196,10 +223,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             }
         } catch (IllegalArgumentException e) {
             log.warn("Invalid message from session {}: {}", session.getId(), e.getMessage());
-            sendError(session, "Invalid command structure: " + e.getMessage());
+            sendError(session, ErrorCodeDTO.INVALID_COMMAND, "Invalid command structure: " + e.getMessage());
         } catch (Exception e) {
             log.error("Error handling message from session {}", session.getId(), e);
-            sendError(session, "Internal Server Error");
+            sendError(session, ErrorCodeDTO.GENERAL, "Internal Server Error");
         }
     }
 
@@ -211,7 +238,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      */
     private void handleConnect(WebSocketSession session, JsonNode node) {
         if (connectionManager.getPlayerId(session.getId()) != null) {
-            sendError(session, "Already connected. Please send DISCONNECT first.");
+            sendError(session, ErrorCodeDTO.INVALID_COMMAND, "Already connected. Please send DISCONNECT first.");
             return;
         }
 
@@ -226,6 +253,15 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                     ? playerContextService.getPlayerIdByToken(dto.identifierToken())
                     : UUID.randomUUID().toString();
 
+            if (playerIdToAssign == null && dto.identifierToken() != null) {
+                log.warn("Reconnection attempt with invalid token for session {}", session.getId());
+                sendError(session, ErrorCodeDTO.PLAYER_NOT_FOUND,
+                        "Reconnection refused. Invalid IdentifierToken (Reason: Timeout, " +
+                                "explicit DISCONNECT command, or Game Ended). " +
+                                "Please connect as a new player only when the server is in LOBBY state.");
+                return;
+            }
+
             connectionManager.registerPlayerSession(playerIdToAssign, session.getId());
             sessionRegistered = true;
 
@@ -234,10 +270,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             String assignedPlayerId;
             if (dto.identifierToken() != null) {
                 assignedPlayerId = applicationFacade.reconnectPlayer(dto.identifierToken());
+                connectionTimeoutService.cancelReconnectTimeout(assignedPlayerId);
             } else {
                 var command = commandMapper.toCommand(dto);
                 assignedPlayerId = applicationFacade.connectPlayer(playerIdToAssign, command);
             }
+
+            connectionTimeoutService.cancelAuthTimeout(session.getId());
 
             log.debug("Successfully connected player {} with session {}", assignedPlayerId, session.getId());
 
@@ -254,7 +293,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 connectionManager.unregisterPlayerSession(playerIdToAssign);
             }
 
-            sendError(session, "Connection failed: " + e.getMessage());
+            ErrorCodeDTO errorCode = errorCodeMapper.mapExceptionToErrorCode(e);
+            sendError(session, errorCode, "Connection failed: " + e.getMessage());
         } catch (GameException | ApplicationException e) {
             log.warn("Connection failed for session {}: {}", session.getId(), e.getMessage());
 
@@ -262,7 +302,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 connectionManager.unregisterPlayerSession(playerIdToAssign);
             }
 
-            sendError(session, "Connection failed: " + e.getMessage());
+            ErrorCodeDTO errorCode = errorCodeMapper.mapExceptionToErrorCode(e);
+            sendError(session, errorCode, "Connection failed: " + e.getMessage());
         } catch (Exception e) {
             log.error("Unexpected error handling CONNECT for session {}", session.getId(), e);
 
@@ -270,15 +311,26 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 connectionManager.unregisterPlayerSession(playerIdToAssign);
             }
 
-            sendError(session, "Connection failed: Internal server error");
+            sendError(session, ErrorCodeDTO.GENERAL, "Connection failed: Internal server error");
         }
     }
 
     /**
-     * Handles DISCONNECT commands and unregisters player-session association.
+     * Handles DISCONNECT commands (intentional client disconnect).
+     * Invalidates the player's token immediately and closes the connection.
      * @param session the WebSocketSession
      */
     public void handleDisconnect(WebSocketSession session) {
+        String playerId = connectionManager.getPlayerId(session.getId());
+        if (playerId != null) {
+            try {
+                DisconnectCommand cmd = new DisconnectCommand(playerId, true);
+                applicationFacade.disconnectPlayer(cmd);
+            } catch (Exception e) {
+                log.error("Error handling intentional disconnect for player {}", playerId, e);
+            }
+            connectionManager.unregisterPlayerSession(playerId);
+        }
         connectionManager.closeConnectionBySessionId(
                 session.getId(),
                 "Client requested disconnect"
@@ -293,7 +345,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private void handleCommand(WebSocketSession session, JsonNode node) {
         String playerId = connectionManager.getPlayerId(session.getId());
         if (playerId == null) {
-            sendError(session, "Not authenticated. Send CONNECT first.");
+            sendError(session, ErrorCodeDTO.PLAYER_NOT_CONNECTED, "Not authenticated. Send CONNECT first.");
             return;
         }
 
@@ -301,16 +353,18 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             routeCommand(playerId, node);
         } catch (JsonProcessingException e) {
             log.error("JSON error for player {}", playerId, e);
-            sendError(session, "Invalid JSON format for command");
+            sendError(session, ErrorCodeDTO.INVALID_COMMAND, "Invalid JSON format for command");
         } catch (ValidationException e) {
             log.warn("Validation error for player {}: {}", playerId, e.getMessage());
-            sendError(session, e.getMessage());
+            ErrorCodeDTO errorCode = errorCodeMapper.mapExceptionToErrorCode(e);
+            sendError(session, errorCode, e.getMessage());
         } catch (GameException | ApplicationException e) {
             log.warn("Command execution error for player {}: {}", playerId, e.getMessage());
-            sendError(session, e.getMessage());
+            ErrorCodeDTO errorCode = errorCodeMapper.mapExceptionToErrorCode(e);
+            sendError(session, errorCode, e.getMessage());
         } catch (Exception e) {
             log.error("Unexpected error executing command for player {}", playerId, e);
-            sendError(session, "Internal server error");
+            sendError(session, ErrorCodeDTO.GENERAL, "Internal server error");
         }
     }
 
@@ -373,6 +427,12 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 var cmd = commandMapper.toCommand(playerId, dto);
                 applicationFacade.usePushTwiceBonus(cmd);
             }
+            case ROTATE_TILE -> {
+                var dto = objectMapper.treeToValue(node, RotateTileCommandDTO.class);
+                validateCommand(dto);
+                var cmd = commandMapper.toCommand(playerId, dto);
+                applicationFacade.rotateTile(cmd);
+            }
             default -> throw new IllegalArgumentException("Unknown command type: " + type);
         }
     }
@@ -396,12 +456,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Sends an error event to the client via WebSocket.
      * @param session the WebSocketSession
+     * @param errorCode the error code for the error
      * @param message the error message
      */
-    private void sendError(WebSocketSession session, String message) {
+    private void sendError(WebSocketSession session, ErrorCodeDTO errorCode, String message) {
         try {
             ActionErrorEventDTO error = new ActionErrorEventDTO();
-            error.setErrorCode(ErrorCodeDTO.GENERAL);
+            error.setErrorCode(errorCode);
             error.setMessage(message);
 
             session.sendMessage(new TextMessage(objectMapper.writeValueAsString(error)));

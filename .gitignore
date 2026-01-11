@@ -1,4 +1,4 @@
-.idea/
+# Java.gitignore
 target/
 .mvn/wrapper/maven-wrapper.jar
 
@@ -27,4 +27,12 @@ target/
 hs_err_pid*
 replay_pid*
 
+# IntelliJ IDEA files
+.idea/
+
+# macOS system files
 .DS_Store
+
+# AI files
+.claude/
+.cursor/

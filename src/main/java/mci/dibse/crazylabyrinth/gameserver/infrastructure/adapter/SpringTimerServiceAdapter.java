@@ -51,6 +51,16 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     private ScheduledFuture<?> turnTask;
 
     /**
+     * The end instant of the current game timer.
+     */
+    private Instant gameEndInstant;
+
+    /**
+     * The end instant of the current turn timer.
+     */
+    private Instant turnEndInstant;
+
+    /**
      * Constructs a SpringTimerServiceAdapter with required dependencies.
      * @param taskScheduler Spring TaskScheduler for scheduling tasks
      * @param eventPublisher application event publisher for publishing timer events
@@ -59,7 +69,7 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     public SpringTimerServiceAdapter(
             TaskScheduler taskScheduler,
             ApplicationEventPublisher eventPublisher,
-            @Value("${game.player-timeout.seconds:30}") Integer turnTimeoutSeconds) {
+            @Value("${game.player-timeout.seconds}") Integer turnTimeoutSeconds) {
 
         this.taskScheduler = taskScheduler;
         this.eventPublisher = eventPublisher;
@@ -77,9 +87,14 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     @Override
     public void startGameTimer(long durationSeconds) {
         stopGameTimer();
+
+        this.gameEndInstant = Instant.now().plusSeconds(durationSeconds);
         gameTask = taskScheduler.schedule(
-                () -> eventPublisher.publish(new GameTimerExpiredEvent()),
-                Instant.now().plusSeconds(durationSeconds)
+                () -> {
+                    gameEndInstant = null;
+                    eventPublisher.publish(new GameTimerExpiredEvent());
+                },
+                gameEndInstant
         );
     }
 
@@ -94,6 +109,7 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
         if (gameTask != null) {
             gameTask.cancel(false);
         }
+        this.gameEndInstant = null;
     }
 
     /**
@@ -107,9 +123,14 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     @Override
     public void startTurnTimer(String playerId) {
         stopTurnTimer();
+        this.turnEndInstant = Instant.now().plusSeconds(turnTimeoutSeconds);
+
         turnTask = taskScheduler.schedule(
-                () -> eventPublisher.publish(new TurnTimerExpiredEvent(playerId)),
-                Instant.now().plusSeconds(turnTimeoutSeconds)
+                () -> {
+                    turnEndInstant = null;
+                    eventPublisher.publish(new TurnTimerExpiredEvent(playerId));
+                },
+                turnEndInstant
         );
     }
 
@@ -124,6 +145,7 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
         if (turnTask != null) {
             turnTask.cancel(false);
         }
+        this.turnEndInstant = null;
     }
 
     /**
@@ -133,5 +155,27 @@ public class SpringTimerServiceAdapter implements TimerServicePort {
     @Override
     public Integer getTotalTurnTimeSeconds() {
         return turnTimeoutSeconds;
+    }
+
+    /**
+     * Returns the absolute timestamp when the game timer will expire.
+     * Used by the ApplicationEventHandler to enrich GameState updates.
+     *
+     * @return ISO-8601 formatted string (e.g., "2023-10-05T10:00:30Z") or null.
+     */
+    @Override
+    public String getGameEndTime() {
+        return gameEndInstant != null ? gameEndInstant.toString() : null;
+    }
+
+    /**
+     * Returns the absolute timestamp when the current turn timer will expire.
+     * Used by the ApplicationEventHandler to enrich GameState updates.
+     *
+     * @return ISO-8601 formatted string (e.g., "2023-10-05T10:00:30Z") or null.
+     */
+    @Override
+    public String getTurnEndTime() {
+        return turnEndInstant != null ? turnEndInstant.toString() : null;
     }
 }

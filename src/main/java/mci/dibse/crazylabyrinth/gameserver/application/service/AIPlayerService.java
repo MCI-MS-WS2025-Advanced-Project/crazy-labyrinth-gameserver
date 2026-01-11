@@ -3,9 +3,11 @@ package mci.dibse.crazylabyrinth.gameserver.application.service;
 import mci.dibse.crazylabyrinth.gameserver.application.ai.AIStrategySelector;
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.command.RotateTileCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteRotateTileUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -26,6 +28,7 @@ public class AIPlayerService {
     private final AIStrategySelector aiStrategySelector;
     private final ExecutePushTileUseCase executePushTileUseCase;
     private final ExecuteMovePawnUseCase executeMovePawnUseCase;
+    private final ExecuteRotateTileUseCase executeRotateTileUseCase;
 
     /**
      * Constructs the AIPlayerService with the required dependencies.
@@ -37,10 +40,12 @@ public class AIPlayerService {
     public AIPlayerService(
             AIStrategySelector aiStrategySelector,
             ExecutePushTileUseCase executePushTileUseCase,
-            ExecuteMovePawnUseCase executeMovePawnUseCase) {
+            ExecuteMovePawnUseCase executeMovePawnUseCase,
+            ExecuteRotateTileUseCase executeRotateTileUseCase) {
         this.aiStrategySelector = aiStrategySelector;
         this.executePushTileUseCase = executePushTileUseCase;
         this.executeMovePawnUseCase = executeMovePawnUseCase;
+        this.executeRotateTileUseCase = executeRotateTileUseCase;
     }
 
     /**
@@ -68,8 +73,8 @@ public class AIPlayerService {
         logAIAction("╚═══════════════════════════════════════════╝");
 
         logAIAction("📍 Current Position: " +
-                "Column " + (aiPlayer.getCurrentPosition().x() + 1) +
-                ", Row " + (aiPlayer.getCurrentPosition().y() + 1));
+                "Column " + (aiPlayer.getCurrentPosition().column() + 1) +
+                ", Row " + (aiPlayer.getCurrentPosition().row() + 1));
 
         if (currentTreasure != null) {
             logAIAction("🎯 Target Treasure: " + currentTreasure.name());
@@ -86,17 +91,25 @@ public class AIPlayerService {
         logAIAction("   → Direction: " + pushDecision.getPushDirection());
         logAIAction("   → Rotations: " + pushDecision.getRotations());
 
+        // deprecated
+        /*
         // Calculate rotated entrances for the push command
         List<Direction> entrances = calculateRotatedEntrances(
                 game.getBoard().getSpareTile().getEntrances(),
                 pushDecision.getRotations()
-        );
+        );*/
+
+        // 1) Rotate spare tile N times (each RotateTileCommand = 90° clockwise)
+        int rotations = Math.floorMod(pushDecision.getRotations(), 4);
+        for (int i = 0; i < rotations; i++) {
+            executeRotateTileUseCase.execute(playerId);
+            logAIAction("   🔄 Rotated spare tile (step " + (i + 1) + "/" + rotations + ")");
+        }
 
         PushTileCommand pushCmd = new PushTileCommand(
                 playerId,
                 pushDecision.getPushIndex(),
-                pushDecision.getPushDirection(),
-                entrances
+                pushDecision.getPushDirection()
         );
         executePushTileUseCase.execute(playerId, pushCmd);
 
@@ -111,8 +124,8 @@ public class AIPlayerService {
         Coordinates targetPos = moveDecision.getTarget();
 
         logAIAction("🚶 PHASE 2: MOVE");
-        logAIAction("   → From: Column " + (currentPos.x() + 1) + ", Row " + (currentPos.y() + 1));
-        logAIAction("   → To: Column " + (targetPos.x() + 1) + ", Row " + (targetPos.y() + 1));
+        logAIAction("   → From: Column " + (currentPos.column() + 1) + ", Row " + (currentPos.row() + 1));
+        logAIAction("   → To: Column " + (targetPos.column() + 1) + ", Row " + (targetPos.row() + 1));
 
         if (currentPos.equals(targetPos)) {
             logAIAction("   ⚠️  AI stays in place");

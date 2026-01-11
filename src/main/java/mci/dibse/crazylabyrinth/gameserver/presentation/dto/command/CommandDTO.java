@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.presentation.dto.command;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
 
 /**
  * Marker interface for all WebSocket command DTOs.
@@ -26,7 +27,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
     @JsonSubTypes.Type(value = UseBeamCommandDTO.class, name = "USE_BEAM"),
     @JsonSubTypes.Type(value = UseSwapCommandDTO.class, name = "USE_SWAP"),
     @JsonSubTypes.Type(value = UsePushFixedCommandDTO.class, name = "USE_PUSH_FIXED"),
-    @JsonSubTypes.Type(value = UsePushTwiceCommandDTO.class, name = "USE_PUSH_TWICE")
+    @JsonSubTypes.Type(value = UsePushTwiceCommandDTO.class, name = "USE_PUSH_TWICE"),
+    @JsonSubTypes.Type(value = RotateTileCommandDTO.class, name = "ROTATE_TILE")
 })
 public interface CommandDTO {
 
@@ -36,5 +38,3 @@ public interface CommandDTO {
      */
     CommandTypeDTO getType();
 }
-
-

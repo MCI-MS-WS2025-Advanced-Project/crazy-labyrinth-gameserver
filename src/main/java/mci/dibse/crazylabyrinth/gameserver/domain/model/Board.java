@@ -100,13 +100,12 @@ public class Board {
      * </p>
      * @param index the row or column index to shift
      * @param direction the direction to shift (LEFT, RIGHT, UP, or DOWN)
-     * @param spareTileOrientation the new entrance orientation for the spare tile
      * @return the tile that overflowed from the opposite end of the shift
      * @throws GameException.InvalidPushException if the shift violates game rules
      */
-    public Tile shift(int index, Direction direction, List<Direction> spareTileOrientation) {
+    public Tile shift(int index, Direction direction) {
         validateShift(index, direction);
-        return executeShift(index, direction, spareTileOrientation);
+        return executeShift(index, direction);
     }
 
     /**
@@ -117,13 +116,12 @@ public class Board {
      * </p>
      * @param index the row or column index to shift
      * @param direction the direction to shift (LEFT, RIGHT, UP, or DOWN)
-     * @param spareTileOrientation the new entrance orientation for the spare tile
      * @return the tile that overflowed from the opposite end of the shift
      * @throws GameException.InvalidPushException if the index is out of bounds or at a home position edge
      */
-    public Tile shiftForce(int index, Direction direction, List<Direction> spareTileOrientation) {
+    public Tile shiftForce(int index, Direction direction) {
         validateBoundsAndHomePositionsForShift(index, direction);
-        return executeShift(index, direction, spareTileOrientation);
+        return executeShift(index, direction);
     }
 
     /**
@@ -153,7 +151,7 @@ public class Board {
      */
     public Tile getTileAt(Coordinates cords) {
         validateBounds(cords);
-        return tiles[cords.y()][cords.x()];
+        return tiles[cords.row()][cords.column()];
     }
 
     /**
@@ -164,12 +162,9 @@ public class Board {
      * </p>
      * @param index the row or column index to shift
      * @param direction the direction to shift (LEFT, RIGHT, UP, or DOWN)
-     * @param spareTileOrientation the new entrance orientation for the spare tile
      * @return the tile that overflowed from the shift
      */
-    private Tile executeShift(int index, Direction direction, List<Direction> spareTileOrientation) {
-        this.spareTile.rotateToOrientation(spareTileOrientation);
-
+    private Tile executeShift(int index, Direction direction) {
         this.spareTile = switch (direction) {
             case RIGHT -> shiftRowRight(index);
             case LEFT  -> shiftRowLeft(index);
@@ -298,7 +293,7 @@ public class Board {
      * @throws IndexOutOfBoundsException if the coordinates are outside the board
      */
     private void validateBounds(Coordinates c) {
-        if (c.x() < 0 || c.x() >= cols || c.y() < 0 || c.y() >= rows) {
+        if (c.column() < 0 || c.column() >= cols || c.row() < 0 || c.row() >= rows) {
             throw new IndexOutOfBoundsException("Coordinate off board");
         }
     }

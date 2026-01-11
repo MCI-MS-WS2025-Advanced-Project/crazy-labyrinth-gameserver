@@ -77,10 +77,14 @@ public class GameFinishedUseCase {
                         .comparingInt((Player p) -> p.getTreasuresFound().size()).reversed()
                         .thenComparingInt(p -> playerContextService.getStatistics(p.getId()).getStepsTaken()))
                 .toList();
+        Player winner = game.getWinner();
         int rank = 1;
         for (Player player : sortedPlayers) {
             PlayerGameStats stats = playerContextService.getStatistics(player.getId());
             int score = player.getTreasuresFound().size() * 100;
+            if (winner != null && player.getId().equals(winner.getId())) {
+                score += 100;
+            }
             RankingEntry entry = new RankingEntry(
                     player.getId(),
                     rank++,

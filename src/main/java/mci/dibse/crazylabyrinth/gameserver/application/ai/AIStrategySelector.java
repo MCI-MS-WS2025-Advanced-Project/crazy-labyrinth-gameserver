@@ -77,15 +77,17 @@ public class AIStrategySelector {
 
 
         // PRIORITY 2: DEFENSE - Can opponent win? Block them!
+        // Future
+        /*
         ThreatAnalysis threatAnalysis = opponentThreatDetector.analyzeAllThreats(game, board);
         if (threatAnalysis.anyThreatExists()) {
             return defensiveMoveCalculator.calculateDefensiveMove(game, board, threatAnalysis);
-        }
-        //deprecated
-        /*
+        } */
+
+
         if (opponentThreatDetector.canOpponentWinNextTurn(game, board)) {
             return defensiveMoveCalculator.calculateDefensiveMove(game, board);
-        }*/
+        }
 
 
         // PRIORITY 3: OFFENSE - Normal treasure hunting
@@ -355,8 +357,8 @@ public class AIStrategySelector {
                         System.out.println("   🎯 New best push found:");
                         System.out.println("      Push: " + pushIndex + " " + pushDirection + " (Rot " + rotations + ")");
                         System.out.println("      Score: " + score);
-                        System.out.println("      Treasure after push: Column " + (treasurePosAfterPush.x() + 1) +
-                                ", Row " + (treasurePosAfterPush.y() + 1));
+                        System.out.println("      Treasure after push: Column " + (treasurePosAfterPush.column() + 1) +
+                                ", Row " + (treasurePosAfterPush.row() + 1));
                         System.out.println("      Path length: " + (path != null ? path.size() : "null"));
                         System.out.println("      Path contains treasure: " +
                                 (path != null && path.contains(treasurePosAfterPush)));
@@ -367,15 +369,17 @@ public class AIStrategySelector {
 
         // TODO: get rid of DEBUG LOG or make it right for better control at the end
         System.out.println("   📊 Final decision:");
-        System.out.println("      Best treasure pos: Column " + (bestTreasurePosAfterPush.x() + 1) +
-                ", Row " + (bestTreasurePosAfterPush.y() + 1));
-        System.out.println("      Move target: Column " + (bestMoveTarget.x() + 1) +
-                ", Row " + (bestMoveTarget.y() + 1));
+        System.out.println("      Best treasure pos: Column " + (bestTreasurePosAfterPush.column() + 1) +
+                ", Row " + (bestTreasurePosAfterPush.row() + 1));
+        System.out.println("      Move target: Column " + (bestMoveTarget.column() + 1) +
+                ", Row " + (bestMoveTarget.row() + 1));
         System.out.println("      Are they the same? " + bestTreasurePosAfterPush.equals(bestMoveTarget));
 
 
         // Find best unoccupied position along the path
         if (bestPath != null && !bestPath.isEmpty() && bestPath.contains(bestTreasurePosAfterPush)) {
+
+
             // Check if treasure position is occupied after push
             if (!isPositionOccupiedAfterPush(game, bestTreasurePosAfterPush, currentPlayer.getId(),
                     bestPushIndex, bestPushDirection)) {
@@ -527,7 +531,7 @@ public class AIStrategySelector {
             Coordinates candidate = path.get(i);
             if (!isPositionOccupied(game, candidate, currentPlayerId)) {
                 logStrategyAction("   ⚠️  Target occupied, moving to alternative position: " +
-                        "Column " + (candidate.x() + 1) + ", Row " + (candidate.y() + 1));
+                        "Column " + (candidate.column() + 1) + ", Row " + (candidate.row() + 1));
                 return candidate;
             }
         }
@@ -619,7 +623,7 @@ public class AIStrategySelector {
             Coordinates candidate = path.get(i);
             if (!isPositionOccupiedAfterPush(game, candidate, currentPlayerId, pushIndex, pushDirection)) {
                 logStrategyAction("   ⚠️  Target occupied after push, moving to: Column " +
-                        (candidate.x() + 1) + ", Row " + (candidate.y() + 1));
+                        (candidate.column() + 1) + ", Row " + (candidate.row() + 1));
                 return candidate;
             }
         }
@@ -632,7 +636,7 @@ public class AIStrategySelector {
         );
 
         logStrategyAction("   ⚠️  All positions on path occupied after push, staying at: Column " +
-                (aiPosAfterPush.x() + 1) + ", Row " + (aiPosAfterPush.y() + 1));
+                (aiPosAfterPush.column() + 1) + ", Row " + (aiPosAfterPush.row() + 1));
         return aiPosAfterPush;
     }
 

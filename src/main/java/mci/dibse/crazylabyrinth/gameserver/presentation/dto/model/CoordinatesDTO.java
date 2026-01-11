@@ -28,12 +28,12 @@ public class CoordinatesDTO {
      * Must be a non-negative integer.
      */
     @Min(value = 0, message = "X coordinate must be non-negative")
-    private Integer x;
+    private Integer row;
 
     /**
      * The Y coordinate (row) on the board.
      * Must be a non-negative integer.
      */
     @Min(value = 0, message = "Y coordinate must be non-negative")
-    private Integer y;
+    private Integer column;
 }

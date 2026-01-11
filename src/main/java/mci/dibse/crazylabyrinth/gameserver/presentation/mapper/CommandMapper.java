@@ -69,8 +69,7 @@ public class CommandMapper {
         return new PushTileCommand(
             playerId,
             dto.rowOrColIndex(),
-            dto.direction(),
-            dto.tileEntrances()
+            dto.direction()
         );
     }
 
@@ -84,8 +83,8 @@ public class CommandMapper {
     public MovePawnCommand toCommand(String playerId, MovePawnCommandDTO dto) {
         var targetCoordinatesDto = dto.targetCoordinates();
         var targetCoordinates = new mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates(
-            targetCoordinatesDto.getX(),
-            targetCoordinatesDto.getY()
+            targetCoordinatesDto.getRow(),
+            targetCoordinatesDto.getColumn()
         );
         return new MovePawnCommand(playerId, targetCoordinates);
     }
@@ -100,8 +99,8 @@ public class CommandMapper {
     public UseBeamCommand toCommand(String playerId, UseBeamCommandDTO dto) {
         var targetCoordinatesDto = dto.targetCoordinates();
         var targetCoordinates = new mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates(
-            targetCoordinatesDto.getX(),
-            targetCoordinatesDto.getY()
+            targetCoordinatesDto.getRow(),
+            targetCoordinatesDto.getColumn()
         );
         return new UseBeamCommand(playerId, targetCoordinates);
     }
@@ -128,8 +127,7 @@ public class CommandMapper {
         return new UsePushFixedCommand(
             playerId,
             dto.rowOrColIndex(),
-            dto.direction(),
-            dto.tileEntrances()
+            dto.direction()
         );
     }
 
@@ -142,6 +140,17 @@ public class CommandMapper {
      */
     public UsePushTwiceCommand toCommand(String playerId, UsePushTwiceCommandDTO dto) {
         return new UsePushTwiceCommand(playerId);
+    }
+
+    /**
+     * Maps a RotateTileCommandDTO to a RotateTileCommand.
+     *
+     * @param playerId the authenticated player ID
+     * @param dto the presentation DTO
+     * @return the application command
+     */
+    public RotateTileCommand toCommand(String playerId, RotateTileCommandDTO dto) {
+        return new RotateTileCommand(playerId);
     }
 }
 
