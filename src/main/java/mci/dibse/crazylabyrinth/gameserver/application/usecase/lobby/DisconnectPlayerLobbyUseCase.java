@@ -8,6 +8,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextServ
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class DisconnectPlayerLobbyUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(DisconnectPlayerLobbyUseCase.class);
 
     /**
      * Repository for persisting and retrieving game state.
@@ -67,25 +71,34 @@ public class DisconnectPlayerLobbyUseCase {
      * @param playerId the ID of the player disconnecting
      */
     public void execute(String playerId) {
+        log.debug("Executing DisconnectPlayerLobbyUseCase: playerId={}", playerId);
+
         Game game = gameRepository.getGame();
         if (game == null || game.getStatus() != GameStatus.LOBBY) {
+            log.debug("No active lobby found or game not in lobby state, skipping lobby disconnect");
             return;
         }
 
         boolean removed = game.removePlayer(playerId);
 
         if (removed) {
+            log.info("Player removed from lobby: playerId={}, remainingPlayers={}",
+                    playerId, game.getPlayerCount());
+
             playerContextService.unregisterPlayer(playerId);
             playerContextService.invalidateTokenForPlayer(playerId);
 
             lifecycleCoordinator.handlePlayerDisconnect();
 
             if (playerContextService.areAllPlayersDisconnected()){
+                log.info("All players disconnected from lobby");
                 return;
             }
 
             reassignAdminIfNeeded();
             publishUpdatedLobbyState(game);
+        } else {
+            log.debug("Player not found in lobby: playerId={}", playerId);
         }
     }
 

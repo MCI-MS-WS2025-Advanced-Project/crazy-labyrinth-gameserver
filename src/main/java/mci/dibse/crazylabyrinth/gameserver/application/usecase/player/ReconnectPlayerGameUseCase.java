@@ -12,6 +12,8 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -25,6 +27,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ReconnectPlayerGameUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ReconnectPlayerGameUseCase.class);
 
     /**
      * Repository for persisting and retrieving game state.
@@ -77,9 +81,12 @@ public class ReconnectPlayerGameUseCase {
      * @throws ApplicationException if validation fails
      */
     public String execute(String identifierToken) {
+        log.debug("Attempting player reconnection with token");
+
         String playerId = playerContextService.getPlayerIdByToken(identifierToken);
 
         if (playerId == null) {
+            log.warn("Reconnection failed: invalid or expired token");
             throw new PlayerNotFoundException(
                 "Invalid or expired reconnection token. Please connect as a new player.");
         }
@@ -87,6 +94,7 @@ public class ReconnectPlayerGameUseCase {
         Game game = gameRepository.getGame();
 
         if (game == null || game.getStatus() == GameStatus.LOBBY) {
+            log.warn("Reconnection failed: no running game for playerId={}", playerId);
             throw new ApplicationException(
                 "Reconnection token can only be used for running games. Please connect as a new player.");
         }
@@ -98,6 +106,7 @@ public class ReconnectPlayerGameUseCase {
             .orElse(null);
 
         if (player == null) {
+            log.warn("Reconnection failed: player not found in game, playerId={}", playerId);
             throw new PlayerNotFoundException(
                 "Player not found in the current game. Token may be invalid.");
         }
@@ -107,6 +116,9 @@ public class ReconnectPlayerGameUseCase {
         playerContextService.setConnected(playerId, true);
 
         publishReconnectionEvents(player, identifierToken);
+
+        log.info("Player reconnected successfully: playerId={}, name={}",
+                playerId, player.getName());
 
         return playerId;
     }

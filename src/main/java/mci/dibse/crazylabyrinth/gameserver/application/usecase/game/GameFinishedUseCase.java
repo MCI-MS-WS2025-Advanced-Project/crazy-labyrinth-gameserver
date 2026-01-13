@@ -8,6 +8,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementServic
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -17,6 +19,8 @@ import java.util.*;
  */
 @Service
 public class GameFinishedUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(GameFinishedUseCase.class);
 
     private final ApplicationEventPublisher applicationEventPublisher;
     private final PlayerContextService playerContextService;
@@ -44,9 +48,16 @@ public class GameFinishedUseCase {
      * @param game The finished game.
      */
     public void execute(Game game) {
+        log.info("Finalizing game: gameId={}", game.getId());
+
         evaluateAchievements(game);
+
         String winnerId = game.getWinner() != null ? game.getWinner().getId() : null;
+        log.info("Game finished: gameId={}, winnerId={}", game.getId(), winnerId);
+
         List<RankingEntry> rankings = createRankings(game);
+        log.debug("Final rankings created for {} players", rankings.size());
+
         applicationEventPublisher.publish(new GameOverNotificationEvent(winnerId, rankings));
     }
 
