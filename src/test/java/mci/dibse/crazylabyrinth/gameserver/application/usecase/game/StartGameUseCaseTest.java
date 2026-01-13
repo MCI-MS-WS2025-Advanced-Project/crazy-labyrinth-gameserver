@@ -206,9 +206,10 @@ class StartGameUseCaseTest {
 
             // Note: The validation happens in GameFactory.createInitializedGame
             // For this test, we simulate the factory rejecting it
+            // Use 20 treasures (divisible by 5) so treasure validation passes
             when(configService.buildGameConfiguration(any()))
                     .thenReturn(new GameConfigurationService.GameConfiguration(
-                            5, 5, 12, 4, 600));
+                            5, 5, 20, 4, 600));
             when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenThrow(new IllegalArgumentException("Maximum 4 players allowed"));
 
