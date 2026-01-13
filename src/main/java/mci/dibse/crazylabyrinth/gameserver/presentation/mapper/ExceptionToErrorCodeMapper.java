@@ -68,6 +68,9 @@ public class ExceptionToErrorCodeMapper {
         if (exception instanceof PlayerNotConnectedException) {
             return ErrorCodeDTO.PLAYER_NOT_CONNECTED;
         }
+        if (exception instanceof InvalidGameConfigurationException) {
+            return ErrorCodeDTO.INVALID_COMMAND;
+        }
 
         // Presentation layer exceptions
         if (exception instanceof ValidationException || exception instanceof IllegalArgumentException) {

@@ -9,6 +9,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.InvalidGameConfigurationException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.NotAdminException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
@@ -431,6 +432,121 @@ class StartGameUseCaseTest {
 
             // THEN: Game is created with 12 treasures
             verify(gameFactory).createInitializedGame(anyList(), anyInt(), anyInt(), eq(12), anyInt());
+        }
+
+        /**
+         * Verifies treasure count must be evenly divisible by player count
+         */
+        @Test
+        @DisplayName("Treasure count evenly divisible by player count is accepted")
+        void testTreasureCountEvenlyDivisibleIsAccepted() {
+            // GIVEN: 2 players with 12 treasures (12 % 2 == 0)
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 12, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game starts successfully
+            verify(gameFactory).createInitializedGame(anyList(), anyInt(), anyInt(), eq(12), anyInt());
+        }
+
+        /**
+         * Verifies treasure count not evenly divisible by player count is rejected
+         */
+        @Test
+        @DisplayName("Treasure count not evenly divisible by player count is rejected")
+        void testTreasureCountNotEvenlyDivisibleIsRejected() {
+            // GIVEN: 2 players with 11 treasures (11 % 2 == 1)
+            when(gameRepository.getGame()).thenReturn(lobbyGame);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 11, 4, 600));
+
+            // WHEN & THEN: Starting game throws InvalidGameConfigurationException
+            InvalidGameConfigurationException exception = assertThrows(
+                    InvalidGameConfigurationException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "Treasure count must be evenly divisible by player count");
+
+            // Verify error message
+            assertTrue(exception.getMessage().contains("evenly divisible"));
+            assertTrue(exception.getMessage().contains("11"));
+            assertTrue(exception.getMessage().contains("2"));
+        }
+
+        /**
+         * Verifies treasure count < player count is rejected
+         */
+        @Test
+        @DisplayName("Treasure count less than player count is rejected")
+        void testTreasureCountLessThanPlayerCountIsRejected() {
+            // GIVEN: 3 players with 2 treasures (not divisible)
+            Game lobbyWith3Players = createLobbyGameWithPlayers(3);
+            when(gameRepository.getGame()).thenReturn(lobbyWith3Players);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 2, 4, 600));
+
+            // WHEN & THEN: Starting game throws InvalidGameConfigurationException
+            InvalidGameConfigurationException exception = assertThrows(
+                    InvalidGameConfigurationException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig),
+                    "Treasure count less than player count should be rejected");
+
+            // Verify error message mentions the specific counts
+            assertTrue(exception.getMessage().contains("2"));
+            assertTrue(exception.getMessage().contains("3"));
+        }
+
+        /**
+         * Verifies various valid treasure distributions for different player counts
+         */
+        @Test
+        @DisplayName("Valid treasure distributions for 3 players (9 treasures)")
+        void testValidTreasureDistributionFor3Players() {
+            // GIVEN: 3 players with 9 treasures (9 % 3 == 0, each gets 3)
+            Game lobbyWith3Players = createLobbyGameWithPlayers(3);
+            when(gameRepository.getGame()).thenReturn(lobbyWith3Players);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 9, 4, 600));
+            when(gameFactory.createInitializedGame(anyList(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenReturn(initializedGame);
+
+            // WHEN: Starting game
+            assertDoesNotThrow(() -> startGameUseCase.execute("admin-id", validConfig));
+
+            // THEN: Game starts successfully
+            verify(gameFactory).createInitializedGame(anyList(), anyInt(), anyInt(), eq(9), anyInt());
+        }
+
+        /**
+         * Verifies invalid treasure distribution for 3 players
+         */
+        @Test
+        @DisplayName("Invalid treasure distributions for 3 players (10 treasures)")
+        void testInvalidTreasureDistributionFor3Players() {
+            // GIVEN: 3 players with 10 treasures (10 % 3 == 1)
+            Game lobbyWith3Players = createLobbyGameWithPlayers(3);
+            when(gameRepository.getGame()).thenReturn(lobbyWith3Players);
+            when(playerContextService.isAdmin(anyString())).thenReturn(true);
+            when(configService.buildGameConfiguration(any()))
+                    .thenReturn(new GameConfigurationService.GameConfiguration(
+                            5, 5, 10, 4, 600));
+
+            // WHEN & THEN: Starting game throws InvalidGameConfigurationException
+            assertThrows(
+                    InvalidGameConfigurationException.class,
+                    () -> startGameUseCase.execute("admin-id", validConfig));
         }
     }
 

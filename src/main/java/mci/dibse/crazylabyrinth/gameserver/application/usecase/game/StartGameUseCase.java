@@ -5,6 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.InvalidGameConfigurationException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.NotAdminException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
@@ -82,6 +83,8 @@ public class StartGameUseCase {
         validateMinimumPlayers(lobbyGame);
 
         var gameConfig = configService.buildGameConfiguration(config);
+        validateTreasureDistribution(lobbyGame.getPlayerCount(), gameConfig.treasureCardCount());
+
         log.debug("Game configuration: boardSize={}x{}, treasures={}, bonuses={}, duration={}s",
                 gameConfig.boardSizeRows(), gameConfig.boardSizeCols(),
                 gameConfig.treasureCardCount(), gameConfig.totalBonusCount(),
@@ -147,5 +150,29 @@ public class StartGameUseCase {
      */
     private void validateMinimumPlayers(Game lobbyGame) {
         lobbyGame.ensureMinimumPlayers();
+    }
+
+    /**
+     * Validates that treasures can be evenly distributed among players.
+     * <p>
+     * Business rule: treasureCount must be divisible by playerCount to ensure
+     * fair distribution of treasure cards to all players.
+     * </p>
+     * @param playerCount The number of players in the game.
+     * @param treasureCount The number of treasure cards to distribute.
+     * @throws InvalidGameConfigurationException if treasures cannot be evenly distributed
+     */
+    private void validateTreasureDistribution(int playerCount, int treasureCount) {
+        if (playerCount == 0) {
+            throw new InvalidGameConfigurationException("Cannot start game with zero players.");
+        }
+
+        if (treasureCount % playerCount != 0) {
+            throw new InvalidGameConfigurationException(
+                    String.format("Treasure count (%d) must be evenly divisible by player count (%d). " +
+                            "Each player must receive the same number of treasures.",
+                            treasureCount, playerCount)
+            );
+        }
     }
 }
