@@ -184,8 +184,17 @@ public class ConnectPlayerLobbyUseCase {
 
 
     private PlayerColor assignNextAvailableColor(Game game) {
-        int count = game.getPlayerCount();
         PlayerColor[] colors = PlayerColor.values();
+
+        for (PlayerColor color : colors) {
+            boolean colorInUse = game.getPlayers().stream()
+                    .anyMatch(p -> p.getColor() == color);
+            if (!colorInUse) {
+                return color;
+            }
+        }
+
+        int count = game.getPlayerCount();
         return colors[count % colors.length];
     }
 

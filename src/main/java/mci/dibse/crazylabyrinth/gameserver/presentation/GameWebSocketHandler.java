@@ -327,6 +327,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         String playerId = connectionManager.getPlayerId(session.getId());
         log.info("Processing intentional disconnect: sessionId={}, playerId={}", session.getId(), playerId);
         if (playerId != null) {
+            connectionManager.unregisterPlayerSession(playerId);
+
             try {
                 DisconnectCommand cmd = new DisconnectCommand(playerId, true);
                 applicationFacade.disconnectPlayer(cmd);
@@ -334,7 +336,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             } catch (Exception e) {
                 log.error("Error handling intentional disconnect for player {}", playerId, e);
             }
-            connectionManager.unregisterPlayerSession(playerId);
         }
         connectionManager.closeConnectionBySessionId(
                 session.getId(),
