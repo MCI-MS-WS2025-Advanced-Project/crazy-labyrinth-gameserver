@@ -1,9 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.ai;
 
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import org.springframework.stereotype.Component;
 
@@ -133,9 +130,31 @@ public class BoardSimulationHelper {
             }
         }
 
-        return null; // Treasure not found (should not happen in normal gameplay)
+        return null;
     }
 
+    /**
+     * Finds the position of Bonus on the board.
+     *
+     * @param board the game board
+     * @return the coordinates of the treasure, or null if not found
+     */
+    public List<Coordinates> findBonusPositions(Board board) {
+        List<Coordinates> result = new ArrayList<>();
+        Tile[][] tiles = board.getTiles();
+
+        for (int row = 0; row < board.getRows(); row++) {
+            for (int col = 0; col < board.getCols(); col++) {
+                Tile tile = tiles[row][col];
+                if (tile != null && tile.getBonus() != null) {
+                    result.add(new Coordinates(row, col));
+                }
+            }
+        }
+        return result;
+    }
+
+    //OLD TODO: DELETE when not used anymore
     /**
      * Gets the neighboring coordinate in a given direction, if valid.
      *
@@ -144,6 +163,7 @@ public class BoardSimulationHelper {
      * @param board the game board
      * @return the neighboring coordinate, or null if out of bounds
      */
+    /*
     public Coordinates getNeighbor(Coordinates pos, Direction dir, Board board) {
         int row = pos.row();
         int col = pos.column();
@@ -160,7 +180,7 @@ public class BoardSimulationHelper {
         }
 
         return new Coordinates(row, col);
-    }
+    }*/
 
     /**
      * Calculates the Euclidean distance between two coordinates.
@@ -170,10 +190,17 @@ public class BoardSimulationHelper {
      * @return the Euclidean distance
      */
     public double calculateDistance(Coordinates a, Coordinates b) {
+        int dx = a.column() - b.column();
+        int dy = a.row() - b.row();
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+    // TODO: Falsch?
+    /*
+    public double calculateDistance(Coordinates a, Coordinates b) {
         int dx = a.column() - b.row();
         int dy = a.row() - b.column();
         return Math.sqrt(dx * dx + dy * dy);
-    }
+    }*/
 
     /**
      * Returns all valid push indices for the board (odd indices: 1, 3, 5, ...).
