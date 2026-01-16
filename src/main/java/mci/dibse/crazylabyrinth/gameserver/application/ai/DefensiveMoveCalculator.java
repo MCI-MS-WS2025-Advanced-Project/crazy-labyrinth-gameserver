@@ -116,16 +116,17 @@ public class DefensiveMoveCalculator {
                     continue;
                 }
 
-                Tile spareTileAfterAiPush = boardSimulationHelper.getTilePushedOut(board, pushIndex, pushDirection);
+                //Tile spareTileAfterAiPush = boardSimulationHelper.getTilePushedOut(board, pushIndex, pushDirection);
 
+                Tile aiSpareTile = board.getSpareTile();
                 for (int rotations = 0; rotations < 4; rotations++) {
                     List<Direction> rotatedEntrances = boardSimulationHelper.calculateRotatedEntrances(
-                            spareTileAfterAiPush.getEntrances(), rotations);
+                            aiSpareTile.getEntrances(), rotations);
 
-                    Tile rotatedSpareTile = new Tile(spareTileAfterAiPush.getShape(),
+                    Tile rotatedSpareTile = new Tile(aiSpareTile.getShape(),
                             rotatedEntrances,
-                            spareTileAfterAiPush.getTreasure(),
-                            spareTileAfterAiPush.getBonus(),
+                            aiSpareTile.getTreasure(),
+                            aiSpareTile.getBonus(),
                             false);
 
                     int defenseScore = 0;

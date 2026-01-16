@@ -560,6 +560,51 @@ public class PathFindingService {
         return result;
     }
 
+    // TODO: JAVADOC
+    public Set<Coordinates> getReachablePositionsAfterVirtualPush(
+            Board board,
+            int pushIndex,
+            Direction pushDirection,
+            List<Direction> spareTileEntrances,
+            Coordinates start
+    ) {
+        if (board == null || start == null) {
+            return Collections.emptySet();
+        }
+
+        Tile virtualSpareTile = new Tile(
+                board.getSpareTile().getShape(),
+                spareTileEntrances,
+                board.getSpareTile().getTreasure(),
+                board.getSpareTile().getBonus(),
+                false
+        );
+
+        int rows = board.getRows();
+        int cols = board.getCols();
+
+        Set<Coordinates> visited = new HashSet<>();
+        ArrayDeque<Coordinates> q = new ArrayDeque<>();
+
+        visited.add(start);
+        q.add(start);
+
+        while (!q.isEmpty()) {
+            Coordinates cur = q.poll();
+
+            for (Coordinates n : getValidNeighborsVirtual(
+                    board, pushIndex, pushDirection, virtualSpareTile, cur, rows, cols
+            )) {
+                if (visited.add(n)) {
+                    q.add(n);
+                }
+            }
+        }
+
+        return visited;
+    }
+
+
     /**
      * Rotates a set of entrances by a given number of 90-degree clockwise rotations.
      *
@@ -804,10 +849,8 @@ public class PathFindingService {
         return neighbors;
     }
 
-    /**
-     * Gets the tile at position (x, y) after TWO virtual pushes.
-     * This is the KEY method that simulates the double push!
-     */
+
+    //TODO: JAVA DOC
     private Tile getVirtualTileAfterTwoPushes(
             Board board,
             int push1Index,
@@ -819,48 +862,41 @@ public class PathFindingService {
             int row,
             int column
     ) {
-
         int rows = board.getRows();
         int cols = board.getCols();
 
-        // STEP 1: Apply first push virtually
-        Coordinates afterPush1 = applyVirtualPush(
-                row, column, push1Index, push1Direction, rows, cols
-        );
-
-        // STEP 2: Get the tile at this position after first push
-        Tile tileAfterPush1 = getVirtualTileAt(
-                board, push1Index, push1Direction, virtualSpareTile1,
-                afterPush1.row(), afterPush1.column()
-        );
-
-        // STEP 3: Apply second push on top of first push
-        Coordinates afterPush2 = applyVirtualPush(
-                afterPush1.row(), afterPush1.column(),
-                push2Index, push2Direction, rows, cols
-        );
-
-        // STEP 4: Determine which tile is at this final position
-        // If position is affected by push2
-        if (isAffectedByPush(afterPush1.row(), afterPush1.column(), push2Index, push2Direction)) {
-            // The tile at afterPush1 position gets shifted by push2
-            if (isInsertionPoint(afterPush2.row(), afterPush2.column(), push2Index, push2Direction, rows, cols)) {
-                return virtualSpareTile2;
-            } else {
-                // The tile came from a different position (shifted by push2)
-                Coordinates sourcePush2 = getSourceBeforePush(
-                        afterPush2.row(), afterPush2.column(), push2Index, push2Direction, rows, cols
-                );
-                // Tile's state after push1
-                return getVirtualTileAt(
-                        board, push1Index, push1Direction, virtualSpareTile1,
-                        sourcePush2.row(), sourcePush2.column()
-                );
-            }
-        } else {
-            // Not affected by push2, so it's just the tile after push1
-            return tileAfterPush1;
+        // ----- Undo Push 2 -----
+        // If the queried cell is the insertion point of push2, it contains the inserted spare tile 2
+        if (isInsertionPoint(row, column, push2Index, push2Direction, rows, cols)) {
+            return virtualSpareTile2;
         }
+
+        Coordinates beforePush2 = new Coordinates(row, column);
+
+        // If this cell is in the shifted line/column, the tile came from another cell before push2
+        if (isAffectedByPush(row, column, push2Index, push2Direction)) {
+            beforePush2 = getSourceBeforePush(row, column, push2Index, push2Direction, rows, cols);
+        }
+
+        // ----- Undo Push 1 -----
+        // Now we are in "board state after push1". If this cell is the insertion point of push1,
+        // it contains inserted spare tile 1.
+        if (isInsertionPoint(beforePush2.row(), beforePush2.column(), push1Index, push1Direction, rows, cols)) {
+            return virtualSpareTile1;
+        }
+
+        Coordinates beforePush1 = beforePush2;
+
+        if (isAffectedByPush(beforePush2.row(), beforePush2.column(), push1Index, push1Direction)) {
+            beforePush1 = getSourceBeforePush(
+                    beforePush2.row(), beforePush2.column(),
+                    push1Index, push1Direction, rows, cols
+            );
+        }
+
+        // Original board tile
+        // (use your board accessor here)
+        return board.getTiles()[beforePush1.row()][beforePush1.column()];
     }
 
     /**
