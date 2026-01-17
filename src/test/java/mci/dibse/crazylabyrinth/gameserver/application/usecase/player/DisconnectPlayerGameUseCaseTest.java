@@ -13,7 +13,6 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
