@@ -8,6 +8,8 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
@@ -20,6 +22,8 @@ public class OpponentThreatDetector {
 
     private final PathFindingService pathFindingService;
     private final BoardSimulationHelper boardSimulationHelper;
+
+    private static final Logger log = LoggerFactory.getLogger(OpponentThreatDetector.class);
 
     public OpponentThreatDetector(BoardSimulationHelper boardSimulationHelper) {
         this.pathFindingService = new PathFindingService();
@@ -61,15 +65,12 @@ public class OpponentThreatDetector {
                 );
 
                 if (pathNow != null && !pathNow.isEmpty() && pathNow.contains(opponentHome)) {
-                    System.out.println("   🚨 DANGER: Opponent can win NOW (without push)!");
+                    log.warn("DANGER detected: Opponent can win now (without push)!");
                     return true;
                 }
 
-                // ================================================================
-                // CRITICAL: Check if opponent can win AFTER any AI push!
-                // ================================================================
-
-                System.out.println("   🔍 Checking: Can opponent win after ANY possible AI push?");
+                // Check if opponent can win AFTER any AI push!
+                log.warn("Checking: Can opponent win after ANY possible AI push?");
 
                 List<Integer> validIndices = boardSimulationHelper.getValidPushIndices(board);
                 Direction[] directions = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
@@ -77,7 +78,7 @@ public class OpponentThreatDetector {
                 int totalChecked = 0;
                 int dangerousAiPushes = 0;
 
-                // Test ALL possible AI pushes
+                // Test all possible AI pushes
                 for (int aiPushIndex : validIndices) {
                     for (Direction aiPushDirection : directions) {
                         if (!board.canShift(aiPushIndex, aiPushDirection)) {
@@ -88,30 +89,29 @@ public class OpponentThreatDetector {
                             continue;
                         }
 
-                        // Where is opponent AFTER this AI push?
+                        // Where is opponent after this AI push?
                         Coordinates opponentPosAfterAiPush = boardSimulationHelper.calculatePositionAfterPush(
                                 opponentPos, aiPushIndex, aiPushDirection,
                                 board.getRows(), board.getCols()
                         );
 
-                        // Get the NEW spare tile (after AI's push)
+                        // Get the new spare tile (after AI's push)
                         Tile spareTileAfterAiPush = boardSimulationHelper.getTilePushedOut(
                                 board, aiPushIndex, aiPushDirection
                         );
 
-                        // Test all rotations of the NEW spare tile
-                        boolean opponentCanWinAfterThisAiPush = false;
 
+                        boolean opponentCanWinAfterThisAiPush = false;
+                        // Test all rotations of the new spare tile
                         for (int oppRotations = 0; oppRotations < 4; oppRotations++) {
                             totalChecked++;
 
-                            // Rotate the NEW spare tile
                             List<Direction> rotatedEntrances = boardSimulationHelper.calculateRotatedEntrances(
                                     spareTileAfterAiPush.getEntrances(),
                                     oppRotations
                             );
 
-                            // Test ALL possible opponent pushes
+                            // Test all possible opponent pushes
                             for (int oppPushIndex : validIndices) {
                                 for (Direction oppPushDirection : directions) {
                                     if (!board.canShift(oppPushIndex, oppPushDirection)) {
@@ -124,7 +124,7 @@ public class OpponentThreatDetector {
                                         continue;
                                     }
 
-                                    // Where is opponent after BOTH pushes?
+                                    // Where is opponent after both pushes?
                                     Coordinates opponentPosAfterBothPushes =
                                             boardSimulationHelper.calculatePositionAfterPush(
                                                     opponentPosAfterAiPush,
@@ -136,17 +136,17 @@ public class OpponentThreatDetector {
                                     List<Coordinates> pathToHome =
                                             pathFindingService.findPathAfterTwoPushes(
                                                     board,
-                                                    aiPushIndex, aiPushDirection, 0,  // AI's push (rotation doesn't matter for threat detection)
-                                                    oppPushIndex, oppPushDirection, oppRotations,  // Opponent's push
+                                                    aiPushIndex, aiPushDirection, 0,
+                                                    oppPushIndex, oppPushDirection, oppRotations,
                                                     opponentPosAfterBothPushes,
                                                     opponentHome
                                             );
 
                                     if (pathToHome != null && !pathToHome.isEmpty() &&
                                             pathToHome.contains(opponentHome)) {
-                                        System.out.println("   🚨 DANGER: After AI push " + aiPushIndex +
-                                                " " + aiPushDirection + ", opponent can win with push " +
-                                                oppPushIndex + " " + oppPushDirection + " (rot " + oppRotations + ")");
+                                        log.warn("DANGER detected: After Bot push " + aiPushIndex +
+                                                " and direction " + aiPushDirection + ", opponent can win with push " +
+                                                oppPushIndex + " " + oppPushDirection + " (rotation: " + oppRotations + ")!");
                                         opponentCanWinAfterThisAiPush = true;
                                         break;
                                     }
@@ -163,19 +163,14 @@ public class OpponentThreatDetector {
                 }
 
                 if (dangerousAiPushes > 0) {
-                    System.out.println("   🚨 THREAT DETECTED: Opponent can win after " +
-                            dangerousAiPushes + " possible AI pushes!");
-                    System.out.println("   Total combinations checked: " + totalChecked);
+                    log.warn("THREAT detected: Opponent can win after " +
+                            dangerousAiPushes + " possible Bot pushes!");
+                    log.warn("Total combinations checked: " + totalChecked);
                     return true;  // DANGER!
                 }
-
-                System.out.println("   ✅ No threat: Checked " + totalChecked +
-                        " combinations, opponent cannot win after any AI push");
             }
             else {
                 // CASE 2: Opponent still needs last treasure
-                System.out.println("\n   ⚠️  Opponent still needs last treasure: " +
-                        opponent.getCurrentTarget().name());
 
                 // Find treasure position
                 Coordinates treasurePos = boardSimulationHelper.findTreasurePosition(
@@ -183,12 +178,8 @@ public class OpponentThreatDetector {
                 );
 
                 if (treasurePos == null) {
-                    System.out.println("   ⚠️  Treasure not found on board");
                     continue; // Skip this opponent
                 }
-
-                System.out.println("   Treasure at: " + treasurePos);
-                System.out.println("   🔍 Checking: Can opponent collect treasure + win after ANY AI push?");
 
                 List<Integer> validIndices = boardSimulationHelper.getValidPushIndices(board);
                 Direction[] directions = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
@@ -277,11 +268,8 @@ public class OpponentThreatDetector {
 
                                     if (pathToHome != null && !pathToHome.isEmpty() &&
                                             pathToHome.contains(opponentHome)) {
-                                        System.out.println("   🚨 DANGER: After AI push " + aiPushIndex +
+                                        log.warn("DANGER detected: After Bot push " + aiPushIndex +
                                                 " " + aiPushDirection + ", opponent can collect treasure + win!");
-                                        System.out.println("      Opponent push: " + oppPushIndex +
-                                                " " + oppPushDirection + " (rot " + oppRotations + ")");
-                                        System.out.println("      Lands on treasure at: " + treasurePosAfterBothPushes);
                                         foundThreat = true;
                                         break;
                                     }
@@ -296,158 +284,13 @@ public class OpponentThreatDetector {
                 }
 
                 if (foundThreat) {
-                    System.out.println("   🚨 THREAT DETECTED for treasure collection!");
-                    System.out.println("   Total combinations checked: " + totalChecked);
                     return true;
                 }
-
-                System.out.println("   ✅ No threat: Opponent cannot collect treasure + win after any AI push");
-                System.out.println("   Total combinations checked: " + totalChecked);
             }
         }
-
-        System.out.println("✅ No opponent threat detected");
+        log.warn("No threat: Opponent cannot win after any push of bot!");
         return false;
     }
-
-
-
-    /**
-     * Checks if an opponent can win with any single push + move combination.
-     *
-     * @param board the game board
-     * @param opponent the opponent player to check
-     * @return true if opponent can win with one push
-     */
-    /*
-    public boolean canOpponentWinWithOnePush(Board board, Player opponent) {
-        Coordinates opponentPos = opponent.getCurrentPosition();
-        Coordinates opponentHome = opponent.getHomePosition();
-
-        List<Integer> validIndices = boardSimulationHelper.getValidPushIndices(board);
-        Direction[] directions = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
-
-        System.out.println("\n🔍 Checking: Can opponent win with one push?");
-        System.out.println("   Opponent: " + opponent.getName() + " at " + opponentPos);
-        System.out.println("   Home: " + opponentHome);
-        System.out.println("   Spare tile: " + board.getSpareTile().getEntrances());
-
-        int checkedPushes = 0;
-        int winningPushes = 0;
-
-        for (int pushIndex : validIndices) {
-            for (Direction pushDirection : directions) {
-                if (!board.canShift(pushIndex, pushDirection)) {
-                    continue;
-                }
-
-                for (int rotations = 0; rotations < 4; rotations++) {
-                    checkedPushes++;
-
-                    List<Direction> rotatedEntrances = boardSimulationHelper.calculateRotatedEntrances(
-                            board.getSpareTile().getEntrances(), rotations
-                    );
-
-                    // Where is opponent after this push?
-                    Coordinates newOpponentPos = boardSimulationHelper.calculatePositionAfterPush(
-                            opponentPos, pushIndex, pushDirection,
-                            board.getRows(), board.getCols()
-                    );
-
-                    // Can opponent reach home from there?
-                    List<Coordinates> path = pathFindingService.findPathAfterVirtualPush(
-                            board, pushIndex, pushDirection, rotatedEntrances,
-                            newOpponentPos, opponentHome
-                    );
-
-                    if (path != null && !path.isEmpty() && path.contains(opponentHome)) {
-                        winningPushes++;
-                        System.out.println("⚠️  DEBUG: Opponent can win with push " + pushIndex +
-                                " " + pushDirection + " (rotation " + rotations + ")");
-                        System.out.println("      Entrances: " + rotatedEntrances);
-                        System.out.println("   Opponent position: " + opponentPos +
-                                " → " + newOpponentPos + " → Home: " + opponentHome);
-                        return true;
-                    }
-                }
-            }
-        }
-
-        System.out.println("🔍 DEBUG: Checked " + checkedPushes + " possible opponent pushes, " +
-                winningPushes + " would lead to win");
-        return false;
-    }*/
-
-/*
-    private boolean canOpponentCollectLastTreasureAndWin(Game game, Board board, Player opponent) {
-        // Find last treasure position
-        Coordinates treasurePos = boardSimulationHelper.findTreasurePosition(
-                board, opponent.getCurrentTarget()
-        );
-
-        if (treasurePos == null) {
-            return false; // Treasure not found
-        }
-
-        Coordinates opponentPos = opponent.getCurrentPosition();
-        Coordinates opponentHome = opponent.getHomePosition();
-
-        List<Integer> validIndices = boardSimulationHelper.getValidPushIndices(board);
-        Direction[] directions = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
-
-        // Try all possible opponent pushes
-        for (int pushIndex : validIndices) {
-            for (Direction pushDirection : directions) {
-                if (!board.canShift(pushIndex, pushDirection)) {
-                    continue;
-                }
-
-
-                for (int rotations = 0; rotations < 4; rotations++) {
-                    List<Direction> rotatedEntrances = boardSimulationHelper.calculateRotatedEntrances(
-                            board.getSpareTile().getEntrances(), rotations
-                    );
-
-                    // CHECK 1: Where is opponent after push?
-                    Coordinates newOpponentPos = boardSimulationHelper.calculatePositionAfterPush(
-                            opponentPos, pushIndex, pushDirection,
-                            board.getRows(), board.getCols()
-                    );
-
-                    // CHECK 2: Where is treasure after push?
-                    Coordinates newTreasurePos = boardSimulationHelper.calculatePositionAfterPush(
-                            treasurePos, pushIndex, pushDirection,
-                            board.getRows(), board.getCols()
-                    );
-
-                    // CHECK 3: Does opponent land ON treasure after push?
-                    if (!newOpponentPos.equals(newTreasurePos)) {
-                        continue; // Opponent doesn't land on treasure - skip
-                    }
-
-                    // CHECK 4: Can opponent reach home FROM treasure position?
-                    List<Coordinates> pathToHome = pathFindingService.findPathAfterVirtualPush(
-                            board, pushIndex, pushDirection, rotatedEntrances,
-                            newTreasurePos, // Start from treasure (where opponent lands)
-                            opponentHome     // Goal is home
-                    );
-
-                    if (pathToHome != null && !pathToHome.isEmpty() &&
-                            pathToHome.contains(opponentHome)) {
-                        // DANGER! All conditions met!
-                        System.out.println("   🚨 DANGER: Opponent can collect last treasure + win!");
-                        System.out.println("      Push: " + pushIndex + " " + pushDirection + " (rot " + rotations + ")");
-                        System.out.println("      Opponent lands ON treasure: " + newTreasurePos);
-                        System.out.println("      Can reach home from there: YES");
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
-    }*/
-
 
     /**
      * Checks if opponent can still win AFTER a given AI push.
@@ -481,8 +324,7 @@ public class OpponentThreatDetector {
         for (int oppPushIndex : validIndices) {
 
             for (Direction oppPushDirection : directions) {
-                // Skip reverse of AI's push (opponent's reverse rule)
-                // TODO: Brauch ich isReverse wenn board.canShift?
+                // Skip reverse of AI's push
                 if (!board.canShift(oppPushIndex, oppPushDirection)) {
                     continue;
                 }
@@ -494,22 +336,20 @@ public class OpponentThreatDetector {
                     checkedCombinations++;
 
                     // Where would opponent be after BOTH pushes?
-                    // First apply AI push, then apply opponent push
                     Coordinates opponentPosAfterBothPushes = boardSimulationHelper.calculatePositionAfterPush(
-                            opponentPosAfterAiPush, // Start from position after AI push
+                            opponentPosAfterAiPush,
                             oppPushIndex,
                             oppPushDirection,
                             board.getRows(),
                             board.getCols()
                     );
 
-                    // PERFECT SIMULATION: Check path after TWO pushes!
                     List<Coordinates> pathToHome = pathFindingService.findPathAfterTwoPushes(
                             board,
-                            aiPushIndex, aiPushDirection, aiRotations,        // AI's push
-                            oppPushIndex, oppPushDirection, oppRotations,     // Opponent's push
-                            opponentPosAfterBothPushes,                              // Start position
-                            opponentHome                                              // Goal
+                            aiPushIndex, aiPushDirection, aiRotations,
+                            oppPushIndex, oppPushDirection, oppRotations,
+                            opponentPosAfterBothPushes,
+                            opponentHome
                     );
 
 
@@ -517,21 +357,21 @@ public class OpponentThreatDetector {
                     if (pathToHome != null && !pathToHome.isEmpty() &&
                             pathToHome.contains(opponentHome)) {
                         winningCombinations++;
-                        System.out.println("   ⚠️  CONFIRMED: After AI push " + aiPushIndex + " " + aiPushDirection +
-                                " (AI rot " + aiRotations + "), opponent can still win with push " +
+                        log.warn("CONFIRMED dangerous push: After Bot push " + aiPushIndex + " " + aiPushDirection +
+                                " (rotations: " + aiRotations + "), opponent can win with push " +
                                 oppPushIndex + " " + oppPushDirection +
-                                " (opp rot " + oppRotations + ")");
+                                " (rotations: " + oppRotations + ")");
 
 
-                        // Early exit - we found ONE winning path, that's enough!
+                        // Early exit - One winning path is enough
                         return true;
                     }
                 }
             }
         }
 
-        System.out.println("   ✅ After AI push " + aiPushIndex + " " + aiPushDirection +
-                " (AI rot " + aiRotations + "), checked " + checkedCombinations +
+        log.warn("After bot push " + aiPushIndex + " " + aiPushDirection +
+                " (rotations: " + aiRotations + "), checked " + checkedCombinations +
                 " opponent combinations, " + winningCombinations + " would lead to victory");
         return false;
     }

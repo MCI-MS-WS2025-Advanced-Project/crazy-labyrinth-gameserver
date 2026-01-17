@@ -5,10 +5,13 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
+import mci.dibse.crazylabyrinth.gameserver.application.ai.AIStrategySelector;
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteBonusUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteRotateTileUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 
 /**
  * Unit tests for AIPlayerService
@@ -34,6 +38,15 @@ class AIPlayerServiceTest {
     @Mock
     private ExecuteMovePawnUseCase executeMovePawnUseCase;
 
+    @Mock
+    private ExecuteRotateTileUseCase executeRotateTileUseCase;
+
+    @Mock
+    private ExecuteBonusUseCase executeBonusUseCase;
+
+    @Mock
+    private AIStrategySelector aiStrategySelector;
+
     private AIPlayerService aiPlayerService;
     private Game game;
     private String aiPlayerId;
@@ -41,8 +54,11 @@ class AIPlayerServiceTest {
     @BeforeEach
     void setUp() {
         aiPlayerService = new AIPlayerService(
+                aiStrategySelector,
                 executePushTileUseCase,
-                executeMovePawnUseCase);
+                executeMovePawnUseCase,
+                executeRotateTileUseCase,
+                executeBonusUseCase);
 
         // Create game in progress
         game = TestDataBuilder.createGameInProgress(2, 0);

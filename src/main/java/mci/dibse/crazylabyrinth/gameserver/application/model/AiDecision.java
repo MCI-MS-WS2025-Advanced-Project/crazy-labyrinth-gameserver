@@ -1,8 +1,10 @@
 package mci.dibse.crazylabyrinth.gameserver.application.model;
 
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
+//TODO: JAVA DOCS ergänzen und überarbeiten
 /**
  * Represents an AI decision for a game turn.
  * Contains the calculated push and move actions that the AI wants to execute.
@@ -11,6 +13,7 @@ public class AiDecision {
 
     private final PushDecision pushDecision;
     private final MoveDecision moveDecision;
+    private final BonusDecision bonusDecision;
     private final DecisionType type;
 
     /**
@@ -22,6 +25,7 @@ public class AiDecision {
         this.pushDecision = pushDecision;
         this.moveDecision = moveDecision;
         this.type = DecisionType.FULL_TURN;
+        this.bonusDecision = null;
     }
 
     /**
@@ -32,7 +36,20 @@ public class AiDecision {
         this.pushDecision = null;
         this.moveDecision = moveDecision;
         this.type = DecisionType.MOVE_ONLY;
+        this.bonusDecision = null;
     }
+
+
+    public AiDecision(BonusDecision bonusDecision, MoveDecision moveDecision) {
+        this.pushDecision = null;
+        this.bonusDecision = bonusDecision;
+        this.moveDecision = moveDecision;
+        this.type = DecisionType.BONUS_TURN;
+    }
+
+    public BonusDecision getBonusDecision() { return bonusDecision; }
+
+    public boolean isBonusTurn() { return type == DecisionType.BONUS_TURN; }
 
     /**
      * Gets the push decision.
@@ -81,7 +98,9 @@ public class AiDecision {
         /** Full turn with push and move */
         FULL_TURN,
         /** Move only (after disconnection or timeout) */
-        MOVE_ONLY
+        MOVE_ONLY,
+        /** Turn with a Bonus */
+        BONUS_TURN
     }
 
     /**
@@ -135,4 +154,72 @@ public class AiDecision {
             return target;
         }
     }
+
+
+    public static class BonusDecision {
+        private final BonusType bonusType;
+        private final Coordinates beamTarget;
+
+        private final Integer pushFixedIndex;
+        private final Direction pushFixedDirection;
+        private final Integer rotations;
+
+        private final String swapTargetPlayerId;
+
+        private BonusDecision(
+                BonusType bonusType,
+                Coordinates beamTarget,
+                Integer pushFixedIndex,
+                Direction pushFixedDirection,
+                Integer rotations,
+                String swapTargetPlayerId
+        ) {
+            this.bonusType = bonusType;
+            this.beamTarget = beamTarget;
+            this.pushFixedIndex = pushFixedIndex;
+            this.pushFixedDirection = pushFixedDirection;
+            this.rotations = rotations;
+            this.swapTargetPlayerId = swapTargetPlayerId;
+        }
+
+        public BonusType getBonusType() {
+            return bonusType;
+        }
+
+        public Coordinates getBeamTarget() {
+            return beamTarget;
+        }
+
+        public Integer getPushFixedIndex() {
+            return pushFixedIndex;
+        }
+
+        public Direction getPushFixedDirection() {
+            return pushFixedDirection;
+        }
+
+        public Integer getRotations() {
+            return rotations;
+        }
+
+        public String getSwapTargetPlayerId() {
+            return swapTargetPlayerId;
+        }
+
+        public static BonusDecision beam(Coordinates target) {
+            return new BonusDecision(BonusType.BEAM, target, null, null, null, null);
+        }
+
+        public static BonusDecision pushFixed(int index, Direction direction, int rotations) {
+            return new BonusDecision(BonusType.PUSH_FIXED, null, index, direction, rotations, null);
+        }
+
+        public static BonusDecision swap(String targetPlayerId) {
+            return new BonusDecision(BonusType.SWAP, null, null, null, null, targetPlayerId);
+        }
+
+
+    }
+
+
 }

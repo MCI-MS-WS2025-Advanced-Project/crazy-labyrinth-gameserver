@@ -1,14 +1,13 @@
 package mci.dibse.crazylabyrinth.gameserver.application.ai;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+
+// TODO: JAVA DOC überarbeiten
 
 @Component
 public class BonusCalculator {
@@ -36,7 +35,7 @@ public class BonusCalculator {
             Coordinates bestAiPosAfterPush,
             Coordinates bestTreasurePosAfterPush,
             java.util.function.BiFunction<Coordinates, Coordinates, Integer> manhattanDistanceFn,
-            BonusHelpers helpers // siehe unten
+            BonusHelpers helpers
     ) {
         if (bonusPositions == null || bonusPositions.isEmpty()) return null;
         if (bestRotatedEntrances == null) return null;
@@ -50,7 +49,6 @@ public class BonusCalculator {
         for (Coordinates bonusPos : bonusPositions) {
             if (bonusPos == null) continue;
 
-            // Bonus position AFTER the chosen push
             Coordinates bonusPosAfterPush = boardSimulationHelper.calculatePositionAfterPush(
                     bonusPos,
                     bestPushIndex,
@@ -73,7 +71,6 @@ public class BonusCalculator {
 
             if (!bonusReachable) continue;
 
-            // "on the way" heuristic
             int distFromBonus = manhattanDistanceFn.apply(bonusPosAfterPush, bestTreasurePosAfterPush);
             boolean bonusOnWay = distFromBonus <= distNow + 1;
             if (!bonusOnWay) continue;

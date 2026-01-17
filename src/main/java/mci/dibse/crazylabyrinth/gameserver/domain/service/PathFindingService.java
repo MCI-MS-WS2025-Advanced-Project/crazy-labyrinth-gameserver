@@ -6,6 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Tile;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 
+// TODO: JAVA DOC überarbeiten
 /**
  * Domain service for pathfinding operations on the game board.
  * <p>
@@ -472,8 +473,6 @@ public class PathFindingService {
         return board.getTileAt(new Coordinates(row, column));
     }
 
-
-    // SIMULATING TWO PUSHES
     /**
      * Finds path after TWO consecutive virtual pushes.
      * Simulates: Push1 → Board state changes → Push2 → Board state changes → Find path
@@ -530,7 +529,7 @@ public class PathFindingService {
         List<Direction> rotatedEntrances2 = rotateEntrances(spareTile2Entrances, push2Rotations);
 
 
-        // Create virtual spare tile for second push (with rotated entrances)
+        // Create virtual spare tile for second push
         Tile virtualSpareTile2 = new Tile(
                 spareTileAfterPush1.getShape(),
                 rotatedEntrances2,
@@ -539,23 +538,12 @@ public class PathFindingService {
                 false
         );
 
-        // TODO: Log entfernen
-        /*
-        System.out.println("🔍 findPathAfterTwoPushes:");
-        System.out.println("   Push 1: " + push1Index + " " + push1Direction + " (rot " + push1Rotations + ")");
-        System.out.println("   Push 2: " + push2Index + " " + push2Direction + " (rot " + push2Rotations + ")");
-        System.out.println("   Start: " + start);
-        System.out.println("   Target: " + target);*/
-
         List<Coordinates> result = aStarAfterTwoPushes(
                 board,
                 push1Index, push1Direction, virtualSpareTile1,
                 push2Index, push2Direction, virtualSpareTile2,
                 start, target
         );
-
-        // TODO: Log entfernen
-        //System.out.println("   Result: " + (result != null && !result.isEmpty() ? "PATH FOUND (length " + result.size() + ")" : "NO PATH"));
 
         return result;
     }
@@ -665,19 +653,15 @@ public class PathFindingService {
 
         switch (pushDirection) {
             case RIGHT:
-                // Pushing right → rightmost tile gets pushed out
                 return tiles[pushIndex][cols - 1];
 
             case LEFT:
-                // Pushing left → leftmost tile gets pushed out
                 return tiles[pushIndex][0];
 
             case DOWN:
-                // Pushing down → bottom tile gets pushed out
                 return tiles[rows - 1][pushIndex];
 
             case UP:
-                // Pushing up → top tile gets pushed out
                 return tiles[0][pushIndex];
 
             default:
@@ -698,7 +682,6 @@ public class PathFindingService {
             Tile virtualSpareTile2,
             Coordinates start,
             Coordinates target) {
-
 
         int rows = board.getRows();
         int cols = board.getCols();
@@ -727,7 +710,7 @@ public class PathFindingService {
 
             int currentGScore = gScore.get(currentCoords);
 
-            // Get neighbors considering BOTH virtual pushes
+            // Get neighbors considering both virtual pushes
             for (Coordinates neighbor : getValidNeighborsAfterTwoPushes(
                     board,
                     push1Index, push1Direction, virtualSpareTile1,
@@ -772,7 +755,7 @@ public class PathFindingService {
         int column = current.column();
         int row = current.row();
 
-        // Get the tile at current position after BOTH pushes
+        // Get the tile at current position after both pushes
         Tile currentTile = getVirtualTileAfterTwoPushes(
                 board,
                 push1Index, push1Direction, virtualSpareTile1,
@@ -865,22 +848,17 @@ public class PathFindingService {
         int rows = board.getRows();
         int cols = board.getCols();
 
-        // ----- Undo Push 2 -----
-        // If the queried cell is the insertion point of push2, it contains the inserted spare tile 2
         if (isInsertionPoint(row, column, push2Index, push2Direction, rows, cols)) {
             return virtualSpareTile2;
         }
 
         Coordinates beforePush2 = new Coordinates(row, column);
 
-        // If this cell is in the shifted line/column, the tile came from another cell before push2
         if (isAffectedByPush(row, column, push2Index, push2Direction)) {
             beforePush2 = getSourceBeforePush(row, column, push2Index, push2Direction, rows, cols);
         }
 
-        // ----- Undo Push 1 -----
-        // Now we are in "board state after push1". If this cell is the insertion point of push1,
-        // it contains inserted spare tile 1.
+
         if (isInsertionPoint(beforePush2.row(), beforePush2.column(), push1Index, push1Direction, rows, cols)) {
             return virtualSpareTile1;
         }
@@ -894,44 +872,9 @@ public class PathFindingService {
             );
         }
 
-        // Original board tile
-        // (use your board accessor here)
         return board.getTiles()[beforePush1.row()][beforePush1.column()];
     }
 
-    /**
-     * Applies a virtual push to coordinates (shifts them if in the push row/column).
-     */
-    private Coordinates applyVirtualPush(
-            int row, int column,
-            int pushIndex,
-            Direction pushDirection,
-            int rows, int cols) {
-
-        switch (pushDirection) {
-            case RIGHT:
-                if (row == pushIndex) {
-                    return new Coordinates(row, (column + 1) % cols);
-                }
-                break;
-            case LEFT:
-                if (row == pushIndex) {
-                    return new Coordinates(row,(column - 1 + cols) % cols);
-                }
-                break;
-            case DOWN:
-                if (column == pushIndex) {
-                    return new Coordinates((row + 1) % rows, column);
-                }
-                break;
-            case UP:
-                if (column == pushIndex) {
-                    return new Coordinates( (row - 1 + rows) % rows, column);
-                }
-                break;
-        }
-        return new Coordinates(row, column); // Not affected by this push
-    }
 
     /**
      * Checks if a position is affected by a given push.
