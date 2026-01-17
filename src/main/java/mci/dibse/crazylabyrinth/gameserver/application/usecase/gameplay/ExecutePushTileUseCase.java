@@ -7,6 +7,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEve
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,6 +16,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ExecutePushTileUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecutePushTileUseCase.class);
 
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
@@ -43,6 +47,9 @@ public class ExecutePushTileUseCase {
      */
     public void execute(String playerId, PushTileCommand cmd) {
         Game game = getGameOrThrow();
+
+        log.debug("Executing tile push: playerId={}, index={}, direction={}",
+                playerId, cmd.rowOrColIndex(), cmd.direction());
 
         game.executePush(playerId, cmd.rowOrColIndex(), cmd.direction());
 

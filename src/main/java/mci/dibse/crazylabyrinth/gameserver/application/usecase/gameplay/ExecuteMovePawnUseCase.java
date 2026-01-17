@@ -9,6 +9,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationExce
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,6 +18,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ExecuteMovePawnUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecuteMovePawnUseCase.class);
 
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
@@ -48,6 +52,9 @@ public class ExecuteMovePawnUseCase {
         Game game = getGameOrThrow();
 
         Coordinates target = cmd.targetCoordinates();
+        log.debug("Executing pawn move: playerId={}, target=({},{})",
+                playerId, target.row(), target.column());
+
         game.executeMove(playerId, target);
 
         gameRepository.save(game);
@@ -56,6 +63,7 @@ public class ExecuteMovePawnUseCase {
         applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
 
         if (game.getWinner() != null) {
+            log.info("Player won the game: winnerId={}", game.getWinner().getId());
             applicationEventPublisher.publish(new GameFinalizationEvent(game.getId()));
         }
     }

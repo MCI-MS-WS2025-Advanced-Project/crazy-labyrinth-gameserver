@@ -2,6 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.infrastructure.adapter;
 
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class InMemoryGameRepositoryAdapter implements GameRepositoryPort {
+
+    private static final Logger log = LoggerFactory.getLogger(InMemoryGameRepositoryAdapter.class);
 
     /**
      * The currently active game instance stored in memory.
@@ -43,6 +47,9 @@ public class InMemoryGameRepositoryAdapter implements GameRepositoryPort {
      */
     @Override
     public synchronized void save(Game game) {
+        log.debug("Saving game: gameId={}, status={}",
+                game != null ? game.getId() : "null",
+                game != null ? game.getStatus() : "null");
         this.activeGame = game;
     }
 
@@ -51,6 +58,7 @@ public class InMemoryGameRepositoryAdapter implements GameRepositoryPort {
      */
     @Override
     public synchronized void clear() {
+        log.info("Clearing active game from repository");
         this.activeGame = null;
     }
 }

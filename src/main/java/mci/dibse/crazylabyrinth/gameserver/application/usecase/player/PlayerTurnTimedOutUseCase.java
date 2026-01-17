@@ -1,11 +1,11 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionServicePort;
-import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class PlayerTurnTimedOutUseCase {
 
+    private static final Logger log = LoggerFactory.getLogger(PlayerTurnTimedOutUseCase.class);
+
     /**
      * Repository for persisting and retrieving game state.
      */
@@ -29,21 +31,15 @@ public class PlayerTurnTimedOutUseCase {
     private final ConnectionServicePort connectionService;
 
     /**
-     * Service for AI player control.
-     */
-    private final AIPlayerService aiPlayerService;
-    /**
      * Constructs a HandlePlayerTimeoutUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param connectionService port for connection management
      */
     public PlayerTurnTimedOutUseCase(
             GameRepositoryPort gameRepository,
-            ConnectionServicePort connectionService,
-            AIPlayerService aiPlayerService) {
+            ConnectionServicePort connectionService) {
         this.gameRepository = gameRepository;
         this.connectionService = connectionService;
-        this.aiPlayerService = aiPlayerService;
     }
 
     /**
@@ -56,33 +52,20 @@ public class PlayerTurnTimedOutUseCase {
      * @param playerId the ID of the player whose turn timed out
      */
     public void execute(String playerId) {
+        log.debug("Processing turn timeout for player: playerId={}", playerId);
+
         Game game = gameRepository.getGame();
 
         if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
+            log.debug("No active game or game not in progress, ignoring timeout");
             return;
         }
 
         if (!game.getCurrentPlayer().getId().equals(playerId)) {
-            return;
-        }
-
-        // TODO: löschen nach Logik Tests
-        String playerName = game.getCurrentPlayer().getName();
-        if ("Test".equals(playerName)) {
-            System.out.println("Skipping timeout for test playser: " + playerName);
+            log.debug("Player is no longer current player, ignoring timeout: playerId={}", playerId);
             return;
         }
 
         connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
-
-        TurnState currentState = game.getTurnState();
-
-        if (currentState == TurnState.WAITING_FOR_PUSH) {
-            // Full turn: AI needs to push AND move
-            aiPlayerService.executeFullTurn(game, playerId);
-        } else if (currentState == TurnState.WAITING_FOR_MOVE) {
-            // Only move: Player already pushed (or used bonus), now just needs to move
-            aiPlayerService.executeMove(game, playerId);
-        }
     }
 }
