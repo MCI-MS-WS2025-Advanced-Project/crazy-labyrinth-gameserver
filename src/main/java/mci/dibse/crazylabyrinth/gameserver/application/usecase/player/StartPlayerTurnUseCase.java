@@ -19,9 +19,24 @@ public class StartPlayerTurnUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(StartPlayerTurnUseCase.class);
 
+    /**
+     * Repository for accessing and persisting game state.
+     */
     private final GameRepositoryPort gameRepository;
+
+    /**
+     * Service for managing turn timers.
+     */
     private final TimerServicePort timerService;
+
+    /**
+     * Service for executing AI player turns.
+     */
     private final AIPlayerService aiPlayerService;
+
+    /**
+     * Unified service for player context (control strategy, connection status).
+     */
     private final PlayerContextService playerContextService;
 
     /**
