@@ -4,10 +4,12 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEv
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +50,11 @@ public class DisconnectPlayerGameUseCase {
     private final ApplicationLifecycleService lifecycleCoordinator;
 
     /**
+     * Service for managing AI player actions.
+     */
+    private final AIPlayerService aiPlayerService;
+
+    /**
      * Port for managing connection timeouts (reconnection window).
      */
     private final ConnectionTimeoutPort connectionTimeoutPort;
@@ -58,6 +65,7 @@ public class DisconnectPlayerGameUseCase {
      * @param playerContextService unified service for player context
      * @param applicationEventPublisher publisher for application events
      * @param lifecycleCoordinator coordinator for lifecycle transitions
+     * @param aiPlayerService service for managing AI player actions
      * @param connectionTimeoutPort port for managing connection timeouts
      */
     public DisconnectPlayerGameUseCase(
@@ -65,11 +73,13 @@ public class DisconnectPlayerGameUseCase {
             PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationLifecycleService lifecycleCoordinator,
+            AIPlayerService aiPlayerService,
             ConnectionTimeoutPort connectionTimeoutPort) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.lifecycleCoordinator = lifecycleCoordinator;
+        this.aiPlayerService = aiPlayerService;
         this.connectionTimeoutPort = connectionTimeoutPort;
     }
 
@@ -122,5 +132,33 @@ public class DisconnectPlayerGameUseCase {
         }
 
         applicationEventPublisher.publish(new PlayerInfoChangedEvent(game.getPlayer(playerId)));
+
+        if (game.getCurrentPlayer().getId().equals(playerId)) {
+            log.info("Disconnected player was current player, executing AI turn immediately: playerId={}", playerId);
+            executeAiTurnBasedOnTurnState(game, playerId);
+        }
+    }
+
+    /**
+     * Executes the appropriate AI action based on the current turn state.
+     * If waiting for push, executes a full turn (push + move).
+     * If waiting for move, executes only the move action.
+     *
+     * @param game the current game state
+     * @param playerId the ID of the player to execute AI for
+     */
+    private void executeAiTurnBasedOnTurnState(Game game, String playerId) {
+        switch (game.getTurnState()) {
+            case WAITING_FOR_PUSH:
+                log.debug("Executing full AI turn (push + move) for disconnected player: playerId={}", playerId);
+                aiPlayerService.executeFullTurn(game, playerId);
+                break;
+            case WAITING_FOR_MOVE:
+                log.debug("Executing AI move only for disconnected player: playerId={}", playerId);
+                aiPlayerService.executeMove(game, playerId);
+                break;
+            default:
+                log.warn("Unexpected turn state, skipping AI execution: turnState={}", game.getTurnState());
+        }
     }
 }
