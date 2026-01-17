@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+// TODO: JAVA Doc überarbeiten
 /**
  * Helper class for board simulation and geometry calculations.
  * Contains pure functions for coordinate transformations, rotations, and board state analysis.
@@ -154,34 +155,6 @@ public class BoardSimulationHelper {
         return result;
     }
 
-    //OLD TODO: DELETE when not used anymore
-    /**
-     * Gets the neighboring coordinate in a given direction, if valid.
-     *
-     * @param pos the current position
-     * @param dir the direction to move
-     * @param board the game board
-     * @return the neighboring coordinate, or null if out of bounds
-     */
-    /*
-    public Coordinates getNeighbor(Coordinates pos, Direction dir, Board board) {
-        int row = pos.row();
-        int col = pos.column();
-
-        switch (dir) {
-            case UP: row--; break;
-            case DOWN: row++; break;
-            case LEFT: col--; break;
-            case RIGHT: col++; break;
-        }
-
-        if (col < 0 || col >= board.getCols() || row < 0 || row >= board.getRows()) {
-            return null;
-        }
-
-        return new Coordinates(row, col);
-    }*/
-
     /**
      * Calculates the Euclidean distance between two coordinates.
      *
@@ -194,13 +167,6 @@ public class BoardSimulationHelper {
         int dy = a.row() - b.row();
         return Math.sqrt(dx * dx + dy * dy);
     }
-    // TODO: Falsch?
-    /*
-    public double calculateDistance(Coordinates a, Coordinates b) {
-        int dx = a.column() - b.row();
-        int dy = a.row() - b.column();
-        return Math.sqrt(dx * dx + dy * dy);
-    }*/
 
     /**
      * Returns all valid push indices for the board (odd indices: 1, 3, 5, ...).
@@ -219,6 +185,17 @@ public class BoardSimulationHelper {
         return indices;
     }
 
+    public List<Integer> getValidPushFixedIndices(Board board) {
+        List<Integer> indices = new ArrayList<>();
+        int size = Math.max(board.getRows(), board.getCols());
+
+        for (int i = 2; i < size - 1; i += 2) {
+            indices.add(i);
+        }
+        return indices;
+    }
+
+
     /**
      * Calculates which tile will be pushed out when a push is executed.
      * This tile becomes the new spare tile that the opponent can use.
@@ -233,26 +210,17 @@ public class BoardSimulationHelper {
         int rows = board.getRows();
         int cols = board.getCols();
 
-        // tiles[row][col] convention
         switch (pushDirection) {
             case RIGHT:
-                // Push from left to right at row=pushIndex
-                // Rightmost tile in that row gets pushed out
                 return tiles[pushIndex][cols - 1];
 
             case LEFT:
-                // Push from right to left at row=pushIndex
-                // Leftmost tile in that row gets pushed out
                 return tiles[pushIndex][0];
 
             case DOWN:
-                // Push from top to bottom at col=pushIndex
-                // Bottom tile in that column gets pushed out
                 return tiles[rows - 1][pushIndex];
 
             case UP:
-                // Push from bottom to top at col=pushIndex
-                // Top tile in that column gets pushed out
                 return tiles[0][pushIndex];
 
             default:
@@ -277,7 +245,6 @@ public class BoardSimulationHelper {
         int lastIndex = board.getLastPush().index();
         Direction lastDirection = board.getLastPush().direction();
 
-        // Same index AND opposite direction?
         if (pushIndex != lastIndex) {
             return false;
         }

@@ -4,6 +4,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 
@@ -14,7 +16,7 @@ import java.util.List;
  * Implements the 3-priority decision logic:
  * 1. WINNING: Can AI win? → Go home
  * 2. DEFENSE: Can opponent win? → Block them
- * 3. OFFENSE: Normal play → Collect treasures (greedy algorithm)
+ * 3. OFFENSE: Normal play → Collect treasures / Get Bonus
  */
 @Component
 public class AIStrategySelector {
@@ -24,7 +26,7 @@ public class AIStrategySelector {
     private final OpponentThreatDetector opponentThreatDetector;
     private final DefensiveMoveCalculator defensiveMoveCalculator;
     private final OffensiveMoveCalculator offensiveMoveCalculator;
-
+    private final Logger log = LoggerFactory.getLogger(AIStrategySelector.class);
 
     public AIStrategySelector(
             BoardSimulationHelper boardSimulationHelper,
@@ -57,17 +59,17 @@ public class AIStrategySelector {
         if(targetTreasure != null) {
             treasurePosition = boardSimulationHelper.findTreasurePosition(board, targetTreasure);
         }
-        System.out.println("TARGET TREASURE POSITION: " + treasurePosition);
+        log.warn("Target Treasure of AI: " + treasurePosition);
 
 
 
         // TODO: entfernen?
         // Log: Prüfe LastPush
         if (board.getLastPush() != null) {
-            logStrategyAction("🔍 Last push was: Index " + board.getLastPush().index() +
+            log.debug("Last push was: Index " + board.getLastPush().index() +
                     ", Direction " + board.getLastPush().direction());
         } else {
-            logStrategyAction("🔍 No previous push (first turn)");
+            log.debug("No previous push (first turn)");
         }
 
 
@@ -83,30 +85,22 @@ public class AIStrategySelector {
         }
 
 
-        // PRIORITY 3: OFFENSE - Normal treasure hunting
-        // If no treasures left and no opponent threat, go home
-        // old
-        /*
-        if (targetTreasure == null) {
-            return offensiveMoveCalculator.calculateMoveToHome(game, currentPlayer, playerPosition);
-        } */
-
+        // PRIORITY 3: OFFENSE - Normal treasure/bonus hunting
         if (treasurePosition == null) {
             if (offensiveMoveCalculator.isTreasureOnSpareTile(board, targetTreasure)) {
-                logStrategyAction("Treasure is on spare tile -> inserting it strategically!");
+                log.warn("Treasure is on spare tile: Bot inserts it strategically!");
                 return offensiveMoveCalculator.calculateMoveTreasureOnSpareTile(
                         game, board, currentPlayer, playerPosition
                 );
             }
 
-            // wirklich "not found" (inkonsistenter state) -> irgendein legaler Push
-            logStrategyAction("treasurePosition = null and NOT on spare tile -> fallback to any valid push");
+            // wirklich "not found" (inkonsistenter state)
+            log.warn("treasurePosition = null and NOT on spare tile (inconsistent state) : Bot uses fallback to any valid push!");
             AiDecision.PushDecision push = findAnyValidPush(board);
             return new AiDecision(push, new AiDecision.MoveDecision(playerPosition));
         }
 
-
-        // offensive Greedy Algorithm
+        // offensive move for treasure/bonus hunting
         return offensiveMoveCalculator.calculateOffensiveMove(game, board, currentPlayer, playerPosition, treasurePosition);
     }
 
@@ -132,8 +126,9 @@ public class AIStrategySelector {
 
             // Safety: Treasure not on board (e.g. on spare tile)
             if (target == null) {
-                // Then just stay or move arbitrarily safe → stay
+                // Then just stay
                 // TODO: Collect Bonus possible?
+                log.warn("Target treasure not found: Bot stays on current position!");
                 return new AiDecision(new AiDecision.MoveDecision(currentPos));
             }
         }
@@ -149,6 +144,7 @@ public class AIStrategySelector {
                 game, path, target, currentPlayer.getId()
         );
 
+        log.warn("Move Decision: Bot moves to target or close to it if target is occupied!");
         return new AiDecision(new AiDecision.MoveDecision(moveTarget));
     }
 
@@ -182,12 +178,12 @@ public class AIStrategySelector {
                 if (!board.canShift(idx, dir)) continue;
                 if (boardSimulationHelper.isReversePush(board, idx, dir)) continue;
 
-                // Rotation egal, wir nehmen 0 als stabilen Default
+                // Rotation not important, 0 as default
                 return new AiDecision.PushDecision(idx, dir, 0);
             }
         }
 
-        // Sollte nie passieren – aber damit kommt die AI zumindest nicht mit null zurück.
+        // Should never happen, but at least AI always returns valid Decision
         return new AiDecision.PushDecision(1, Direction.DOWN, 0);
     }
 
@@ -221,7 +217,7 @@ public class AIStrategySelector {
         for (int i = path.size() - 1; i >= 0; i--) {
             Coordinates candidate = path.get(i);
             if (!isPositionOccupied(game, candidate, currentPlayerId)) {
-                logStrategyAction("   ⚠️  Target occupied, moving to alternative position: " +
+                log.warn("Target occupied: Bot moves to alternative position: " +
                         "Column " + (candidate.column() + 1) + ", Row " + (candidate.row() + 1));
                 return candidate;
             }
@@ -229,16 +225,8 @@ public class AIStrategySelector {
 
         // All positions on path are occupied → stay at current position
         Coordinates currentPos = game.getPlayer(currentPlayerId).getCurrentPosition();
-        logStrategyAction("   ⚠️  All positions on path occupied, staying in place");
+        log.warn("All positions on path occupied: Bot stays at current position!");
         return currentPos;
     }
 
-    /**
-     * Logs strategy actions to console for debugging.
-     *
-     * @param message the message to log
-     */
-    private void logStrategyAction(String message) {
-        System.out.println(message);
-    }
 }
