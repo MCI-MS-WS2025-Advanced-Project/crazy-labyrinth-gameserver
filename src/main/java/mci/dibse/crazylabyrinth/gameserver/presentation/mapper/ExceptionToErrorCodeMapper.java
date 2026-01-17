@@ -4,6 +4,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.exception.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.ErrorCodeDTO;
 import mci.dibse.crazylabyrinth.gameserver.presentation.exception.ValidationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ExceptionToErrorCodeMapper {
+
+    private static final Logger log = LoggerFactory.getLogger(ExceptionToErrorCodeMapper.class);
 
     /**
      * Maps an exception to the appropriate ErrorCodeDTO for the API response.
@@ -64,6 +68,9 @@ public class ExceptionToErrorCodeMapper {
         if (exception instanceof PlayerNotConnectedException) {
             return ErrorCodeDTO.PLAYER_NOT_CONNECTED;
         }
+        if (exception instanceof InvalidGameConfigurationException) {
+            return ErrorCodeDTO.INVALID_COMMAND;
+        }
 
         // Presentation layer exceptions
         if (exception instanceof ValidationException || exception instanceof IllegalArgumentException) {
@@ -71,6 +78,7 @@ public class ExceptionToErrorCodeMapper {
         }
 
         // Default fallback
+        log.debug("Mapped exception {} to error code GENERAL", exception.getClass().getSimpleName());
         return ErrorCodeDTO.GENERAL;
     }
 }

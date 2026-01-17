@@ -6,6 +6,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,6 +16,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class StartPlayerTurnUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(StartPlayerTurnUseCase.class);
 
     private final GameRepositoryPort gameRepository;
     private final TimerServicePort timerService;
@@ -48,24 +52,13 @@ public class StartPlayerTurnUseCase {
     public void execute(String playerId) {
         Game game = getGameOrThrow();
 
+        log.info("Starting player turn: playerId={}", playerId);
+
         timerService.startTurnTimer(playerId);
 
-        if (playerContextService.isAiControlled(playerId)) {
-            // AI Zug neuer Thread
-            new Thread(() -> {
-                try {
-                    Thread.sleep(500); // Simuliere "Bedenkzeit"
-                    Game freshGame = getGameOrThrow();
-                    if (freshGame.getCurrentPlayer().getId().equals(playerId)) {
-                        aiPlayerService.executeFullTurn(freshGame, playerId);
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            }).start();
-        } else {
-            // Nur für echte Spieler Timer starten
-            timerService.startTurnTimer(playerId);
+        if (playerContextService.isAiControlled(playerId) && !playerContextService.isConnected(playerId)) {
+            log.debug("Player is AI-controlled and not connected, executing AI turn: playerId={}", playerId);
+            aiPlayerService.executeFullTurn(game, playerId);
         }
     }
 

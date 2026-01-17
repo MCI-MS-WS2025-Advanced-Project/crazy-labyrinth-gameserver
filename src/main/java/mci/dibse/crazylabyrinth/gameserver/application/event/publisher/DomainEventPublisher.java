@@ -2,6 +2,8 @@ package mci.dibse.crazylabyrinth.gameserver.application.event.publisher;
 
 import mci.dibse.crazylabyrinth.gameserver.domain.event.DomainEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +17,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class DomainEventPublisher {
+
+    private static final Logger log = LoggerFactory.getLogger(DomainEventPublisher.class);
 
     /**
      * Spring's application event publisher for broadcasting domain events.
@@ -38,7 +42,12 @@ public class DomainEventPublisher {
      * @param game the game aggregate containing domain events
      */
     public void publishEventsFrom(Game game) {
-        for (DomainEvent event : game.getDomainEvents()) {
+        var events = game.getDomainEvents();
+        if (!events.isEmpty()) {
+            log.debug("Publishing {} domain events from game: gameId={}", events.size(), game.getId());
+        }
+        for (DomainEvent event : events) {
+            log.debug("Publishing domain event: {}", event.getClass().getSimpleName());
             eventPublisher.publishEvent(event);
         }
         game.clearDomainEvents();

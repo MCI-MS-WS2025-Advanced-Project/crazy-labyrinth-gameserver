@@ -9,6 +9,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEve
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,6 +18,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ExecuteBonusUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecuteBonusUseCase.class);
 
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
@@ -46,6 +50,9 @@ public class ExecuteBonusUseCase {
     public void executeBeam(String playerId, UseBeamCommand cmd) {
         Game game = getGameOrThrow();
 
+        log.info("Executing BEAM bonus: playerId={}, target=({},{})",
+                playerId, cmd.targetCoordinates().row(), cmd.targetCoordinates().column());
+
         game.executeBeamBonus(playerId, cmd.targetCoordinates());
 
         saveAndPublishEvents(game);
@@ -59,6 +66,8 @@ public class ExecuteBonusUseCase {
      */
     public void executeSwap(String playerId, String targetPlayerId) {
         Game game = getGameOrThrow();
+
+        log.info("Executing SWAP bonus: playerId={}, targetPlayerId={}", playerId, targetPlayerId);
 
         game.executeSwapBonus(playerId, targetPlayerId);
 
@@ -74,6 +83,9 @@ public class ExecuteBonusUseCase {
     public void executePushFixed(String playerId, UsePushFixedCommand cmd) {
         Game game = getGameOrThrow();
 
+        log.info("Executing PUSH_FIXED bonus: playerId={}, index={}, direction={}",
+                playerId, cmd.rowOrColIndex(), cmd.direction());
+
         game.executePushFixedBonus(playerId, cmd.rowOrColIndex(), cmd.direction());
 
         saveAndPublishEvents(game);
@@ -86,6 +98,8 @@ public class ExecuteBonusUseCase {
      */
     public void executePushTwice(String playerId) {
         Game game = getGameOrThrow();
+
+        log.info("Executing PUSH_TWICE bonus: playerId={}", playerId);
 
         game.executePushTwiceBonus(playerId);
 
