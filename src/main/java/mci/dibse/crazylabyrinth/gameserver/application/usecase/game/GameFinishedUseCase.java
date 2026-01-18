@@ -5,6 +5,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.application.model.RankingEntry;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -25,6 +26,7 @@ public class GameFinishedUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
     private final PlayerContextService playerContextService;
     private final AchievementService achievementService;
+    private final GameLockService gameLockService;
 
     /**
      * Constructs the use case with required dependencies.
@@ -32,33 +34,40 @@ public class GameFinishedUseCase {
      * @param applicationEventPublisher Event publisher for notifying clients.
      * @param playerContextService Service for managing player context.
      * @param achievementService Service for evaluating achievements.
+     * @param gameLockService Service for game-level locking to prevent race conditions.
      */
     public GameFinishedUseCase(
             ApplicationEventPublisher applicationEventPublisher,
             PlayerContextService playerContextService,
-            AchievementService achievementService) {
+            AchievementService achievementService,
+            GameLockService gameLockService) {
         this.applicationEventPublisher = applicationEventPublisher;
         this.playerContextService = playerContextService;
         this.achievementService = achievementService;
+        this.gameLockService = gameLockService;
     }
 
     /**
      * Finalizes the game by evaluating achievements, calculating rankings, and notifying clients.
-     *
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param game The finished game.
      */
     public void execute(Game game) {
         log.info("Finalizing game: gameId={}", game.getId());
 
-        evaluateAchievements(game);
+        gameLockService.executeWithLock(() -> {
+            evaluateAchievements(game);
 
-        String winnerId = game.getWinner() != null ? game.getWinner().getId() : null;
-        log.info("Game finished: gameId={}, winnerId={}", game.getId(), winnerId);
+            String winnerId = game.getWinner() != null ? game.getWinner().getId() : null;
+            log.info("Game finished: gameId={}, winnerId={}", game.getId(), winnerId);
 
-        List<RankingEntry> rankings = createRankings(game);
-        log.debug("Final rankings created for {} players", rankings.size());
+            List<RankingEntry> rankings = createRankings(game);
+            log.debug("Final rankings created for {} players", rankings.size());
 
-        applicationEventPublisher.publish(new GameOverNotificationEvent(winnerId, rankings));
+            applicationEventPublisher.publish(new GameOverNotificationEvent(winnerId, rankings));
+        });
     }
 
     /**
