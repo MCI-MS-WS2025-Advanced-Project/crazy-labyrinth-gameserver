@@ -7,7 +7,6 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.exception.GameAlreadyStartedException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.LobbyFullException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.UsernameTakenException;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
@@ -61,12 +60,6 @@ public class ConnectPlayerLobbyUseCase {
      */
     private final ApplicationEventPublisher applicationEventPublisher;
 
-
-    /**
-     * Assembler for enriching player session states.
-     */
-    private final PlayerStateAssembler playerStateAssembler;
-
     /**
      * Maximum number of concurrent players allowed in a game.
      */
@@ -84,7 +77,6 @@ public class ConnectPlayerLobbyUseCase {
      * @param playerContextService unified service for player context
      * @param lifecycleCoordinator coordinator for lifecycle transitions
      * @param applicationEventPublisher event publisher
-     * @param playerStateAssembler assembler for player session states
      * @param maxPlayers maximum players configuration
      * @param gameLockService service for game-level locking to prevent race conditions
      */
@@ -94,7 +86,6 @@ public class ConnectPlayerLobbyUseCase {
             PlayerContextService playerContextService,
             ApplicationLifecycleService lifecycleCoordinator,
             ApplicationEventPublisher applicationEventPublisher,
-            PlayerStateAssembler playerStateAssembler,
             @Value("${game.lobby.max-players}") Integer maxPlayers,
             GameLockService gameLockService) {
         this.gameRepository = gameRepository;
@@ -102,7 +93,6 @@ public class ConnectPlayerLobbyUseCase {
         this.playerContextService = playerContextService;
         this.lifecycleCoordinator = lifecycleCoordinator;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.playerStateAssembler = playerStateAssembler;
         this.maxPlayers = maxPlayers;
         this.gameLockService = gameLockService;
     }

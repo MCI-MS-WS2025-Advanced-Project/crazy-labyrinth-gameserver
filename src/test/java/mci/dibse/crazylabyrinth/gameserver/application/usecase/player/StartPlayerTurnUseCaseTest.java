@@ -7,14 +7,12 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +48,9 @@ class StartPlayerTurnUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private StartPlayerTurnUseCase startPlayerTurnUseCase;
 
     private Game game;
@@ -57,11 +58,19 @@ class StartPlayerTurnUseCaseTest {
 
     @BeforeEach
     void setUp() {
+        // Setup GameLockService to execute actions immediately (no real locking in tests)
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         startPlayerTurnUseCase = new StartPlayerTurnUseCase(
                 gameRepository,
                 timerService,
                 aiPlayerService,
-                playerContextService
+                playerContextService,
+                gameLockService
         );
 
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);

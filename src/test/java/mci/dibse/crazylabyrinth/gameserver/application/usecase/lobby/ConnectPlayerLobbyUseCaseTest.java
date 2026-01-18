@@ -57,9 +57,6 @@ class ConnectPlayerLobbyUseCaseTest {
     private ApplicationEventPublisher applicationEventPublisher;
 
     @Mock
-    private PlayerStateAssembler playerStateAssembler;
-
-    @Mock
     private GameLockService gameLockService;
 
     private ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase;
@@ -86,7 +83,6 @@ class ConnectPlayerLobbyUseCaseTest {
                 playerContextService,
                 lifecycleService,
                 applicationEventPublisher,
-                playerStateAssembler,
                 4, // maxPlayers
                 gameLockService
         );
