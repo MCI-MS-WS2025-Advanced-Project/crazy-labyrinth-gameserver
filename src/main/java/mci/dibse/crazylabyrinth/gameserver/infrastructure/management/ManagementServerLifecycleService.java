@@ -316,8 +316,7 @@ public class ManagementServerLifecycleService {
         if (ipAddress == null)
             return null;
 
-        String endpoint = websocketEndpoint.startsWith("/") ? websocketEndpoint : "/" + websocketEndpoint;
-        return String.format("ws://%s:%d%s", ipAddress, serverPort, endpoint);
+        return String.format("ws://%s:%d", ipAddress, serverPort);
     }
 
     /**
