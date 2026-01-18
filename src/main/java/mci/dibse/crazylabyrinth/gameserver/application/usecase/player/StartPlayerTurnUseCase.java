@@ -81,13 +81,6 @@ public class StartPlayerTurnUseCase {
     /**
      * Executes the start player turn use case.
      * Sets up turn infrastructure (timer, notifications) and triggers AI if applicable.
-     * <p>
-     * AI turns are scheduled with a minimal delay to prevent recursive event handler execution
-     * when AI actions publish TurnAdvancedEvents during ongoing event processing.
-     * </p>
-     * <p>
-     * Wrapped with game-level lock to prevent race conditions.
-     * </p>
      * @param playerId the unique identifier of the player whose turn is starting
      */
     public void execute(String playerId) {
