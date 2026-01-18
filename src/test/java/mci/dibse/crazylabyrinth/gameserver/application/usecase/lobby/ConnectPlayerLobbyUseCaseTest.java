@@ -13,7 +13,6 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.exception.GameAlreadyStartedException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.LobbyFullException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.UsernameTakenException;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
