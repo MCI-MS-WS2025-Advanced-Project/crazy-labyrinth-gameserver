@@ -21,7 +21,8 @@ class SafeStringValidatorTest {
     @BeforeEach
     void setUp() {
         validator = new SafeStringValidator();
-        context = mock(ConstraintValidatorContext.class);
+        // Use null context since the validator doesn't use it
+        context = null;
 
         // Initialize with default settings (spaces allowed, no punctuation)
         SafeString annotation = mock(SafeString.class);
