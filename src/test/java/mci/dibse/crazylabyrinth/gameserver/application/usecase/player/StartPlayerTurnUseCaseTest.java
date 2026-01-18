@@ -22,6 +22,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.scheduling.TaskScheduler;
+
+import java.time.Instant;
 
 /**
  * Unit tests for StartPlayerTurnUseCase
@@ -51,6 +54,9 @@ class StartPlayerTurnUseCaseTest {
     @Mock
     private GameLockService gameLockService;
 
+    @Mock
+    private TaskScheduler taskScheduler;
+
     private StartPlayerTurnUseCase startPlayerTurnUseCase;
 
     private Game game;
@@ -65,12 +71,21 @@ class StartPlayerTurnUseCaseTest {
             return null;
         }).when(gameLockService).executeWithLock(any(Runnable.class));
 
+        // Setup TaskScheduler to execute scheduled tasks immediately for tests
+        // Use lenient() because not all tests trigger AI execution
+        lenient().doAnswer(invocation -> {
+            Runnable task = invocation.getArgument(0);
+            task.run();
+            return null;
+        }).when(taskScheduler).schedule(any(Runnable.class), any(Instant.class));
+
         startPlayerTurnUseCase = new StartPlayerTurnUseCase(
                 gameRepository,
                 timerService,
                 aiPlayerService,
                 playerContextService,
-                gameLockService
+                gameLockService,
+                taskScheduler
         );
 
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
