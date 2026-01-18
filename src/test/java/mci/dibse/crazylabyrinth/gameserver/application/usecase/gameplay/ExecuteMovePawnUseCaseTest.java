@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -47,16 +48,27 @@ class ExecuteMovePawnUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private ExecuteMovePawnUseCase executeMovePawnUseCase;
     private Game game;
     private String currentPlayerId;
 
     @BeforeEach
     void setUp() {
+        // Configure GameLockService mock to execute lambdas immediately
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         executeMovePawnUseCase = new ExecuteMovePawnUseCase(
                 gameRepository,
                 domainEventPublisher,
-                applicationEventPublisher);
+                applicationEventPublisher,
+                gameLockService);
 
         // Create game with fully connected board for easier path testing
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);
