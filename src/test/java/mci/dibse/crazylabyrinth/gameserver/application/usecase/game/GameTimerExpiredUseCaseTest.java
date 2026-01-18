@@ -8,6 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -38,14 +39,25 @@ class GameTimerExpiredUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private GameTimerExpiredUseCase gameTimerExpiredUseCase;
 
     @BeforeEach
     void setUp() {
+        // Configure GameLockService mock to execute lambdas immediately
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         gameTimerExpiredUseCase = new GameTimerExpiredUseCase(
                 gameRepository,
                 domainEventPublisher,
-                applicationEventPublisher);
+                applicationEventPublisher,
+                gameLockService);
     }
 
     @Nested
