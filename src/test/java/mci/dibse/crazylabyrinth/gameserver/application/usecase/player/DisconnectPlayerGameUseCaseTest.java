@@ -9,10 +9,10 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEv
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +45,9 @@ class DisconnectPlayerGameUseCaseTest {
     private ApplicationLifecycleService lifecycleService;
 
     @Mock
+    private AIPlayerService aiPlayerService;
+
+    @Mock
     private ConnectionTimeoutPort connectionTimeoutPort;
 
     private DisconnectPlayerGameUseCase disconnectPlayerGameUseCase;
@@ -59,6 +62,7 @@ class DisconnectPlayerGameUseCaseTest {
                 playerContextService,
                 applicationEventPublisher,
                 lifecycleService,
+                aiPlayerService,
                 connectionTimeoutPort
         );
 
@@ -167,6 +171,67 @@ class DisconnectPlayerGameUseCaseTest {
             verify(playerContextService).setConnected(player2Id, false);
             verify(playerContextService).setControlStrategy(player2Id, PlayerControlStrategy.AI);
         }
+
+        @Test
+        @DisplayName("UT-DISC-05: AI turn executed immediately when current player disconnects (WAITING_FOR_PUSH)")
+        void testAiTurnExecutedWhenCurrentPlayerDisconnectsWaitingForPush() {
+            // GIVEN: Game in progress, current player is about to disconnect
+            String currentPlayerId = game.getCurrentPlayer().getId();
+            MockRepositoryHelper.setupGameRepository(gameRepository, game);
+            when(playerContextService.isConnected(currentPlayerId)).thenReturn(true);
+            when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
+
+            // WHEN: Current player disconnects
+            disconnectPlayerGameUseCase.execute(currentPlayerId, false);
+
+            // THEN: Player marked disconnected, switched to AI, and AI full turn executed immediately
+            verify(playerContextService).setConnected(currentPlayerId, false);
+            verify(playerContextService).setControlStrategy(currentPlayerId, PlayerControlStrategy.AI);
+            verify(aiPlayerService).executeFullTurn(game, currentPlayerId);
+            verify(aiPlayerService, never()).executeMove(any(), any());
+        }
+
+        @Test
+        @DisplayName("UT-DISC-06: AI move executed immediately when current player disconnects (WAITING_FOR_MOVE)")
+        void testAiMoveExecutedWhenCurrentPlayerDisconnectsWaitingForMove() {
+            // GIVEN: Game in progress, current player waiting for move
+            String currentPlayerId = game.getCurrentPlayer().getId();
+            // Simulate push already done - game is in WAITING_FOR_MOVE state
+            game.executePush(currentPlayerId, 1,
+                mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction.DOWN);
+
+            MockRepositoryHelper.setupGameRepository(gameRepository, game);
+            when(playerContextService.isConnected(currentPlayerId)).thenReturn(true);
+            when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
+
+            // WHEN: Current player disconnects
+            disconnectPlayerGameUseCase.execute(currentPlayerId, false);
+
+            // THEN: Player marked disconnected, switched to AI, and AI move executed immediately
+            verify(playerContextService).setConnected(currentPlayerId, false);
+            verify(playerContextService).setControlStrategy(currentPlayerId, PlayerControlStrategy.AI);
+            verify(aiPlayerService).executeMove(game, currentPlayerId);
+            verify(aiPlayerService, never()).executeFullTurn(any(), any());
+        }
+
+        @Test
+        @DisplayName("UT-DISC-07: AI not executed when non-current player disconnects")
+        void testAiNotExecutedWhenNonCurrentPlayerDisconnects() {
+            // GIVEN: Game in progress, non-current player is about to disconnect
+            String nonCurrentPlayerId = game.getPlayers().get(1).getId(); // Not current player
+            MockRepositoryHelper.setupGameRepository(gameRepository, game);
+            when(playerContextService.isConnected(nonCurrentPlayerId)).thenReturn(true);
+            when(playerContextService.areAllPlayersDisconnected()).thenReturn(false);
+
+            // WHEN: Non-current player disconnects
+            disconnectPlayerGameUseCase.execute(nonCurrentPlayerId, false);
+
+            // THEN: Player marked disconnected, switched to AI, but NO AI turn executed
+            verify(playerContextService).setConnected(nonCurrentPlayerId, false);
+            verify(playerContextService).setControlStrategy(nonCurrentPlayerId, PlayerControlStrategy.AI);
+            verify(aiPlayerService, never()).executeFullTurn(any(), any());
+            verify(aiPlayerService, never()).executeMove(any(), any());
+        }
     }
 
     @Nested
@@ -174,7 +239,7 @@ class DisconnectPlayerGameUseCaseTest {
     class ValidationCases {
 
         @Test
-        @DisplayName("UT-DISC-05: No action when player already disconnected")
+        @DisplayName("UT-DISC-08: No action when player already disconnected")
         void testNoActionWhenPlayerAlreadyDisconnected() {
             // GIVEN: Game in progress, player already disconnected
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
@@ -190,7 +255,7 @@ class DisconnectPlayerGameUseCaseTest {
         }
 
         @Test
-        @DisplayName("UT-DISC-06: No action when no game exists")
+        @DisplayName("UT-DISC-09: No action when no game exists")
         void testNoActionWhenNoGameExists() {
             // GIVEN: No game
             when(gameRepository.getGame()).thenReturn(null);
@@ -204,7 +269,7 @@ class DisconnectPlayerGameUseCaseTest {
         }
 
         @Test
-        @DisplayName("UT-DISC-07: No action when game in LOBBY")
+        @DisplayName("UT-DISC-10: No action when game in LOBBY")
         void testNoActionWhenGameInLobby() {
             // GIVEN: Game in LOBBY status
             game = TestDataBuilder.createLobbyGame(2);
@@ -224,7 +289,7 @@ class DisconnectPlayerGameUseCaseTest {
     class EdgeCases {
 
         @Test
-        @DisplayName("UT-DISC-09: No event when all players disconnected")
+        @DisplayName("UT-DISC-11: No event when all players disconnected")
         void testNoEventWhenAllPlayersDisconnected() {
             // GIVEN: Game in progress, last player about to disconnect
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
@@ -241,7 +306,7 @@ class DisconnectPlayerGameUseCaseTest {
         }
 
         @Test
-        @DisplayName("UT-DISC-10: Handles disconnect with null player ID")
+        @DisplayName("UT-DISC-12: Handles disconnect with null player ID")
         void testHandlesDisconnectWithNullPlayerId() {
             // GIVEN: Game in progress
             MockRepositoryHelper.setupGameRepository(gameRepository, game);
