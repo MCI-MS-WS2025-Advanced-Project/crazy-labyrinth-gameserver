@@ -117,33 +117,45 @@ public class Game {
 
     /**
      * Returns an unmodifiable view of all players in this game.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of players list.
+     * </p>
      * @return the player list
      */
-    public List<Player> getPlayers() {
+    public synchronized List<Player> getPlayers() {
         return Collections.unmodifiableList(players);
     }
 
     /**
      * Returns the current lifecycle status of the game.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of status.
+     * </p>
      * @return the game status
      */
-    public GameStatus getStatus() {
+    public synchronized GameStatus getStatus() {
         return status;
     }
 
     /**
      * Returns the current turn phase of the active player.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of turnState.
+     * </p>
      * @return the turn state
      */
-    public TurnState getTurnState() {
+    public synchronized TurnState getTurnState() {
         return turnState;
     }
 
     /**
      * Returns the player who has won the game, if finished.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of winner.
+     * </p>
      * @return the winning player, or null if no winner
      */
-    public Player getWinner() {
+    public synchronized Player getWinner() {
         return winner;
     }
 
@@ -153,16 +165,22 @@ public class Game {
      * Allows the application layer to collect and publish events to interested subscribers.
      * Events are cleared after retrieval to prevent duplicate publishing.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to ensure consistent access to domainEvents list.
+     * </p>
      * @return a list of domain events
      */
-    public List<DomainEvent> getDomainEvents() {
+    public synchronized List<DomainEvent> getDomainEvents() {
         return new ArrayList<>(domainEvents);
     }
 
     /**
      * Clears all domain events from the aggregate.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent access to domainEvents list.
+     * </p>
      */
-    public void clearDomainEvents() {
+    public synchronized void clearDomainEvents() {
         domainEvents.clear();
     }
 
@@ -183,8 +201,11 @@ public class Game {
      * Randomizes player turn order, sets status to IN_PROGRESS, and resets the turn state
      * to WAITING_FOR_PUSH. Publishes a GameStartedEvent.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications.
+     * </p>
      */
-    public void start() {
+    public synchronized void start() {
         Collections.shuffle(players);
 
         this.currentPlayerIndex = 0;
@@ -203,6 +224,11 @@ public class Game {
      * Cycles the current player index, resets the turn state to WAITING_FOR_PUSH,
      * and publishes a TurnAdvancedEvent.
      * </p>
+     * <p>
+     * Thread-safe: This method must be called from within a synchronized context.
+     * While not synchronized itself, it modifies critical game state (currentPlayerIndex, turnState)
+     * and must only be invoked by synchronized methods to prevent race conditions.
+     * </p>
      */
     private void nextTurn() {
         String previousPlayerId = getCurrentPlayer() != null ? getCurrentPlayer().getId() : null;
@@ -216,29 +242,38 @@ public class Game {
 
     /**
      * Returns the player whose turn it currently is.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of currentPlayerIndex.
+     * </p>
      * @return the current player, or null if no players exist
      */
-    public Player getCurrentPlayer() {
+    public synchronized Player getCurrentPlayer() {
         if (players.isEmpty()) return null;
         return players.get(currentPlayerIndex);
     }
 
     /**
      * Checks if the specified player is the current player whose turn it is.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of current player state.
+     * </p>
      * @param playerId the player ID to check
      * @return true if the player is the current player, false otherwise
      */
-    public boolean isCurrentPlayer(String playerId) {
+    public synchronized boolean isCurrentPlayer(String playerId) {
         return getCurrentPlayer().getId().equals(playerId);
     }
 
     /**
      * Retrieves a player by ID using fast index lookup.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of playerIndex map.
+     * </p>
      * @param playerId the ID of the player to find
      * @return the Player with the specified ID
      * @throws GameException.GeneralGameException if the player is not found
      */
-    public Player getPlayer(String playerId) {
+    public synchronized Player getPlayer(String playerId) {
         Player player = playerIndex.get(playerId);
         if (player == null) {
             throw new GameException.GeneralGameException("Player not found: " + playerId);
@@ -248,10 +283,13 @@ public class Game {
 
     /**
      * Swaps the board positions of two players.
+     * <p>
+     * Thread-safe: synchronized to ensure atomic position swap operation.
+     * </p>
      * @param p1Id the ID of the first player
      * @param p2Id the ID of the second player
      */
-    public void executeSwap(String p1Id, String p2Id) {
+    public synchronized void executeSwap(String p1Id, String p2Id) {
         Player p1 = getPlayer(p1Id);
         Player p2 = getPlayer(p2Id);
 
@@ -264,10 +302,11 @@ public class Game {
      * Validates that the game is currently in progress.
      * <p>
      * Throws an exception if the game is in LOBBY or FINISHED status.
+     * Thread-safe: synchronized to ensure consistent read of status.
      * </p>
      * @throws GameException.GeneralGameException if the game is not in progress
      */
-    public void ensureGameIsRunning() {
+    public synchronized void ensureGameIsRunning() {
         if (status == GameStatus.LOBBY) {
             throw new GameException.GeneralGameException("Game has not started yet. Please wait for the admin.");
         }
@@ -275,10 +314,13 @@ public class Game {
 
     /**
      * Validates that the specified player's turn is active.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of current player.
+     * </p>
      * @param playerId the player ID to validate
      * @throws GameException.NotYourTurnException if it is not the player's turn
      */
-    public void ensureIsPlayerTurn(String playerId) {
+    public synchronized void ensureIsPlayerTurn(String playerId) {
         if (!isCurrentPlayer(playerId)) {
             throw new GameException.NotYourTurnException("It is not your turn!");
         }
@@ -286,10 +328,13 @@ public class Game {
 
     /**
      * Validates that the game is in the required turn state.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of turnState.
+     * </p>
      * @param requiredState the expected turn state
      * @throws GameException.GeneralGameException if the game is in a different turn state
      */
-    public void ensureTurnState(TurnState requiredState) {
+    public synchronized void ensureTurnState(TurnState requiredState) {
         if (requiredState != null && turnState != requiredState) {
             throw new GameException.GeneralGameException("Wrong phase. Expected: " + requiredState);
         }
@@ -297,9 +342,12 @@ public class Game {
 
     /**
      * Validates that the game is in the lobby phase.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of status.
+     * </p>
      * @throws GameException.GeneralGameException if the game has already started or finished
      */
-    public void ensureInLobby() {
+    public synchronized void ensureInLobby() {
         if (status != GameStatus.LOBBY) {
             throw new GameException.GeneralGameException("Game has already started or finished.");
         }
@@ -307,9 +355,12 @@ public class Game {
 
     /**
      * Validates that the minimum number of players to start a game are present.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of players list.
+     * </p>
      * @throws GameException.GeneralGameException if fewer than 2 players are in the game
      */
-    public void ensureMinimumPlayers() {
+    public synchronized void ensureMinimumPlayers() {
         if (players.size() < 2) {
             throw new GameException.GeneralGameException("Need at least 2 players to start.");
         }
@@ -321,10 +372,13 @@ public class Game {
      * Validates game state, player turn, and turn phase. Rotates the spare tile
      * and publishes a TileRotatedEvent.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
+     * </p>
      * @param playerId the ID of the player performing the rotation
      * @throws GameException if validation fails
      */
-    public void rotateTileClockwise(String playerId) {
+    public synchronized void rotateTileClockwise(String playerId) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
@@ -340,12 +394,15 @@ public class Game {
      * Validates game state, player turn, and turn phase. Shifts the board, updates all player
      * positions if affected, transitions to WAITING_FOR_MOVE phase, and publishes a BoardShiftedEvent.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
+     * </p>
      * @param playerId the ID of the player performing the push
      * @param rowOrColIndex the row or column index to shift
      * @param direction the direction to shift
      * @throws GameException if validation fails
      */
-    public void executePush(String playerId, int rowOrColIndex, Direction direction) {
+    public synchronized void executePush(String playerId, int rowOrColIndex, Direction direction) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
@@ -369,11 +426,14 @@ public class Game {
      * checks for win condition, and either finishes the game or advances to the next turn.
      * Publishes PlayerMovedEvent and related tile interaction events.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
+     * </p>
      * @param playerId the ID of the player moving
      * @param targetCoordinates the destination coordinates
      * @throws GameException if validation or pathfinding fails
      */
-    public void executeMove(String playerId, Coordinates targetCoordinates) {
+    public synchronized void executeMove(String playerId, Coordinates targetCoordinates) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_MOVE);
@@ -410,11 +470,14 @@ public class Game {
      * Validates game state, player turn, turn phase, and bonus availability. Moves the player
      * to the target location, handles tile interactions, checks for win condition, and publishes events.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
+     * </p>
      * @param playerId the ID of the player using the bonus
      * @param targetCoordinates the destination to beam to
      * @throws GameException if validation fails or bonus not available
      */
-    public void executeBeamBonus(String playerId, Coordinates targetCoordinates) {
+    public synchronized void executeBeamBonus(String playerId, Coordinates targetCoordinates) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
@@ -453,11 +516,14 @@ public class Game {
      * Validates game state, player turn, turn phase, and bonus availability. Swaps positions,
      * handles tile interactions for the acting player, checks for win condition, and publishes events.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
+     * </p>
      * @param playerId the ID of the player using the bonus
      * @param targetPlayerId the ID of the player to swap with
      * @throws GameException if validation fails or bonus not available
      */
-    public void executeSwapBonus(String playerId, String targetPlayerId) {
+    public synchronized void executeSwapBonus(String playerId, String targetPlayerId) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
@@ -492,12 +558,15 @@ public class Game {
      * Validates game state, player turn, turn phase, and bonus availability. Uses shiftForce to bypass
      * fixed tile restrictions, updates player positions, transitions to WAITING_FOR_MOVE, and publishes events.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
+     * </p>
      * @param playerId the ID of the player using the bonus
      * @param rowOrColIndex the row or column index to push
      * @param direction the direction to push
      * @throws GameException if validation fails or bonus not available
      */
-    public void executePushFixedBonus(String playerId, int rowOrColIndex, Direction direction) {
+    public synchronized void executePushFixedBonus(String playerId, int rowOrColIndex, Direction direction) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
@@ -527,17 +596,20 @@ public class Game {
      * Validates game state, player turn, turn phase, and bonus availability. Transitions the
      * turn state back to WAITING_FOR_PUSH and publishes a BonusUsedEvent.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
+     * </p>
      * @param playerId the ID of the player using the bonus
      * @throws GameException if validation fails or bonus not available
      */
-    public void executePushTwiceBonus(String playerId) {
+    public synchronized void executePushTwiceBonus(String playerId) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
         ensureTurnState(TurnState.WAITING_FOR_MOVE);
 
         Player player = getCurrentPlayer();
 
-        if (!player.tryUseBonus(BonusType.PUSH_TWICE)) {
+        if (!player.useBonus(BonusType.PUSH_TWICE)) {
             throw new GameException.BonusNotAvailableException("No Push Twice bonus.");
         }
 
@@ -601,8 +673,11 @@ public class Game {
      * Publishes a GameFinishedEvent.
      * Business rule: Called when a player collects all treasures and returns home.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications.
+     * </p>
      */
-    public void finishWithCurrentPlayerAsWinner() {
+    public synchronized void finishWithCurrentPlayerAsWinner() {
         Player winner = getCurrentPlayer();
         this.winner = winner;
         registerEvent(new GameFinishedEvent(id, winner != null ? winner.getId() : null));
@@ -615,8 +690,11 @@ public class Game {
      * In case of a tie, the first player encountered with the maximum treasures wins.
      * Sets the game status to FINISHED and publishes a GameFinishedEvent.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications.
+     * </p>
      */
-    public void finishGameEarly() {
+    public synchronized void finishGameEarly() {
         Player winner = players.stream()
                 .max(java.util.Comparator.comparingInt(p -> p.getTreasuresFound().size()))
                 .orElse(null);
@@ -632,11 +710,14 @@ public class Game {
      * Validates that the game is in the LOBBY status and that the player is not null.
      * Maintains the player index for fast lookups.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications.
+     * </p>
      * @param player the player to add
      * @throws GameException if game is not in lobby state
      * @throws IllegalArgumentException if player is null
      */
-    public void addPlayer(Player player) {
+    public synchronized void addPlayer(Player player) {
         ensureInLobby();
         if (player == null) {
             throw new IllegalArgumentException("Player cannot be null");
@@ -652,11 +733,14 @@ public class Game {
      * Validates that the game is in the LOBBY status and removes the player from both
      * the players list and the player index.
      * </p>
+     * <p>
+     * Thread-safe: synchronized to prevent concurrent modifications.
+     * </p>
      * @param playerId the ID of the player to remove
      * @return true if the player was removed, false if the player was not found
      * @throws GameException if game is not in lobby state
      */
-    public boolean removePlayer(String playerId) {
+    public synchronized boolean removePlayer(String playerId) {
         ensureInLobby();
         boolean removed = this.players.removeIf(p -> p.getId().equals(playerId));
         if (removed) {
@@ -667,9 +751,12 @@ public class Game {
 
     /**
      * Gets the current number of players in the game.
+     * <p>
+     * Thread-safe: synchronized to ensure consistent read of players list.
+     * </p>
      * @return the player count
      */
-    public int getPlayerCount() {
+    public synchronized int getPlayerCount() {
         return players.size();
     }
 }
