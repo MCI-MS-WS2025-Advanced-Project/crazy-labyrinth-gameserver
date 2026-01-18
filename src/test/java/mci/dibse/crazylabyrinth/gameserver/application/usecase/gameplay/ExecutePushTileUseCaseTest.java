@@ -11,6 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
@@ -41,16 +42,27 @@ class ExecutePushTileUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private ExecutePushTileUseCase executePushTileUseCase;
     private Game game;
     private String currentPlayerId;
 
     @BeforeEach
     void setUp() {
+        // Configure GameLockService mock to execute lambdas immediately
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         executePushTileUseCase = new ExecutePushTileUseCase(
                 gameRepository,
                 domainEventPublisher,
-                applicationEventPublisher);
+                applicationEventPublisher,
+                gameLockService);
 
         // Create game in progress with 2 players
         game = TestDataBuilder.createGameInProgress(2, 0);

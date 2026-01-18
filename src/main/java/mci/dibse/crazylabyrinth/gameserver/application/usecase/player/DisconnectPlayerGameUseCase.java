@@ -6,10 +6,10 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControl
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,6 +60,11 @@ public class DisconnectPlayerGameUseCase {
     private final ConnectionTimeoutPort connectionTimeoutPort;
 
     /**
+     * Service for game-level locking to prevent race conditions.
+     */
+    private final GameLockService gameLockService;
+
+    /**
      * Constructs a HandlePlayerDisconnectionUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerContextService unified service for player context
@@ -67,6 +72,7 @@ public class DisconnectPlayerGameUseCase {
      * @param lifecycleCoordinator coordinator for lifecycle transitions
      * @param aiPlayerService service for managing AI player actions
      * @param connectionTimeoutPort port for managing connection timeouts
+     * @param gameLockService service for game-level locking to prevent race conditions
      */
     public DisconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
@@ -74,13 +80,15 @@ public class DisconnectPlayerGameUseCase {
             ApplicationEventPublisher applicationEventPublisher,
             ApplicationLifecycleService lifecycleCoordinator,
             AIPlayerService aiPlayerService,
-            ConnectionTimeoutPort connectionTimeoutPort) {
+            ConnectionTimeoutPort connectionTimeoutPort,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.lifecycleCoordinator = lifecycleCoordinator;
         this.aiPlayerService = aiPlayerService;
         this.connectionTimeoutPort = connectionTimeoutPort;
+        this.gameLockService = gameLockService;
     }
 
     /**
@@ -91,6 +99,9 @@ public class DisconnectPlayerGameUseCase {
      * - Intentional (DISCONNECT command): Token is invalidated immediately
      * - Unintentional (websocket disconnect): Reconnection timeout is started
      * </p>
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerId the ID of the disconnected player
      * @param intentional true if player sent DISCONNECT command, false if websocket lost
      */
@@ -98,45 +109,47 @@ public class DisconnectPlayerGameUseCase {
         log.debug("Handling player disconnect from game: playerId={}, intentional={}",
                 playerId, intentional);
 
-        Game game = gameRepository.getGame();
+        gameLockService.executeWithLock(() -> {
+            Game game = gameRepository.getGame();
 
-        if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
-            log.debug("No active game in progress, skipping game disconnect handling");
-            return;
-        }
+            if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
+                log.debug("No active game in progress, skipping game disconnect handling");
+                return;
+            }
 
-        if (!playerContextService.isConnected(playerId)) {
-            log.debug("Player already disconnected, skipping: playerId={}", playerId);
-            return;
-        }
+            if (!playerContextService.isConnected(playerId)) {
+                log.debug("Player already disconnected, skipping: playerId={}", playerId);
+                return;
+            }
 
-        log.info("Player disconnected from game: playerId={}, intentional={}, switching to AI",
-                playerId, intentional);
+            log.info("Player disconnected from game: playerId={}, intentional={}, switching to AI",
+                    playerId, intentional);
 
-        playerContextService.setConnected(playerId, false);
-        playerContextService.setControlStrategy(playerId, PlayerControlStrategy.AI);
+            playerContextService.setConnected(playerId, false);
+            playerContextService.setControlStrategy(playerId, PlayerControlStrategy.AI);
 
-        if (intentional) {
-            log.debug("Invalidating token for intentional disconnect: playerId={}", playerId);
-            playerContextService.invalidateTokenForPlayer(playerId);
-        } else {
-            log.debug("Starting reconnect timeout for unintentional disconnect: playerId={}", playerId);
-            connectionTimeoutPort.startReconnectTimeout(playerId);
-        }
+            if (intentional) {
+                log.debug("Invalidating token for intentional disconnect: playerId={}", playerId);
+                playerContextService.invalidateTokenForPlayer(playerId);
+            } else {
+                log.debug("Starting reconnect timeout for unintentional disconnect: playerId={}", playerId);
+                connectionTimeoutPort.startReconnectTimeout(playerId);
+            }
 
-        lifecycleCoordinator.handlePlayerDisconnect();
+            lifecycleCoordinator.handlePlayerDisconnect();
 
-        if (playerContextService.areAllPlayersDisconnected()) {
-            log.info("All players disconnected from game");
-            return;
-        }
+            if (playerContextService.areAllPlayersDisconnected()) {
+                log.info("All players disconnected from game");
+                return;
+            }
 
-        applicationEventPublisher.publish(new PlayerInfoChangedEvent(game.getPlayer(playerId)));
+            applicationEventPublisher.publish(new PlayerInfoChangedEvent(game.getPlayer(playerId)));
 
-        if (game.getCurrentPlayer().getId().equals(playerId)) {
-            log.info("Disconnected player was current player, executing AI turn immediately: playerId={}", playerId);
-            executeAiTurnBasedOnTurnState(game, playerId);
-        }
+            if (game.getCurrentPlayer().getId().equals(playerId)) {
+                log.info("Disconnected player was current player, executing AI turn immediately: playerId={}", playerId);
+                executeAiTurnBasedOnTurnState(game, playerId);
+            }
+        });
     }
 
     /**

@@ -13,10 +13,9 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.exception.GameAlreadyStartedException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.LobbyFullException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.UsernameTakenException;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -27,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 /**
  * Unit tests for ConnectPlayerLobbyUseCase
@@ -35,6 +36,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
  * Requirements: S6.1.1 (Lobby Connection)
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("ConnectPlayerLobbyUseCase Tests")
 class ConnectPlayerLobbyUseCaseTest {
 
@@ -54,7 +56,7 @@ class ConnectPlayerLobbyUseCaseTest {
     private ApplicationEventPublisher applicationEventPublisher;
 
     @Mock
-    private PlayerStateAssembler playerStateAssembler;
+    private GameLockService gameLockService;
 
     private ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase;
 
@@ -62,14 +64,26 @@ class ConnectPlayerLobbyUseCaseTest {
 
     @BeforeEach
     void setUp() {
+        // Mock both Runnable and Supplier versions of executeWithLock
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
+        doAnswer(invocation -> {
+            java.util.function.Supplier<?> action = invocation.getArgument(0);
+            return action.get();
+        }).when(gameLockService).executeWithLock(any(java.util.function.Supplier.class));
+
         connectPlayerLobbyUseCase = new ConnectPlayerLobbyUseCase(
                 gameRepository,
                 gameFactory,
                 playerContextService,
                 lifecycleService,
                 applicationEventPublisher,
-                playerStateAssembler,
-                4 // maxPlayers
+                4, // maxPlayers
+                gameLockService
         );
 
         lobbyGame = TestDataBuilder.createLobbyGame(0);
