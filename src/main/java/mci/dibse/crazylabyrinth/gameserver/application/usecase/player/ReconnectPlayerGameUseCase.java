@@ -6,6 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerReconnectedTo
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.PlayerNotFoundException;
+import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -114,6 +115,7 @@ public class ReconnectPlayerGameUseCase {
         connectionTimeoutPort.cancelReconnectTimeout(playerId);
 
         playerContextService.setConnected(playerId, true);
+        playerContextService.setControlStrategy(playerId, PlayerControlStrategy.HUMAN);
 
         publishReconnectionEvents(player, identifierToken);
 
