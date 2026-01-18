@@ -15,7 +15,7 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.validation.SafeString;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ConnectCommandDTO(
     @NotBlank(message = "Username cannot be blank")
-    @Size(min = 1, max = 20, message = "Username must be between 1 and 20 characters")
+    @Size(min = 1, max = 50, message = "Username must be between 1 and 50 characters")
     @SafeString(message = "Username contains unsafe characters")
     String username,
 
