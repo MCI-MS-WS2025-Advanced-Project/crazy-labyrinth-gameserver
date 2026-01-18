@@ -8,6 +8,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationExce
 import mci.dibse.crazylabyrinth.gameserver.application.exception.PlayerNotFoundException;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -51,6 +52,11 @@ public class ReconnectPlayerGameUseCase {
      */
     private final ConnectionTimeoutPort connectionTimeoutPort;
 
+    /**
+     * Service for game-level locking to prevent race conditions.
+     */
+    private final GameLockService gameLockService;
+
 
     /**
      * Constructs a ReconnectPlayerUseCase with required dependencies.
@@ -58,16 +64,19 @@ public class ReconnectPlayerGameUseCase {
      * @param playerContextService unified service for player context
      * @param applicationEventPublisher event publisher for application events
      * @param connectionTimeoutPort port for managing connection timeouts
+     * @param gameLockService service for game-level locking to prevent race conditions
      */
     public ReconnectPlayerGameUseCase(
             GameRepositoryPort gameRepository,
             PlayerContextService playerContextService,
             ApplicationEventPublisher applicationEventPublisher,
-            ConnectionTimeoutPort connectionTimeoutPort) {
+            ConnectionTimeoutPort connectionTimeoutPort,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
         this.connectionTimeoutPort = connectionTimeoutPort;
+        this.gameLockService = gameLockService;
     }
 
     /**
@@ -77,6 +86,9 @@ public class ReconnectPlayerGameUseCase {
      * verifies the player exists in the game, marks them as connected, and publishes
      * events to notify other clients.
      * </p>
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param identifierToken the identifier token for reconnection
      * @return the player ID associated with the token
      * @throws ApplicationException if validation fails
@@ -84,45 +96,47 @@ public class ReconnectPlayerGameUseCase {
     public String execute(String identifierToken) {
         log.debug("Attempting player reconnection with token");
 
-        String playerId = playerContextService.getPlayerIdByToken(identifierToken);
+        return gameLockService.executeWithLock(() -> {
+            String playerId = playerContextService.getPlayerIdByToken(identifierToken);
 
-        if (playerId == null) {
-            log.warn("Reconnection failed: invalid or expired token");
-            throw new PlayerNotFoundException(
-                "Invalid or expired reconnection token. Please connect as a new player.");
-        }
+            if (playerId == null) {
+                log.warn("Reconnection failed: invalid or expired token");
+                throw new PlayerNotFoundException(
+                    "Invalid or expired reconnection token. Please connect as a new player.");
+            }
 
-        Game game = gameRepository.getGame();
+            Game game = gameRepository.getGame();
 
-        if (game == null || game.getStatus() == GameStatus.LOBBY) {
-            log.warn("Reconnection failed: no running game for playerId={}", playerId);
-            throw new ApplicationException(
-                "Reconnection token can only be used for running games. Please connect as a new player.");
-        }
+            if (game == null || game.getStatus() == GameStatus.LOBBY) {
+                log.warn("Reconnection failed: no running game for playerId={}", playerId);
+                throw new ApplicationException(
+                    "Reconnection token can only be used for running games. Please connect as a new player.");
+            }
 
 
-        Player player = game.getPlayers().stream()
-            .filter(p -> p.getId().equals(playerId))
-            .findFirst()
-            .orElse(null);
+            Player player = game.getPlayers().stream()
+                .filter(p -> p.getId().equals(playerId))
+                .findFirst()
+                .orElse(null);
 
-        if (player == null) {
-            log.warn("Reconnection failed: player not found in game, playerId={}", playerId);
-            throw new PlayerNotFoundException(
-                "Player not found in the current game. Token may be invalid.");
-        }
+            if (player == null) {
+                log.warn("Reconnection failed: player not found in game, playerId={}", playerId);
+                throw new PlayerNotFoundException(
+                    "Player not found in the current game. Token may be invalid.");
+            }
 
-        connectionTimeoutPort.cancelReconnectTimeout(playerId);
+            connectionTimeoutPort.cancelReconnectTimeout(playerId);
 
-        playerContextService.setConnected(playerId, true);
-        playerContextService.setControlStrategy(playerId, PlayerControlStrategy.HUMAN);
+            playerContextService.setConnected(playerId, true);
+            playerContextService.setControlStrategy(playerId, PlayerControlStrategy.HUMAN);
 
-        publishReconnectionEvents(player, identifierToken);
+            publishReconnectionEvents(player, identifierToken);
 
-        log.info("Player reconnected successfully: playerId={}, name={}",
-                playerId, player.getName());
+            log.info("Player reconnected successfully: playerId={}, name={}",
+                    playerId, player.getName());
 
-        return playerId;
+            return playerId;
+        });
     }
 
     /**

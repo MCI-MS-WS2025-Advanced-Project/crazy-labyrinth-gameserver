@@ -223,15 +223,6 @@ public class Player {
     }
 
     /**
-     * Attempts to use a bonus (semantic alias for useBonus).
-     * @param bonus the bonus type to use
-     * @return true if the bonus was available and successfully used, false if not available
-     */
-    public boolean tryUseBonus(BonusType bonus) {
-        return useBonus(bonus);
-    }
-
-    /**
      * Checks if the player has achieved the win condition.
      * <p>
      * A player wins when they have collected all treasures in their deck

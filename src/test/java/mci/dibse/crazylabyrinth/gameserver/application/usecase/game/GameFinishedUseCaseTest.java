@@ -9,6 +9,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.GameOverNotificatio
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AchievementService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -39,16 +40,27 @@ class GameFinishedUseCaseTest {
     @Mock
     private AchievementService achievementService;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private GameFinishedUseCase gameFinishedUseCase;
 
     private Game game;
 
     @BeforeEach
     void setUp() {
+        // Setup GameLockService to execute actions immediately (no real locking in tests)
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         gameFinishedUseCase = new GameFinishedUseCase(
                 applicationEventPublisher,
                 playerContextService,
-                achievementService
+                achievementService,
+                gameLockService
         );
 
         game = TestDataBuilder.createGameInProgress(2, 0);
