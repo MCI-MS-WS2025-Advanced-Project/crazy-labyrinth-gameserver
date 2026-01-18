@@ -13,6 +13,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.exception.InvalidGameConf
 import mci.dibse.crazylabyrinth.gameserver.application.exception.NotAdminException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
@@ -44,6 +45,7 @@ class StartGameUseCaseTest {
     @Mock private DomainEventPublisher eventPublisher;
     @Mock private ApplicationEventPublisher applicationEventPublisher;
     @Mock private GameConfigurationService configService;
+    @Mock private GameLockService gameLockService;
 
     private StartGameUseCase startGameUseCase;
     private Game lobbyGame;
@@ -52,6 +54,13 @@ class StartGameUseCaseTest {
 
     @BeforeEach
     void setUp() {
+        // Configure GameLockService mock to execute lambdas immediately
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         startGameUseCase = new StartGameUseCase(
                 gameFactory,
                 gameRepository,
@@ -59,7 +68,8 @@ class StartGameUseCaseTest {
                 playerContextService,
                 eventPublisher,
                 applicationEventPublisher,
-                configService);
+                configService,
+                gameLockService);
 
         // Setup valid lobby game with 2 players
         lobbyGame = createLobbyGameWithPlayers(2);

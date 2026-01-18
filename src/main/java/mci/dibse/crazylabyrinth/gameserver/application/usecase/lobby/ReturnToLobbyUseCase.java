@@ -3,6 +3,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -35,6 +36,7 @@ public class ReturnToLobbyUseCase {
     private final PlayerContextService playerContextService;
     private final ApplicationLifecycleService lifecycleCoordinator;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final GameLockService gameLockService;
 
     /**
      * Constructs a ReturnToLobbyUseCase with required dependencies.
@@ -44,41 +46,48 @@ public class ReturnToLobbyUseCase {
      * @param playerContextService    unified service for player context
      * @param lifecycleCoordinator    coordinator for lifecycle transitions
      * @param applicationEventPublisher event publisher for notifying clients
+     * @param gameLockService service for game-level locking to prevent race conditions
      */
     public ReturnToLobbyUseCase(
             GameRepositoryPort gameRepository,
             GameFactory gameFactory,
             PlayerContextService playerContextService,
             ApplicationLifecycleService lifecycleCoordinator,
-            ApplicationEventPublisher applicationEventPublisher) {
+            ApplicationEventPublisher applicationEventPublisher,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.playerContextService = playerContextService;
         this.lifecycleCoordinator = lifecycleCoordinator;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.gameLockService = gameLockService;
     }
 
     /**
      * Executes the return to lobby use case.
      * Preserves connected players but resets game state, statistics, and achievements.
-     *
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param finishedGame the game that just finished
      */
     public void execute(Game finishedGame) {
         log.info("Returning players to lobby after game completion");
 
-        lifecycleCoordinator.prepareForLobbyReturn(finishedGame);
+        gameLockService.executeWithLock(() -> {
+            lifecycleCoordinator.prepareForLobbyReturn(finishedGame);
 
-        List<Player> connectedPlayers = finishedGame.getPlayers().stream()
-                .filter(player -> playerContextService.isConnected(player.getId()))
-                .toList();
+            List<Player> connectedPlayers = finishedGame.getPlayers().stream()
+                    .filter(player -> playerContextService.isConnected(player.getId()))
+                    .toList();
 
-        Game newLobby = recreateLobbyWithPlayers(connectedPlayers);
-        gameRepository.save(newLobby);
+            Game newLobby = recreateLobbyWithPlayers(connectedPlayers);
+            gameRepository.save(newLobby);
 
-        notifyLobbyStateChanged(newLobby);
+            notifyLobbyStateChanged(newLobby);
 
-        log.info("Players successfully returned to lobby. {} player(s) in new lobby", connectedPlayers.size());
+            log.info("Players successfully returned to lobby. {} player(s) in new lobby", connectedPlayers.size());
+        });
     }
 
 

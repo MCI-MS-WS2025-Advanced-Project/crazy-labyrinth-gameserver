@@ -9,6 +9,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.exception.InvalidGameConf
 import mci.dibse.crazylabyrinth.gameserver.application.exception.NotAdminException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -33,6 +34,7 @@ public class StartGameUseCase {
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final GameConfigurationService configService;
+    private final GameLockService gameLockService;
 
     /**
      * Constructs the use case with required dependencies.
@@ -44,6 +46,7 @@ public class StartGameUseCase {
      * @param domainEventPublisher Publisher for domain events.
      * @param applicationEventPublisher Publisher for application events.
      * @param configService Service for building game configurations.
+     * @param gameLockService Service for game-level locking to prevent race conditions.
      */
     public StartGameUseCase(
             GameFactory gameFactory,
@@ -52,7 +55,8 @@ public class StartGameUseCase {
             PlayerContextService playerContextService,
             DomainEventPublisher domainEventPublisher,
             ApplicationEventPublisher applicationEventPublisher,
-            GameConfigurationService configService) {
+            GameConfigurationService configService,
+            GameLockService gameLockService) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
@@ -60,56 +64,61 @@ public class StartGameUseCase {
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
         this.configService = configService;
+        this.gameLockService = gameLockService;
     }
 
     /**
      * Starts a new game by validating preconditions, initializing the game,
      * and starting the game lifecycle.
-     *
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param adminId ID of the admin player.
      * @param config Game configuration command.
      * @throws ApplicationException if lobby doesn't exist
      * @throws NotAdminException if the requesting player is not the admin
      */
     public void execute(String adminId, StartGameCommand config) {
-        log.info("Starting game: adminId={}, playerCount to start with={}",
-                adminId, gameRepository.getGame() != null ? gameRepository.getGame().getPlayerCount() : 0);
+        gameLockService.executeWithLock(() -> {
+            log.info("Starting game: adminId={}, playerCount to start with={}",
+                    adminId, gameRepository.getGame() != null ? gameRepository.getGame().getPlayerCount() : 0);
 
-        Game lobbyGame = gameRepository.getGame();
+            Game lobbyGame = gameRepository.getGame();
 
-        validateLobbyExists(lobbyGame);
-        validateGameInLobby(lobbyGame);
-        validateAdminPermission(adminId);
-        validateMinimumPlayers(lobbyGame);
+            validateLobbyExists(lobbyGame);
+            validateGameInLobby(lobbyGame);
+            validateAdminPermission(adminId);
+            validateMinimumPlayers(lobbyGame);
 
-        var gameConfig = configService.buildGameConfiguration(config);
-        validateTreasureDistribution(lobbyGame.getPlayerCount(), gameConfig.treasureCardCount());
+            var gameConfig = configService.buildGameConfiguration(config);
+            validateTreasureDistribution(lobbyGame.getPlayerCount(), gameConfig.treasureCardCount());
 
-        log.debug("Game configuration: boardSize={}x{}, treasures={}, bonuses={}, duration={}s",
-                gameConfig.boardSizeRows(), gameConfig.boardSizeCols(),
-                gameConfig.treasureCardCount(), gameConfig.totalBonusCount(),
-                gameConfig.gameDurationInSeconds());
+            log.debug("Game configuration: boardSize={}x{}, treasures={}, bonuses={}, duration={}s",
+                    gameConfig.boardSizeRows(), gameConfig.boardSizeCols(),
+                    gameConfig.treasureCardCount(), gameConfig.totalBonusCount(),
+                    gameConfig.gameDurationInSeconds());
 
-        Game initializedGame = gameFactory.createInitializedGame(
-                lobbyGame.getPlayers(),
-                gameConfig.boardSizeRows(),
-                gameConfig.boardSizeCols(),
-                gameConfig.treasureCardCount(),
-                gameConfig.totalBonusCount()
-        );
-        initializedGame.start();
-        gameRepository.save(initializedGame);
+            Game initializedGame = gameFactory.createInitializedGame(
+                    lobbyGame.getPlayers(),
+                    gameConfig.boardSizeRows(),
+                    gameConfig.boardSizeCols(),
+                    gameConfig.treasureCardCount(),
+                    gameConfig.totalBonusCount()
+            );
+            initializedGame.start();
+            gameRepository.save(initializedGame);
 
-        log.info("Game initialized and started: gameId={}, players={}",
-                initializedGame.getId(), initializedGame.getPlayerCount());
+            log.info("Game initialized and started: gameId={}, players={}",
+                    initializedGame.getId(), initializedGame.getPlayerCount());
 
-        if (gameConfig.gameDurationInSeconds() != null) {
-            timerService.startGameTimer(gameConfig.gameDurationInSeconds());
-            log.debug("Game timer started: duration={}s", gameConfig.gameDurationInSeconds());
-        }
+            if (gameConfig.gameDurationInSeconds() != null) {
+                timerService.startGameTimer(gameConfig.gameDurationInSeconds());
+                log.debug("Game timer started: duration={}s", gameConfig.gameDurationInSeconds());
+            }
 
-        domainEventPublisher.publishEventsFrom(initializedGame);
-        applicationEventPublisher.publish(new GameSnapshot(initializedGame, GameSnapshot.Type.START));
+            domainEventPublisher.publishEventsFrom(initializedGame);
+            applicationEventPublisher.publish(new GameSnapshot(initializedGame, GameSnapshot.Type.START));
+        });
     }
 
     /**

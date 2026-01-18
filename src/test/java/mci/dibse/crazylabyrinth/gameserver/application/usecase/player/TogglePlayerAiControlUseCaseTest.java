@@ -10,8 +10,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEv
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +42,9 @@ class TogglePlayerAiControlUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private TogglePlayerAiControlUseCase togglePlayerAiControlUseCase;
 
     private Game game;
@@ -49,10 +52,17 @@ class TogglePlayerAiControlUseCaseTest {
 
     @BeforeEach
     void setUp() {
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         togglePlayerAiControlUseCase = new TogglePlayerAiControlUseCase(
                 gameRepository,
                 playerContextService,
-                applicationEventPublisher
+                applicationEventPublisher,
+                gameLockService
         );
 
         game = TestDataBuilder.createGameInProgress(2, 0);

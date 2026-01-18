@@ -7,6 +7,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
@@ -24,6 +25,7 @@ public class ExecuteBonusUseCase {
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final GameLockService gameLockService;
 
     /**
      * Constructs the use case with required dependencies.
@@ -31,79 +33,102 @@ public class ExecuteBonusUseCase {
      * @param gameRepository Repository for accessing and saving game state.
      * @param domainEventPublisher Publisher for domain events.
      * @param applicationEventPublisher Publisher for application events.
+     * @param gameLockService Service for game-level locking to prevent race conditions.
      */
     public ExecuteBonusUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher,
-            ApplicationEventPublisher applicationEventPublisher) {
+            ApplicationEventPublisher applicationEventPublisher,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.gameLockService = gameLockService;
     }
 
     /**
      * Executes the Beam bonus use case.
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerId ID of the player
      * @param cmd Use beam command
      * @throws ApplicationException if game not initialized
      */
     public void executeBeam(String playerId, UseBeamCommand cmd) {
-        Game game = getGameOrThrow();
+        gameLockService.executeWithLock(() -> {
+            Game game = getGameOrThrow();
 
-        log.info("Executing BEAM bonus: playerId={}, target=({},{})",
-                playerId, cmd.targetCoordinates().row(), cmd.targetCoordinates().column());
+            log.info("Executing BEAM bonus: playerId={}, target=({},{})",
+                    playerId, cmd.targetCoordinates().row(), cmd.targetCoordinates().column());
 
-        game.executeBeamBonus(playerId, cmd.targetCoordinates());
+            game.executeBeamBonus(playerId, cmd.targetCoordinates());
 
-        saveAndPublishEvents(game);
+            saveAndPublishEvents(game);
+        });
     }
 
     /**
      * Executes the Swap bonus use case.
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerId ID of the acting player
      * @param targetPlayerId ID of the target player
      * @throws ApplicationException if game not initialized
      */
     public void executeSwap(String playerId, String targetPlayerId) {
-        Game game = getGameOrThrow();
+        gameLockService.executeWithLock(() -> {
+            Game game = getGameOrThrow();
 
-        log.info("Executing SWAP bonus: playerId={}, targetPlayerId={}", playerId, targetPlayerId);
+            log.info("Executing SWAP bonus: playerId={}, targetPlayerId={}", playerId, targetPlayerId);
 
-        game.executeSwapBonus(playerId, targetPlayerId);
+            game.executeSwapBonus(playerId, targetPlayerId);
 
-        saveAndPublishEvents(game);
+            saveAndPublishEvents(game);
+        });
     }
 
     /**
      * Executes the Push Fixed bonus use case.
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerId ID of the player
      * @param cmd Use push fixed command
      * @throws ApplicationException if game not initialized
      */
     public void executePushFixed(String playerId, UsePushFixedCommand cmd) {
-        Game game = getGameOrThrow();
+        gameLockService.executeWithLock(() -> {
+            Game game = getGameOrThrow();
 
-        log.info("Executing PUSH_FIXED bonus: playerId={}, index={}, direction={}",
-                playerId, cmd.rowOrColIndex(), cmd.direction());
+            log.info("Executing PUSH_FIXED bonus: playerId={}, index={}, direction={}",
+                    playerId, cmd.rowOrColIndex(), cmd.direction());
 
-        game.executePushFixedBonus(playerId, cmd.rowOrColIndex(), cmd.direction());
+            game.executePushFixedBonus(playerId, cmd.rowOrColIndex(), cmd.direction());
 
-        saveAndPublishEvents(game);
+            saveAndPublishEvents(game);
+        });
     }
 
     /**
      * Executes the Push Twice bonus use case.
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerId ID of the player
      * @throws ApplicationException if game not initialized
      */
     public void executePushTwice(String playerId) {
-        Game game = getGameOrThrow();
+        gameLockService.executeWithLock(() -> {
+            Game game = getGameOrThrow();
 
-        log.info("Executing PUSH_TWICE bonus: playerId={}", playerId);
+            log.info("Executing PUSH_TWICE bonus: playerId={}", playerId);
 
-        game.executePushTwiceBonus(playerId);
+            game.executePushTwiceBonus(playerId);
 
-        saveAndPublishEvents(game);
+            saveAndPublishEvents(game);
+        });
     }
 
     private Game getGameOrThrow() {

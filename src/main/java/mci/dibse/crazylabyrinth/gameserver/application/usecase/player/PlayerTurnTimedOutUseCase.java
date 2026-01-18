@@ -1,6 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -31,15 +32,23 @@ public class PlayerTurnTimedOutUseCase {
     private final ConnectionServicePort connectionService;
 
     /**
+     * Service for game-level locking to prevent race conditions.
+     */
+    private final GameLockService gameLockService;
+
+    /**
      * Constructs a HandlePlayerTimeoutUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param connectionService port for connection management
+     * @param gameLockService service for game-level locking to prevent race conditions
      */
     public PlayerTurnTimedOutUseCase(
             GameRepositoryPort gameRepository,
-            ConnectionServicePort connectionService) {
+            ConnectionServicePort connectionService,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.connectionService = connectionService;
+        this.gameLockService = gameLockService;
     }
 
     /**
@@ -49,24 +58,29 @@ public class PlayerTurnTimedOutUseCase {
      * then closes their WebSocket connection with a timeout message.
      * This triggers HandlePlayerDisconnectionUseCase which switches them to AI control.
      * </p>
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerId the ID of the player whose turn timed out
      */
     public void execute(String playerId) {
         log.debug("Processing turn timeout for player: playerId={}", playerId);
 
-        Game game = gameRepository.getGame();
+        gameLockService.executeWithLock(() -> {
+            Game game = gameRepository.getGame();
 
-        if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
-            log.debug("No active game or game not in progress, ignoring timeout");
-            return;
-        }
+            if (game == null || game.getStatus() != GameStatus.IN_PROGRESS) {
+                log.debug("No active game or game not in progress, ignoring timeout");
+                return;
+            }
 
-        if (!game.getCurrentPlayer().getId().equals(playerId)) {
-            log.debug("Player is no longer current player, ignoring timeout: playerId={}", playerId);
-            return;
-        }
+            if (!game.getCurrentPlayer().getId().equals(playerId)) {
+                log.debug("Player is no longer current player, ignoring timeout: playerId={}", playerId);
+                return;
+            }
 
-        log.info("Player turn timed out, disconnecting: playerId={}", playerId);
-        connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
+            log.info("Player turn timed out, disconnecting: playerId={}", playerId);
+            connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
+        });
     }
 }
