@@ -9,6 +9,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.exception.LobbyFullExcept
 import mci.dibse.crazylabyrinth.gameserver.application.exception.UsernameTakenException;
 import mci.dibse.crazylabyrinth.gameserver.application.mapper.PlayerStateAssembler;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -72,6 +73,11 @@ public class ConnectPlayerLobbyUseCase {
     private final Integer maxPlayers;
 
     /**
+     * Service for game-level locking to prevent race conditions.
+     */
+    private final GameLockService gameLockService;
+
+    /**
      * Constructs a ConnectPlayerUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param gameFactory factory for creating lobbies
@@ -80,6 +86,7 @@ public class ConnectPlayerLobbyUseCase {
      * @param applicationEventPublisher event publisher
      * @param playerStateAssembler assembler for player session states
      * @param maxPlayers maximum players configuration
+     * @param gameLockService service for game-level locking to prevent race conditions
      */
     public ConnectPlayerLobbyUseCase(
             GameRepositoryPort gameRepository,
@@ -88,7 +95,8 @@ public class ConnectPlayerLobbyUseCase {
             ApplicationLifecycleService lifecycleCoordinator,
             ApplicationEventPublisher applicationEventPublisher,
             PlayerStateAssembler playerStateAssembler,
-            @Value("${game.lobby.max-players}") Integer maxPlayers) {
+            @Value("${game.lobby.max-players}") Integer maxPlayers,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.playerContextService = playerContextService;
@@ -96,6 +104,7 @@ public class ConnectPlayerLobbyUseCase {
         this.applicationEventPublisher = applicationEventPublisher;
         this.playerStateAssembler = playerStateAssembler;
         this.maxPlayers = maxPlayers;
+        this.gameLockService = gameLockService;
     }
 
     /**
@@ -104,6 +113,9 @@ public class ConnectPlayerLobbyUseCase {
      * Validates that the player can join (lobby not full, game not in progress),
      * validates username uniqueness, assigns an available color, creates or reuses
      * a lobby, generates an identifier token, and publishes events to notify other clients.
+     * </p>
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
      * </p>
      * @param playerIdToAssign the player ID to assign to the new player
      * @param cmd the connect command with player information
@@ -116,32 +128,34 @@ public class ConnectPlayerLobbyUseCase {
     public String execute(String playerIdToAssign, ConnectCommand cmd) {
         log.debug("Executing ConnectPlayerLobbyUseCase: username={}", cmd.username());
 
-        Game game = getOrCreateLobby();
+        return gameLockService.executeWithLock(() -> {
+            Game game = getOrCreateLobby();
 
-        validateCanJoin(game);
-        validateUsername(game, cmd.username());
+            validateCanJoin(game);
+            validateUsername(game, cmd.username());
 
-        boolean isAdmin = game.getPlayers().isEmpty();
-        String newPlayerId = playerIdToAssign != null ? playerIdToAssign : UUID.randomUUID().toString();
-        PlayerColor assignedColor = assignNextAvailableColor(game);
+            boolean isAdmin = game.getPlayers().isEmpty();
+            String newPlayerId = playerIdToAssign != null ? playerIdToAssign : UUID.randomUUID().toString();
+            PlayerColor assignedColor = assignNextAvailableColor(game);
 
-        log.info("Adding player to lobby: playerId={}, username={}, color={}, isAdmin={}",
-                newPlayerId, cmd.username(), assignedColor, isAdmin);
+            log.info("Adding player to lobby: playerId={}, username={}, color={}, isAdmin={}",
+                    newPlayerId, cmd.username(), assignedColor, isAdmin);
 
-        Player newPlayer = new Player(newPlayerId, cmd.username(), assignedColor);
-        game.addPlayer(newPlayer);
-        gameRepository.save(game);
+            Player newPlayer = new Player(newPlayerId, cmd.username(), assignedColor);
+            game.addPlayer(newPlayer);
+            gameRepository.save(game);
 
-        playerContextService.registerPlayer(newPlayerId, isAdmin);
+            playerContextService.registerPlayer(newPlayerId, isAdmin);
 
-        String identifierToken = playerContextService.generateToken(newPlayerId);
+            String identifierToken = playerContextService.generateToken(newPlayerId);
 
-        publishEvents(newPlayerId, identifierToken, game);
+            publishEvents(newPlayerId, identifierToken, game);
 
-        log.debug("Player successfully added to lobby: playerId={}, totalPlayers={}",
-                newPlayerId, game.getPlayerCount());
+            log.debug("Player successfully added to lobby: playerId={}, totalPlayers={}",
+                    newPlayerId, game.getPlayerCount());
 
-        return newPlayerId;
+            return newPlayerId;
+        });
     }
 
     private Game getOrCreateLobby() {
