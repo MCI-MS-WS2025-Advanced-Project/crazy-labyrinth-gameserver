@@ -13,8 +13,8 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.Applicati
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.PlayerNotFoundException;
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 /**
  * Unit tests for ReconnectPlayerGameUseCase
@@ -32,6 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
  * Requirements: S7.4.1 (Player Reconnection)
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("ReconnectPlayerGameUseCase Tests")
 class ReconnectPlayerGameUseCaseTest {
 
@@ -47,6 +50,9 @@ class ReconnectPlayerGameUseCaseTest {
     @Mock
     private ConnectionTimeoutPort connectionTimeoutPort;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private ReconnectPlayerGameUseCase reconnectPlayerGameUseCase;
 
     private Game game;
@@ -55,11 +61,24 @@ class ReconnectPlayerGameUseCaseTest {
 
     @BeforeEach
     void setUp() {
+        // Mock both Runnable and Supplier versions of executeWithLock
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
+        doAnswer(invocation -> {
+            java.util.function.Supplier<?> action = invocation.getArgument(0);
+            return action.get();
+        }).when(gameLockService).executeWithLock(any(java.util.function.Supplier.class));
+
         reconnectPlayerGameUseCase = new ReconnectPlayerGameUseCase(
                 gameRepository,
                 playerContextService,
                 applicationEventPublisher,
-                connectionTimeoutPort
+                connectionTimeoutPort,
+                gameLockService
         );
 
         // Create game in progress

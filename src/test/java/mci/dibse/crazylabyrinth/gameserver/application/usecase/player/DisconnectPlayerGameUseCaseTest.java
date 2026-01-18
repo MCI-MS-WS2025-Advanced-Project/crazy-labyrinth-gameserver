@@ -11,6 +11,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControl
 import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionTimeoutPort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.AIPlayerService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -50,6 +51,9 @@ class DisconnectPlayerGameUseCaseTest {
     @Mock
     private ConnectionTimeoutPort connectionTimeoutPort;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private DisconnectPlayerGameUseCase disconnectPlayerGameUseCase;
 
     private Game game;
@@ -57,13 +61,20 @@ class DisconnectPlayerGameUseCaseTest {
 
     @BeforeEach
     void setUp() {
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         disconnectPlayerGameUseCase = new DisconnectPlayerGameUseCase(
                 gameRepository,
                 playerContextService,
                 applicationEventPublisher,
                 lifecycleService,
                 aiPlayerService,
-                connectionTimeoutPort
+                connectionTimeoutPort,
+                gameLockService
         );
 
         // Create game in progress

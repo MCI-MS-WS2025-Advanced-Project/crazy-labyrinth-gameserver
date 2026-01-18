@@ -7,6 +7,7 @@ import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -44,6 +45,9 @@ class ReturnToLobbyUseCaseTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
+    @Mock
+    private GameLockService gameLockService;
+
     private ReturnToLobbyUseCase returnToLobbyUseCase;
 
     private Game finishedGame;
@@ -51,12 +55,19 @@ class ReturnToLobbyUseCaseTest {
 
     @BeforeEach
     void setUp() {
+        doAnswer(invocation -> {
+            Runnable action = invocation.getArgument(0);
+            action.run();
+            return null;
+        }).when(gameLockService).executeWithLock(any(Runnable.class));
+
         returnToLobbyUseCase = new ReturnToLobbyUseCase(
                 gameRepository,
                 gameFactory,
                 playerContextService,
                 lifecycleService,
-                applicationEventPublisher
+                applicationEventPublisher,
+                gameLockService
         );
 
         finishedGame = TestDataBuilder.createGameInProgress(2, 0);
