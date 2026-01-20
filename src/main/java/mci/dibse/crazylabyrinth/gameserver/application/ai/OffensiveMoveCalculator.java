@@ -41,6 +41,7 @@ public class OffensiveMoveCalculator {
         // use beam bonus if possible and win
         if (player.getAvailableBonuses().contains(BonusType.BEAM)) {
             Coordinates home = player.getHomePosition();
+            log.warn("USED BEAM TO GET HOME!");
             return new AiDecision(
                     AiDecision.BonusDecision.beam(home),
                     new AiDecision.MoveDecision(home)
@@ -51,14 +52,19 @@ public class OffensiveMoveCalculator {
         if (player.getAvailableBonuses().contains(BonusType.PUSH_FIXED)) {
             AiDecision pushFixedTurn = tryUsePushFixedForDirectGoal(game, board, player, currentPos, homePosition);
             if (pushFixedTurn != null) {
+                log.warn("USED PUSH_FIXED TO GET HOME!");
                 return pushFixedTurn;
             }
         }
 
         // use swap bonus if direct win is possible
-        AiDecision swapTurn = bonusUsageDecider.tryUseSwapIfItEnablesGoal(game, player, homePosition);
-        if (swapTurn != null) return swapTurn;
-
+        if(player.getAvailableBonuses().contains(BonusType.SWAP)) {
+            AiDecision swapTurn = bonusUsageDecider.tryUseSwapIfItEnablesGoal(game, player, homePosition);
+            if (swapTurn != null) {
+                log.warn("USED SWAP TO GET HOME!");
+                return swapTurn;
+            }
+        }
 
         int bestScore = Integer.MIN_VALUE;
         int bestPushIndex = 1;

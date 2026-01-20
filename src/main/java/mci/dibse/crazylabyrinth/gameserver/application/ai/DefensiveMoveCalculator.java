@@ -222,7 +222,7 @@ public class DefensiveMoveCalculator {
         if (bestDefenseScore >= 10000) {
             log.warn("Bot has found safe defensive push! PushIndex: " + bestPushIndex + ", PushDirection: " + bestPushDirection + " bestRotation: " + bestRotations);
         } else if (bestDefenseScore > -20000) {
-            log.warn("No completly safe push found: Opponent can still win, but Bot selects the least dangerous push!");
+            log.warn("No completely safe push found: Opponent can still win, but Bot selects the least dangerous push!");
         } else {
             log.warn("No safe defensive push found: Opponent can win directly!");
         }
