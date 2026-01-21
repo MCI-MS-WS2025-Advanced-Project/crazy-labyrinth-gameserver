@@ -19,14 +19,16 @@ public class OffensiveMoveCalculator {
     private final BoardSimulationHelper boardSimulationHelper;
     private final BonusCalculator bonusCalculator;
     private final BonusUsageDecider bonusUsageDecider;
+    private final MoveTargetHelper moveTargetHelper;
 
     private static final Logger log = LoggerFactory.getLogger(OffensiveMoveCalculator.class);
 
-    public OffensiveMoveCalculator(BoardSimulationHelper boardSimulationHelper, BonusCalculator bonusCalculator, BonusUsageDecider bonusUsageDecider) {
+    public OffensiveMoveCalculator(BoardSimulationHelper boardSimulationHelper, BonusCalculator bonusCalculator, BonusUsageDecider bonusUsageDecider, MoveTargetHelper moveTargetHelper) {
         this.pathFindingService = new PathFindingService();
         this.boardSimulationHelper = boardSimulationHelper;
         this.bonusCalculator = bonusCalculator;
         this.bonusUsageDecider = bonusUsageDecider;
+        this.moveTargetHelper = moveTargetHelper;
 
     }
 
@@ -41,7 +43,6 @@ public class OffensiveMoveCalculator {
         // use beam bonus if possible and win
         if (player.getAvailableBonuses().contains(BonusType.BEAM)) {
             Coordinates home = player.getHomePosition();
-            log.warn("USED BEAM TO GET HOME!");
             return new AiDecision(
                     AiDecision.BonusDecision.beam(home),
                     new AiDecision.MoveDecision(home)
@@ -50,7 +51,9 @@ public class OffensiveMoveCalculator {
 
         // use push fixed bonus if direct win is possible
         if (player.getAvailableBonuses().contains(BonusType.PUSH_FIXED)) {
-            AiDecision pushFixedTurn = tryUsePushFixedForDirectGoal(game, board, player, currentPos, homePosition);
+            AiDecision pushFixedTurn = bonusUsageDecider.tryUsePushFixedForDirectGoal(
+                    game, player, currentPos, homePosition
+            );
             if (pushFixedTurn != null) {
                 log.warn("USED PUSH_FIXED TO GET HOME!");
                 return pushFixedTurn;
@@ -113,7 +116,7 @@ public class OffensiveMoveCalculator {
                         int len = path.size() - 1;                 // steps
                         score = 1_000_000 - len * 100;             // dominates everything
                     } else {
-                        int dist = manhattanDistance(newPlayerPos, homePosition);
+                        int dist = boardSimulationHelper.manhattanDistance(newPlayerPos, homePosition);
                         score = 10_000 - dist * 100;
                         if (pushMovesAI) score += 50;              // break ties, avoid “stuck”
                     }
@@ -156,7 +159,7 @@ public class OffensiveMoveCalculator {
                     board.getCols()
             );
 
-            bestMoveTarget = findBestUnoccupiedPositionAfterPush(
+            bestMoveTarget = moveTargetHelper.findBestUnoccupiedPositionAfterPush(
                     game,
                     bestPath,
                     homePosition,
@@ -166,6 +169,24 @@ public class OffensiveMoveCalculator {
                     aiPosAfterPush
             );
         } else {
+
+            // Use push twice if home is reachable after
+            boolean homeReachable = bestPath != null && !bestPath.isEmpty() && bestPath.contains(homePosition);
+
+            if (!homeReachable && player.getAvailableBonuses().contains(BonusType.PUSH_TWICE)) {
+                AiDecision pushTwiceTurn = bonusUsageDecider.tryUsePushTwiceForDirectGoalAfterPlannedPush(
+                        game,
+                        player,
+                        currentPos,
+                        homePosition,
+                        bestPushIndex,
+                        bestPushDirection,
+                        bestRotations,
+                        /*goalReachableAfterPlannedPush1*/ false
+                );
+                if (pushTwiceTurn != null) return pushTwiceTurn;
+            }
+
             // Try to collect bonus, if home is not possible and bonus is on path
             List<Coordinates> bonusPositions = boardSimulationHelper.findBonusPositions(board);
 
@@ -175,34 +196,9 @@ public class OffensiveMoveCalculator {
             );
 
             Coordinates bonusMoveTarget = bonusCalculator.chooseBonusMoveTargetAfterChosenPush(
-                    game,
-                    board,
-                    player,
-                    bonusPositions,
-                    bestPushIndex,
-                    bestPushDirection,
-                    bestRotatedEntrances,
-                    bestPosAfterPush,
-                    homePosition,
-                    (a, b) -> manhattanDistance(a, b),
-                    new BonusCalculator.BonusHelpers() {
-                        @Override
-                        public boolean isPositionOccupiedAfterPush(Game game, Coordinates position, String excludePlayerId,
-                                                                   int pushIndex, Direction pushDirection) {
-                            return OffensiveMoveCalculator.this.isPositionOccupiedAfterPush(
-                                    game, position, excludePlayerId, pushIndex, pushDirection
-                            );
-                        }
-
-                        @Override
-                        public Coordinates findBestUnoccupiedPositionAfterPush(Game game, List<Coordinates> path, Coordinates target,
-                                                                               String currentPlayerId, int pushIndex,
-                                                                               Direction pushDirection, Coordinates aiPosAfterPush) {
-                            return OffensiveMoveCalculator.this.findBestUnoccupiedPositionAfterPush(
-                                    game, path, target, currentPlayerId, pushIndex, pushDirection, aiPosAfterPush
-                            );
-                        }
-                    }
+                    game, board, player, bonusPositions,
+                    bestPushIndex, bestPushDirection, bestRotatedEntrances,
+                    bestPosAfterPush, homePosition
             );
 
             if (bonusMoveTarget != null) {
@@ -277,7 +273,7 @@ public class OffensiveMoveCalculator {
                     if (treasureReachable) {
                         score = 1_000_000 - pathLen * 100;
                     } else {
-                        int dist = manhattanDistance(newPlayerPos, treasurePosAfterPush);
+                        int dist = boardSimulationHelper.manhattanDistance(newPlayerPos, treasurePosAfterPush);
                         score = 10_000 - dist * 100;
                         if (!newPlayerPos.equals(playerPosition)) score += 50;
                     }
@@ -299,11 +295,11 @@ public class OffensiveMoveCalculator {
         if (bestTreasurePosAfterPush != null && bestPath != null && !bestPath.isEmpty()
                 && bestPath.contains(bestTreasurePosAfterPush)) {
 
-            if (!isPositionOccupiedAfterPush(game, bestTreasurePosAfterPush, currentPlayer.getId(),
+            if (!moveTargetHelper.isPositionOccupiedAfterPush(game, bestTreasurePosAfterPush, currentPlayer.getId(),
                     bestPushIndex, bestPushDirection)) {
                 moveTarget = bestTreasurePosAfterPush;
             } else {
-                moveTarget = findBestUnoccupiedPositionAfterPush(
+                moveTarget = moveTargetHelper.findBestUnoccupiedPositionAfterPush(
                         game, bestPath, bestTreasurePosAfterPush, currentPlayer.getId(),
                         bestPushIndex, bestPushDirection, bestAiPosAfterPush
                 );
@@ -413,7 +409,7 @@ public class OffensiveMoveCalculator {
                     if (treasureReachable) {
                         score = 1_000_000 - pathLen * 100; // reach treasure most important, shorter path better
                     } else {
-                        int dist = manhattanDistance(newPlayerPos, treasurePosAfterPush);
+                        int dist = boardSimulationHelper.manhattanDistance(newPlayerPos, treasurePosAfterPush);
                         score = 10_000 - dist * 100; // treasure not in reach, try get closer
 
                         if (pushMovesAI) score += 50; // small bonus if push at least moves AI
@@ -434,6 +430,7 @@ public class OffensiveMoveCalculator {
                             if (treasureReachable && pathLen < bestPathLen) {
                                 shouldUpdate = true;
                             }
+
                             // 3) not reachable: AI is moved is better
                             else if (!treasureReachable && pushMovesAI && !bestPushMovesAI) {
                                 shouldUpdate = true;
@@ -443,6 +440,7 @@ public class OffensiveMoveCalculator {
                             else if (rotations < bestRotations) {
                                 shouldUpdate = true;
                             }
+
                             // 5) not reachable, AI not moved, same rotations: use the one with smaller index
                             else if (pushIndex < bestPushIndex) {
                                 shouldUpdate = true;
@@ -473,14 +471,32 @@ public class OffensiveMoveCalculator {
         if (!bestTreasureReachable) {
 
             // 1) use push fixed if treasure is reachable after
-            AiDecision pushFixedTurn = tryUsePushFixedForDirectGoal(game, board, currentPlayer, playerPosition, treasurePosition);
+            AiDecision pushFixedTurn = bonusUsageDecider.tryUsePushFixedForDirectGoal(
+                    game, currentPlayer, playerPosition, treasurePosition
+            );
+
             if (pushFixedTurn != null) return pushFixedTurn;
 
-            // 2) use swap if treasure is reachable after
+            // 2) use push twice if treasure is reachable after
+            if (!bestTreasureReachable && currentPlayer.getAvailableBonuses().contains(BonusType.PUSH_TWICE)) {
+                AiDecision pushTwiceTurn = bonusUsageDecider.tryUsePushTwiceForDirectGoalAfterPlannedPush(
+                        game,
+                        currentPlayer,
+                        playerPosition,
+                        treasurePosition,
+                        bestPushIndex,
+                        bestPushDirection,
+                        bestRotations,
+                        /*goalReachableAfterPlannedPush1*/ false
+                );
+                if (pushTwiceTurn != null) return pushTwiceTurn;
+            }
+
+            // 3) use swap if treasure is reachable after
             AiDecision swapTurn = bonusUsageDecider.tryUseSwapIfItEnablesGoal(game, currentPlayer, treasurePosition);
             if (swapTurn != null) return swapTurn;
 
-            // 3) use beam to get to treasure
+            // 4) use beam to get to treasure
             AiDecision beamTurn = bonusUsageDecider.tryUseBeamForDirectTreasure(game, currentPlayer, treasurePosition);
             if (beamTurn != null) return beamTurn;
         }
@@ -495,12 +511,12 @@ public class OffensiveMoveCalculator {
         // MOVE TARGET
         if (bestTreasureReachable) {
 
-            if (!isPositionOccupiedAfterPush(game, bestTreasurePosAfterPush, currentPlayer.getId(),
+            if (!moveTargetHelper.isPositionOccupiedAfterPush(game, bestTreasurePosAfterPush, currentPlayer.getId(),
                     bestPushIndex, bestPushDirection)) {
                 bestMoveTarget = bestTreasurePosAfterPush;
                 log.warn("Treasure is reachable: Bot collects treasure!");
             } else {
-                bestMoveTarget = findBestUnoccupiedPositionAfterPush(
+                bestMoveTarget = moveTargetHelper.findBestUnoccupiedPositionAfterPush(
                         game,
                         bestPath,
                         bestTreasurePosAfterPush,
@@ -526,13 +542,13 @@ public class OffensiveMoveCalculator {
                 closestToTreasure = bestAiPosAfterPush;
             }
 
-            if (!isPositionOccupiedAfterPush(game, closestToTreasure, currentPlayer.getId(),
+            if (!moveTargetHelper.isPositionOccupiedAfterPush(game, closestToTreasure, currentPlayer.getId(),
                     bestPushIndex, bestPushDirection)) {
 
                 bestMoveTarget = closestToTreasure;
 
             } else {
-                bestMoveTarget = findBestUnoccupiedPositionAfterPush(
+                bestMoveTarget = moveTargetHelper.findBestUnoccupiedPositionAfterPush(
                         game,
                         bestPath,
                         closestToTreasure,
@@ -548,35 +564,11 @@ public class OffensiveMoveCalculator {
             }
 
             Coordinates bonusMoveTarget = bonusCalculator.chooseBonusMoveTargetAfterChosenPush(
-                    game,
-                    board,
-                    currentPlayer,
-                    bonusPositions,
-                    bestPushIndex,
-                    bestPushDirection,
-                    bestRotatedEntrances,
-                    bestAiPosAfterPush,
-                    bestTreasurePosAfterPush,
-                    (a, b) -> manhattanDistance(a, b),
-                    new BonusCalculator.BonusHelpers() {
-                        @Override
-                        public boolean isPositionOccupiedAfterPush(Game game, Coordinates position, String excludePlayerId,
-                                                                   int pushIndex, Direction pushDirection) {
-                            return OffensiveMoveCalculator.this.isPositionOccupiedAfterPush(
-                                    game, position, excludePlayerId, pushIndex, pushDirection
-                            );
-                        }
-
-                        @Override
-                        public Coordinates findBestUnoccupiedPositionAfterPush(Game game, List<Coordinates> path, Coordinates target,
-                                                                               String currentPlayerId, int pushIndex,
-                                                                               Direction pushDirection, Coordinates aiPosAfterPush) {
-                            return OffensiveMoveCalculator.this.findBestUnoccupiedPositionAfterPush(
-                                    game, path, target, currentPlayerId, pushIndex, pushDirection, aiPosAfterPush
-                            );
-                        }
-                    }
+                    game, board, currentPlayer, bonusPositions,
+                    bestPushIndex, bestPushDirection, bestRotatedEntrances,
+                    bestAiPosAfterPush, bestTreasurePosAfterPush
             );
+
 
             if (bonusMoveTarget != null) {
                 bestMoveTarget = bonusMoveTarget;
@@ -597,80 +589,6 @@ public class OffensiveMoveCalculator {
             return new AiDecision(pushDecision, moveDecision);
     }
 
-    private AiDecision tryUsePushFixedForDirectGoal(
-            Game game,
-            Board board,
-            Player player,
-            Coordinates currentPos,
-            Coordinates goalPos
-    ) {
-        if (goalPos == null) return null;
-        if (!player.getAvailableBonuses().contains(BonusType.PUSH_FIXED)) return null;
-
-        List<Integer> indices = boardSimulationHelper.getValidPushFixedIndices(board);
-        Direction[] dirs = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
-
-        int bestScore = Integer.MIN_VALUE;
-        int bestIdx = -1;
-        Direction bestDir = null;
-        int bestRot = 0;
-
-        Coordinates bestAiAfter = currentPos;
-        Coordinates bestGoalAfter = goalPos;
-        List<Coordinates> bestPath = null;
-
-        for (int idx : indices) {
-            for (Direction dir : dirs) {
-                if (!board.canShift(idx, dir)) continue;
-                if (boardSimulationHelper.isReversePush(board, idx, dir)) continue;
-
-                for (int rot = 0; rot < 4; rot++) {
-                    List<Direction> rotatedEntrances =
-                            boardSimulationHelper.calculateRotatedEntrances(board.getSpareTile().getEntrances(), rot);
-
-                    Coordinates aiAfter = boardSimulationHelper.calculatePositionAfterPush(
-                            currentPos, idx, dir, board.getRows(), board.getCols());
-
-                    Coordinates goalAfter = boardSimulationHelper.calculatePositionAfterPush(
-                            goalPos, idx, dir, board.getRows(), board.getCols());
-
-                    List<Coordinates> path = pathFindingService.findPathAfterVirtualPush(
-                            board, idx, dir, rotatedEntrances, aiAfter, goalAfter);
-
-                    boolean reachable = path != null && !path.isEmpty() && path.contains(goalAfter);
-                    if (!reachable) continue;
-
-                    int pathLen = path.size() - 1;
-                    int score = 1_000_000 - pathLen * 100;
-
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestIdx = idx;
-                        bestDir = dir;
-                        bestRot = rot;
-                        bestAiAfter = aiAfter;
-                        bestGoalAfter = goalAfter;
-                        bestPath = path;
-                    }
-                }
-            }
-        }
-
-        if (bestIdx == -1) return null;
-
-        Coordinates moveTarget;
-        if (!isPositionOccupiedAfterPush(game, bestGoalAfter, player.getId(), bestIdx, bestDir)) {
-            moveTarget = bestGoalAfter;
-        } else {
-            moveTarget = findBestUnoccupiedPositionAfterPush(
-                    game, bestPath, bestGoalAfter, player.getId(), bestIdx, bestDir, bestAiAfter);
-        }
-
-        return new AiDecision(
-                AiDecision.BonusDecision.pushFixed(bestIdx, bestDir, bestRot),
-                new AiDecision.MoveDecision(moveTarget)
-        );
-    }
 
 
     // TODO: JAVADOC
@@ -687,10 +605,10 @@ public class OffensiveMoveCalculator {
         );
 
         Coordinates best = from;
-        int bestDist = manhattanDistance(from, treasure);
+        int bestDist = boardSimulationHelper.manhattanDistance(from, treasure);
 
         for (Coordinates c : reachable) {
-            int d = manhattanDistance(c, treasure);
+            int d = boardSimulationHelper.manhattanDistance(c, treasure);
             if (d < bestDist) {
                 bestDist = d;
                 best = c;
@@ -698,98 +616,6 @@ public class OffensiveMoveCalculator {
         }
 
         return best;
-    }
-
-
-    /**
-     * Checks if a position will be occupied AFTER the AI's push.
-     *
-     * @param game the game state
-     * @param position the position to check
-     * @param excludePlayerId the player ID to exclude
-     * @param pushIndex the push index to simulate
-     * @param pushDirection the push direction to simulate
-     * @return true if position will be occupied after the push
-     */
-    private boolean isPositionOccupiedAfterPush(
-            Game game,
-            Coordinates position,
-            String excludePlayerId,
-            int pushIndex,
-            Direction pushDirection) {
-
-        Board board = game.getBoard();
-
-        for (Player player : game.getPlayers()) {
-            if (player.getId().equals(excludePlayerId)) {
-                continue;
-            }
-
-            // Calculate where opponent will be after push
-            Coordinates opponentPosAfterPush = boardSimulationHelper.calculatePositionAfterPush(
-                    player.getCurrentPosition(),
-                    pushIndex,
-                    pushDirection,
-                    board.getRows(),
-                    board.getCols()
-            );
-
-            if (opponentPosAfterPush.equals(position)) {
-                return true; // Position will be occupied!
-            }
-        }
-        return false;
-    }
-
-    // TODO JAVADOC anpassen
-    /**
-     * Finds the best unoccupied position to move to after the AI's push.
-     * Prefers the target if free, otherwise selects the closest free position
-     * on the given path. If all are occupied, stays at the AI's position after the push.
-     *
-     * @param game the game state
-     * @param path the path of reachable positions
-     * @param target the desired target position
-     * @param currentPlayerId the AI player ID
-     * @param pushIndex the push index to simulate
-     * @param pushDirection the push direction to simulate
-     * @return the best unoccupied position after the push
-     */
-    private Coordinates findBestUnoccupiedPositionAfterPush(
-            Game game,
-            List<Coordinates> path,
-            Coordinates target,
-            String currentPlayerId,
-            int pushIndex,
-            Direction pushDirection,
-            Coordinates aiPosAfterPush) {
-
-        if (path == null || path.isEmpty()) {
-            return aiPosAfterPush;
-        }
-
-        // Prefer target if reachable and free
-        if (path.contains(target) &&
-                !isPositionOccupiedAfterPush(game, target, currentPlayerId, pushIndex, pushDirection)) {
-            return target;
-        }
-
-        // Find closest free position along path (towards target)
-        for (int i = path.size() - 1; i >= 0; i--) {
-            Coordinates candidate = path.get(i);
-            if (!isPositionOccupiedAfterPush(game, candidate, currentPlayerId, pushIndex, pushDirection)) {
-                return candidate;
-            }
-        }
-
-        // All occupied → stay where push moved us
-        return aiPosAfterPush;
-    }
-
-
-    // TODO JAVADOC
-    private int manhattanDistance(Coordinates a, Coordinates b) {
-        return Math.abs(a.row() - b.row()) + Math.abs(a.column() - b.column());
     }
 
     // TODO JAVADOC

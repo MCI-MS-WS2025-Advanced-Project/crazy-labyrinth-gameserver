@@ -155,17 +155,11 @@ public class BoardSimulationHelper {
         return result;
     }
 
-    /**
-     * Calculates the Euclidean distance between two coordinates.
-     *
-     * @param a first coordinate
-     * @param b second coordinate
-     * @return the Euclidean distance
-     */
-    public double calculateDistance(Coordinates a, Coordinates b) {
-        int dx = a.column() - b.column();
-        int dy = a.row() - b.row();
-        return Math.sqrt(dx * dx + dy * dy);
+
+
+    // TODO JAVADOC
+    public int manhattanDistance(Coordinates a, Coordinates b) {
+        return Math.abs(a.row() - b.row()) + Math.abs(a.column() - b.column());
     }
 
     /**
@@ -255,6 +249,7 @@ public class BoardSimulationHelper {
                 (pushDirection == Direction.UP && lastDirection == Direction.DOWN) ||
                 (pushDirection == Direction.DOWN && lastDirection == Direction.UP);
     }
+
 
 
 }

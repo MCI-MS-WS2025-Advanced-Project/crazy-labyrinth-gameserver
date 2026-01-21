@@ -6,6 +6,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.function.BiFunction;
 
 // TODO: JAVA DOC überarbeiten
 
@@ -14,9 +15,11 @@ public class BonusCalculator {
 
     private final BoardSimulationHelper boardSimulationHelper;
     private final PathFindingService pathFindingService;
+    private final MoveTargetHelper moveTargetHelper;
 
-    public BonusCalculator(BoardSimulationHelper boardSimulationHelper) {
+    public BonusCalculator(BoardSimulationHelper boardSimulationHelper, MoveTargetHelper moveTargetHelper) {
         this.boardSimulationHelper = boardSimulationHelper;
+        this.moveTargetHelper = moveTargetHelper;
         this.pathFindingService = new PathFindingService();
     }
 
@@ -33,18 +36,16 @@ public class BonusCalculator {
             Direction bestPushDirection,
             List<Direction> bestRotatedEntrances,
             Coordinates bestAiPosAfterPush,
-            Coordinates bestTreasurePosAfterPush,
-            java.util.function.BiFunction<Coordinates, Coordinates, Integer> manhattanDistanceFn,
-            BonusHelpers helpers
+            Coordinates bestGoalPosAfterPush
     ) {
         if (bonusPositions == null || bonusPositions.isEmpty()) return null;
         if (bestRotatedEntrances == null) return null;
-        if (bestAiPosAfterPush == null || bestTreasurePosAfterPush == null) return null;
+        if (bestAiPosAfterPush == null || bestGoalPosAfterPush == null) return null;
 
         Coordinates bonusMoveTarget = null;
         int bestBonusScore = Integer.MIN_VALUE;
 
-        int distNow = manhattanDistanceFn.apply(bestAiPosAfterPush, bestTreasurePosAfterPush);
+        int distNow = boardSimulationHelper.manhattanDistance(bestAiPosAfterPush, bestGoalPosAfterPush);
 
         for (Coordinates bonusPos : bonusPositions) {
             if (bonusPos == null) continue;
@@ -71,14 +72,14 @@ public class BonusCalculator {
 
             if (!bonusReachable) continue;
 
-            int distFromBonus = manhattanDistanceFn.apply(bonusPosAfterPush, bestTreasurePosAfterPush);
+            int distFromBonus = boardSimulationHelper.manhattanDistance(bonusPosAfterPush, bestGoalPosAfterPush);
             boolean bonusOnWay = distFromBonus <= distNow + 1;
             if (!bonusOnWay) continue;
 
             int pathLen = pathToBonus.size() - 1;
             int score = 100_000 - pathLen * 100;
 
-            boolean occupied = helpers.isPositionOccupiedAfterPush(
+            boolean occupied = moveTargetHelper.isPositionOccupiedAfterPush(
                     game, bonusPosAfterPush, currentPlayer.getId(), bestPushIndex, bestPushDirection
             );
             if (occupied) score -= 500;
@@ -86,7 +87,7 @@ public class BonusCalculator {
             if (score > bestBonusScore) {
                 bonusMoveTarget = !occupied
                         ? bonusPosAfterPush
-                        : helpers.findBestUnoccupiedPositionAfterPush(
+                        : moveTargetHelper.findBestUnoccupiedPositionAfterPush(
                         game, pathToBonus, bonusPosAfterPush, currentPlayer.getId(),
                         bestPushIndex, bestPushDirection, bestAiPosAfterPush
                 );
@@ -97,12 +98,4 @@ public class BonusCalculator {
         return bonusMoveTarget;
     }
 
-    public interface BonusHelpers {
-        boolean isPositionOccupiedAfterPush(Game game, Coordinates position, String excludePlayerId,
-                                            int pushIndex, Direction pushDirection);
-
-        Coordinates findBestUnoccupiedPositionAfterPush(Game game, List<Coordinates> path, Coordinates target,
-                                                        String currentPlayerId, int pushIndex, Direction pushDirection,
-                                                        Coordinates aiPosAfterPush);
-    }
 }
