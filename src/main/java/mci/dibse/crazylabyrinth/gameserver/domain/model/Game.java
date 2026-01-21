@@ -241,6 +241,20 @@ public class Game {
     }
 
     /**
+     * Skips the current player's turn and advances to the next player.
+     * <p>
+     * Thread-safe: synchronized to ensure atomic turn skip operation.
+     * </p>
+     * @param playerId the ID of the player whose turn should be skipped
+     * @throws GameException if game is not running or player is not current
+     */
+    public synchronized void skipTurn(String playerId) {
+        ensureGameIsRunning();
+        ensureIsPlayerTurn(playerId);
+        nextTurn();
+    }
+
+    /**
      * Returns the player whose turn it currently is.
      * <p>
      * Thread-safe: synchronized to ensure consistent read of currentPlayerIndex.
