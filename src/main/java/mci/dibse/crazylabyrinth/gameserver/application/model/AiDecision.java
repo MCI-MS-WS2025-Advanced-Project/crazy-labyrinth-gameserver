@@ -14,6 +14,7 @@ public class AiDecision {
     private final PushDecision pushDecision;
     private final MoveDecision moveDecision;
     private final BonusDecision bonusDecision;
+    private final PushDecision secondPushDecision;
     private final DecisionType type;
 
     /**
@@ -26,6 +27,7 @@ public class AiDecision {
         this.moveDecision = moveDecision;
         this.type = DecisionType.FULL_TURN;
         this.bonusDecision = null;
+        this.secondPushDecision = null;
     }
 
     /**
@@ -37,6 +39,7 @@ public class AiDecision {
         this.moveDecision = moveDecision;
         this.type = DecisionType.MOVE_ONLY;
         this.bonusDecision = null;
+        this.secondPushDecision = null;
     }
 
 
@@ -45,7 +48,25 @@ public class AiDecision {
         this.bonusDecision = bonusDecision;
         this.moveDecision = moveDecision;
         this.type = DecisionType.BONUS_TURN;
+        this.secondPushDecision = null;
     }
+
+    public AiDecision(PushDecision firstPush, BonusDecision bonusDecision, PushDecision secondPush, MoveDecision moveDecision) {
+        this.pushDecision = firstPush;
+        this.bonusDecision = bonusDecision;
+        this.secondPushDecision = secondPush;
+        this.moveDecision = moveDecision;
+        this.type = DecisionType.PUSH_TWICE_TURN;
+    }
+
+    public PushDecision getSecondPushDecision() {
+        return secondPushDecision;
+    }
+
+    public boolean isPushTwiceTurn() {
+        return type == DecisionType.PUSH_TWICE_TURN;
+    }
+
 
     public BonusDecision getBonusDecision() { return bonusDecision; }
 
@@ -100,7 +121,9 @@ public class AiDecision {
         /** Move only (after disconnection or timeout) */
         MOVE_ONLY,
         /** Turn with a Bonus */
-        BONUS_TURN
+        BONUS_TURN,
+        /** Turn with a push twice Bonus */
+        PUSH_TWICE_TURN
     }
 
     /**
@@ -218,8 +241,9 @@ public class AiDecision {
             return new BonusDecision(BonusType.SWAP, null, null, null, null, targetPlayerId);
         }
 
-
+        public static BonusDecision pushTwice() {
+            return new BonusDecision(BonusType.PUSH_TWICE, null, null, null, null, null);
+        }
     }
-
 
 }

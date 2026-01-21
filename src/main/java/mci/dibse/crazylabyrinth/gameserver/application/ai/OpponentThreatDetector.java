@@ -119,8 +119,7 @@ public class OpponentThreatDetector {
                                     }
 
                                     // Skip reverse of AI's push
-                                    if (isReversePush(aiPushIndex, aiPushDirection,
-                                            oppPushIndex, oppPushDirection)) {
+                                    if (boardSimulationHelper.isReversePush(board, aiPushIndex, aiPushDirection)) {
                                         continue;
                                     }
 
@@ -231,8 +230,7 @@ public class OpponentThreatDetector {
                                     }
 
                                     // Skip reverse of AI's push
-                                    if (isReversePush(aiPushIndex, aiPushDirection,
-                                            oppPushIndex, oppPushDirection)) {
+                                    if (boardSimulationHelper.isReversePush(board, aiPushIndex, aiPushDirection)) {
                                         continue;
                                     }
 
@@ -328,7 +326,7 @@ public class OpponentThreatDetector {
                 if (!board.canShift(oppPushIndex, oppPushDirection)) {
                     continue;
                 }
-                if (isReversePush(aiPushIndex, aiPushDirection, oppPushIndex, oppPushDirection)) {
+                if (boardSimulationHelper.isReversePush(board, aiPushIndex, aiPushDirection)) {
                     continue;
                 }
 
@@ -385,6 +383,7 @@ public class OpponentThreatDetector {
      * @param pushDir2 second push direction
      * @return true if push2 would reverse push1
      */
+    /*
     private boolean isReversePush(int pushIndex1, Direction pushDir1, int pushIndex2, Direction pushDir2) {
         if (pushIndex1 != pushIndex2) {
             return false;
@@ -394,6 +393,6 @@ public class OpponentThreatDetector {
                 (pushDir1 == Direction.RIGHT && pushDir2 == Direction.LEFT) ||
                 (pushDir1 == Direction.UP && pushDir2 == Direction.DOWN) ||
                 (pushDir1 == Direction.DOWN && pushDir2 == Direction.UP);
-    }
+    }*/
 
 }

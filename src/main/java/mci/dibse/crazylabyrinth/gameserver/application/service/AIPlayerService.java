@@ -112,6 +112,51 @@ public class AIPlayerService {
             return;
         }
 
+        // PUSH TWICE BONUS
+        if (decision.isPushTwiceTurn()) {
+
+            log.warn("BONUS DECISION IS PUSH TWICE TURN!");
+            // === PUSH #1 ===
+            AiDecision.PushDecision push1 = decision.getPushDecision();
+            int rot1 = Math.floorMod(push1.getRotations(), 4);
+            for (int i = 0; i < rot1; i++) {
+                executeRotateTileUseCase.execute(playerId);
+            }
+            executePushTileUseCase.execute(playerId,
+                    new PushTileCommand(playerId, push1.getPushIndex(), push1.getPushDirection()));
+            log.warn("EXECUTED FIRST PUSH!");
+
+            // === BONUS: PUSH_TWICE ===
+            executeBonusUseCase.executePushTwice(playerId);
+            log.warn("EXECUTED BONUS");
+
+            // === PUSH #2 ===
+            AiDecision.PushDecision push2 = decision.getSecondPushDecision();
+            int rot2 = Math.floorMod(push2.getRotations(), 4);
+            for (int i = 0; i < rot2; i++) {
+                executeRotateTileUseCase.execute(playerId);
+            }
+            executePushTileUseCase.execute(playerId,
+                    new PushTileCommand(playerId, push2.getPushIndex(), push2.getPushDirection()));
+
+            log.warn("EXECUTED SECOND PUSH!");
+            // === MOVE ===
+            Coordinates currentPosAfterPushes = game.getPlayer(playerId).getCurrentPosition();
+            Coordinates target = decision.getMoveDecision().getTarget();
+
+            // TODO: entfernen sobald bug gefunden
+            // Safety net gegen Kollisionen
+           /* boolean occupied = game.getPlayers().stream()
+                    .anyMatch(p -> !p.getId().equals(playerId) && p.getCurrentPosition().equals(target));
+            if (occupied) {
+                target = currentPosAfterPushes;
+            }*/
+
+            executeMovePawnUseCase.execute(playerId, new MovePawnCommand(playerId, target));
+            log.warn("EXECUTED MOVE AFTER SECOND PUSH!");
+            return;
+        }
+
 
         if (!decision.isFullTurn()) {
             log.warn("BOT DECISION: Bot turn is not a full turn, only move!");
@@ -164,6 +209,17 @@ public class AIPlayerService {
         if (currentPos.equals(targetPos)) {
             log.warn("Current position = target position: Bot stays in place!");
         }
+
+        // TODO: DELET LOG for player positions and move target
+        log.warn("📍 Player positions AFTER push:");
+        for (Player p : game.getPlayers()) {
+            Coordinates pos = p.getCurrentPosition();
+            log.warn("   - " + p.getName() + " (" + p.getId() + "): row=" + pos.row() + ", col=" + pos.column());
+        }
+
+        Coordinates target = decision.getMoveDecision().getTarget();
+        log.warn("🎯 Planned move target: row=" + target.row() + ", col=" + target.column());
+
 
         MovePawnCommand moveCmd = new MovePawnCommand(playerId, targetPos);
         executeMovePawnUseCase.execute(playerId, moveCmd);

@@ -2,6 +2,7 @@ package mci.dibse.crazylabyrinth.gameserver.application.ai;
 
 import mci.dibse.crazylabyrinth.gameserver.application.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import org.springframework.stereotype.Component;
@@ -23,15 +24,18 @@ public class DefensiveMoveCalculator {
     private final PathFindingService pathFindingService;
     private final BoardSimulationHelper boardSimulationHelper;
     private final OpponentThreatDetector opponentThreatDetector;
+    private final MoveTargetHelper moveTargetHelper;
 
     private static final Logger log = LoggerFactory.getLogger(DefensiveMoveCalculator.class);
 
     public DefensiveMoveCalculator(
             BoardSimulationHelper boardSimulationHelper,
-            OpponentThreatDetector opponentThreatDetector) {
+            OpponentThreatDetector opponentThreatDetector,
+            MoveTargetHelper moveTargetHelper) {
         this.pathFindingService = new PathFindingService();
         this.boardSimulationHelper = boardSimulationHelper;
         this.opponentThreatDetector = opponentThreatDetector;
+        this.moveTargetHelper = moveTargetHelper;
     }
 
     /**
@@ -42,9 +46,263 @@ public class DefensiveMoveCalculator {
      * @param board the game board
      * @return the best defensive decision
      */
+
     public AiDecision calculateDefensiveMove(Game game, Board board) {
         Player aiPlayer = game.getCurrentPlayer();
         Coordinates aiPos = aiPlayer.getCurrentPosition();
+
+        // Find ALL opponents that could win soon (Home phase)
+        List<Player> dangerousOpponents = new ArrayList<>();
+        for (Player opponent : game.getPlayers()) {
+            if (opponent.getId().equals(aiPlayer.getId())) continue;
+            if (opponent.getCurrentTarget() == null) { // All treasures collected -> heading home
+                dangerousOpponents.add(opponent);
+            }
+        }
+
+        // If no dangerous opponents, you can still play "safe offense" or just fallback to offense.
+        // But selector probably calls this only when needed.
+        if (dangerousOpponents.isEmpty()) {
+            // Keep current behavior: just do a normal "progress" move (still push & move).
+            // Easiest: no extra defense penalty, let scoring do its job.
+        }
+
+        DefenseBest normalBest = findBestDefensiveTurn(game, board, dangerousOpponents, boardSimulationHelper.getValidPushIndices(board), false);
+
+        // If normal defense is not safe AND we have PUSH_FIXED -> try PUSH_FIXED defense
+        if ((normalBest == null || !normalBest.safe) && aiPlayer.getAvailableBonuses().contains(BonusType.PUSH_FIXED)) {
+            DefenseBest pushFixedBest = findBestDefensiveTurn(
+                    game, board, dangerousOpponents,
+                    boardSimulationHelper.getValidPushFixedIndices(board),
+                    true
+            );
+
+            // Prefer PUSH_FIXED if it yields a safe solution, or if normalBest is null
+            if (pushFixedBest != null && (pushFixedBest.safe || normalBest == null)) {
+                return new AiDecision(
+                        AiDecision.BonusDecision.pushFixed(pushFixedBest.pushIndex, pushFixedBest.pushDirection, pushFixedBest.rotations),
+                        new AiDecision.MoveDecision(pushFixedBest.moveTarget)
+                );
+            }
+        }
+
+        // Fallback to best normal defense (even if not safe, it's our best shot)
+        if (normalBest == null) {
+            // absolute fallback: do nothing harmful (still must push & move) -> keep defaults
+            return new AiDecision(
+                    new AiDecision.PushDecision(1, Direction.DOWN, 0),
+                    new AiDecision.MoveDecision(aiPos)
+            );
+        }
+
+        return new AiDecision(
+                new AiDecision.PushDecision(normalBest.pushIndex, normalBest.pushDirection, normalBest.rotations),
+                new AiDecision.MoveDecision(normalBest.moveTarget)
+        );
+    }
+
+    private static class DefenseBest {
+        final int score;
+        final int pushIndex;
+        final Direction pushDirection;
+        final int rotations;
+        final Coordinates moveTarget;
+        final boolean safe; // true = does NOT allow opponent win next turn (after our push)
+
+        private DefenseBest(int score, int pushIndex, Direction pushDirection, int rotations, Coordinates moveTarget, boolean safe) {
+            this.score = score;
+            this.pushIndex = pushIndex;
+            this.pushDirection = pushDirection;
+            this.rotations = rotations;
+            this.moveTarget = moveTarget;
+            this.safe = safe;
+        }
+    }
+
+    private DefenseBest findBestDefensiveTurn(
+            Game game,
+            Board board,
+            List<Player> dangerousOpponents,
+            List<Integer> pushIndices,
+            boolean isPushFixedMode
+    ) {
+        Player aiPlayer = game.getCurrentPlayer();
+        Coordinates aiPos = aiPlayer.getCurrentPosition();
+
+        int bestScore = Integer.MIN_VALUE;
+        int bestPushIndex = -1;
+        Direction bestPushDirection = null;
+        int bestRotations = 0;
+        Coordinates bestMoveTarget = aiPos;
+        boolean bestSafe = false;
+
+        Direction[] directions = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
+        Tile spare = board.getSpareTile();
+
+        for (int pushIndex : pushIndices) {
+            for (Direction pushDirection : directions) {
+
+                if (!board.canShift(pushIndex, pushDirection)) continue;
+                if (boardSimulationHelper.isReversePush(board, pushIndex, pushDirection)) continue;
+
+                for (int rotations = 0; rotations < 4; rotations++) {
+
+                    // Build rotated spare tile (like in your current code)
+                    List<Direction> rotatedEntrances = boardSimulationHelper.calculateRotatedEntrances(spare.getEntrances(), rotations);
+                    Tile rotatedSpareTile = new Tile(
+                            spare.getShape(),
+                            rotatedEntrances,
+                            spare.getTreasure(),
+                            spare.getBonus(),
+                            false
+                    );
+
+                    // AI position after this push
+                    Coordinates aiPosAfterPush = boardSimulationHelper.calculatePositionAfterPush(
+                            aiPos, pushIndex, pushDirection, board.getRows(), board.getCols()
+                    );
+
+                    // ----- Threat evaluation (Worst-case over all dangerous opponents) -----
+                    boolean opensDirectWin = false;
+                    boolean allowsWinInOnePush = false;
+
+                    for (Player opponent : dangerousOpponents) {
+                        Coordinates oppPos = opponent.getCurrentPosition();
+                        Coordinates oppHome = opponent.getHomePosition();
+
+                        Coordinates oppAfterPush = boardSimulationHelper.calculatePositionAfterPush(
+                                oppPos, pushIndex, pushDirection, board.getRows(), board.getCols()
+                        );
+
+                        // CHECK 1: "Direct" path exists after our push (opponent can keep it with a harmless push)
+                        List<Coordinates> directPath = pathFindingService.findPathAfterVirtualPushWithTile(
+                                board, pushIndex, pushDirection, rotatedSpareTile,
+                                oppAfterPush, oppHome
+                        );
+
+                        if (directPath != null && !directPath.isEmpty() && directPath.contains(oppHome)) {
+                            opensDirectWin = true;
+                            break; // this candidate is dead anyway
+                        }
+
+                        // CHECK 2: opponent can win next turn after our push (opponent push + move)
+                        boolean canWinNextTurn = opponentThreatDetector.canOpponentWinAfterThisPush(
+                                board, pushIndex, pushDirection, rotations,
+                                opponent, oppAfterPush
+                        );
+
+                        if (canWinNextTurn) {
+                            allowsWinInOnePush = true;
+                            // do NOT break; check other opponents too (worst-case)
+                        }
+                    }
+
+                    if (opensDirectWin) {
+                        // NEVER choose a move that opens direct win
+                        continue;
+                    }
+
+                    // ----- Base scoring -----
+                    int defenseScore = 0;
+
+                    // Huge penalty if any opponent can win next turn
+                    if (allowsWinInOnePush) {
+                        defenseScore -= 50_000;
+                    } else {
+                        defenseScore += 10_000; // reward "safe" candidates
+                    }
+
+                    // ----- AI progress scoring (only secondary) -----
+                    Treasure aiTarget = aiPlayer.getCurrentTarget();
+                    Coordinates targetPosAfterPush = null;
+
+                    if (aiTarget != null) {
+                        // Treasure position BEFORE push
+                        Coordinates treasurePos = boardSimulationHelper.findTreasurePosition(board, aiTarget);
+                        if (treasurePos != null) {
+                            // Treasure shifts with the board -> compute AFTER push
+                            targetPosAfterPush = boardSimulationHelper.calculatePositionAfterPush(
+                                    treasurePos, pushIndex, pushDirection, board.getRows(), board.getCols()
+                            );
+                        }
+                    } else {
+                        // All treasures collected -> go home (fixed edge)
+                        targetPosAfterPush = aiPlayer.getHomePosition();
+                    }
+
+
+                    Coordinates moveTarget = aiPosAfterPush;
+
+                    if (targetPosAfterPush != null) {
+                        int distBefore = boardSimulationHelper.manhattanDistance(aiPos, targetPosAfterPush);
+                        int distAfter = boardSimulationHelper.manhattanDistance(aiPosAfterPush, targetPosAfterPush);
+                        if (distAfter < distBefore) defenseScore += 200; // small tie-breaker
+
+                        List<Coordinates> pathToTarget = pathFindingService.findPathAfterVirtualPushWithTile(
+                                board, pushIndex, pushDirection, rotatedSpareTile,
+                                aiPosAfterPush, targetPosAfterPush
+                        );
+
+                        if (pathToTarget != null && !pathToTarget.isEmpty()) {
+                            moveTarget = moveTargetHelper.findBestUnoccupiedPositionAfterPush(
+                                    game, pathToTarget, targetPosAfterPush,
+                                    aiPlayer.getId(), pushIndex, pushDirection, aiPosAfterPush
+                            );
+
+                            if (moveTarget.equals(targetPosAfterPush)) {
+                                defenseScore += 500; // reaching own target is nice, but not dominant
+                            }
+                        }
+                    }
+
+                    boolean safe = !allowsWinInOnePush;
+
+                    // Deterministic selection:
+                    // 1) higher score wins
+                    // 2) if equal: prefer safe
+                    boolean shouldUpdate = false;
+                    if (defenseScore > bestScore) {
+                        shouldUpdate = true;
+                    } else if (defenseScore == bestScore) {
+                        if (safe && !bestSafe) shouldUpdate = true;
+                    }
+
+                    if (shouldUpdate) {
+                        bestScore = defenseScore;
+                        bestPushIndex = pushIndex;
+                        bestPushDirection = pushDirection;
+                        bestRotations = rotations;
+                        bestMoveTarget = moveTarget;
+                        bestSafe = safe;
+                    }
+                }
+            }
+        }
+
+        if (bestPushIndex == -1) return null;
+
+        // Final guard: move target must not be occupied AFTER the chosen push
+        if (moveTargetHelper.isPositionOccupiedAfterPush(game, bestMoveTarget, aiPlayer.getId(), bestPushIndex, bestPushDirection)) {
+            log.warn("Defensive move target occupied after push -> fallback to aiPosAfterPush");
+            bestMoveTarget = boardSimulationHelper.calculatePositionAfterPush(
+                    aiPos, bestPushIndex, bestPushDirection, board.getRows(), board.getCols()
+            );
+        }
+
+        return new DefenseBest(bestScore, bestPushIndex, bestPushDirection, bestRotations, bestMoveTarget, bestSafe);
+    }
+
+
+
+    // deprecated
+    /*
+    public AiDecision calculateDefensiveMove(Game game, Board board) {
+        Player aiPlayer = game.getCurrentPlayer();
+        Coordinates aiPos = aiPlayer.getCurrentPosition();
+
+        boolean opensDirectWin = false;
+        boolean allowsWinInOnePush = false;
+
 
         // Find ALL opponents that could win
         List<Player> dangerousOpponents = new ArrayList<>();
@@ -157,8 +415,8 @@ public class DefensiveMoveCalculator {
 
                     if (targetPos != null) {
                         // Calculate distance improvement
-                        double distBefore = boardSimulationHelper.calculateDistance(aiPos, targetPos);
-                        double distAfter = boardSimulationHelper.calculateDistance(aiPosAfterPush, targetPos);
+                        int distBefore = boardSimulationHelper.manhattanDistance(aiPos, targetPos);
+                        int distAfter = boardSimulationHelper.manhattanDistance(aiPosAfterPush, targetPos);
 
                         if (distAfter < distBefore) {
                             defenseScore += 500; // Bonus for getting closer
@@ -228,7 +486,7 @@ public class DefensiveMoveCalculator {
         }
 
         // Check if best move target is occupied by another player
-        if (isPositionOccupied(game, bestMoveTarget, aiPlayer.getId())) {
+        if (moveTargetHelper.isPositionOccupied(game, bestMoveTarget, aiPlayer.getId())) {
             log.warn("Defensive move target is occupied: Bot stays at current position!");
             bestMoveTarget = aiPos;
         }
@@ -237,25 +495,6 @@ public class DefensiveMoveCalculator {
                 new AiDecision.PushDecision(bestPushIndex, bestPushDirection, bestRotations),
                 new AiDecision.MoveDecision(bestMoveTarget)
         );
-    }
+    }*/
 
-    /**
-     * Checks if a position is occupied by another player.
-     *
-     * @param game the game state
-     * @param position the position to check
-     * @param excludePlayerId the player ID to exclude (typically the AI itself)
-     * @return true if position is occupied by another player
-     */
-    private boolean isPositionOccupied(Game game, Coordinates position, String excludePlayerId) {
-        for (Player player : game.getPlayers()) {
-            if (player.getId().equals(excludePlayerId)) {
-                continue; // Skip the AI itself
-            }
-            if (player.getCurrentPosition().equals(position)) {
-                return true; // Position is occupied by another player
-            }
-        }
-        return false;
-    }
 }
