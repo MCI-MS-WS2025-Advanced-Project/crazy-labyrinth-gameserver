@@ -105,9 +105,9 @@ public class ReconnectPlayerGameUseCase {
                     "Invalid or expired reconnection token. Please connect as a new player.");
             }
 
-            Game game = gameRepository.getGame();
+            Game game = getGameOrThrow();
 
-            if (game == null || game.getStatus() == GameStatus.LOBBY) {
+            if (game.getStatus() == GameStatus.LOBBY) {
                 log.warn("Reconnection failed: no running game for playerId={}", playerId);
                 throw new ApplicationException(
                     "Reconnection token can only be used for running games. Please connect as a new player.");
@@ -137,6 +137,14 @@ public class ReconnectPlayerGameUseCase {
 
             return playerId;
         });
+    }
+
+    private Game getGameOrThrow() {
+        Game game = gameRepository.getGame();
+        if (game == null) {
+            throw new ApplicationException("Game not initialized.");
+        }
+        return game;
     }
 
     /**
