@@ -17,6 +17,9 @@ import mci.dibse.crazylabyrinth.gameserver.presentation.mapper.ExceptionToErrorC
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.facade.GameApplicationFacade;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import mci.dibse.crazylabyrinth.gameserver.presentation.exception.ValidationException;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.ConnectionTimeoutService;
 import mci.dibse.crazylabyrinth.gameserver.infrastructure.connection.WebSocketConnectionManager;
@@ -88,6 +91,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final PlayerContextService playerContextService;
 
     /**
+     * Repository for accessing game state to determine if reconnection is applicable.
+     */
+    private final GameRepositoryPort gameRepository;
+
+    /**
      * Mapper for converting presentation DTOs to application commands.
      */
     private final CommandMapper commandMapper;
@@ -120,6 +128,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
      * @param objectMapper for JSON serialization/deserialization
      * @param validator Jakarta validator for DTO validation
      * @param playerContextService service for managing player identifier tokens
+     * @param gameRepository repository for accessing game state
      * @param commandMapper mapper for converting DTOs to application commands
      * @param errorCodeMapper mapper for converting exceptions to error codes
      * @param serverVersion the game server version from configuration
@@ -132,6 +141,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                                 ObjectMapper objectMapper,
                                 Validator validator,
                                 PlayerContextService playerContextService,
+                                GameRepositoryPort gameRepository,
                                 CommandMapper commandMapper,
                                 ExceptionToErrorCodeMapper errorCodeMapper,
                                 @Value("${game.server.version}") String serverVersion,
@@ -143,6 +153,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         this.objectMapper = objectMapper;
         this.validator = validator;
         this.playerContextService = playerContextService;
+        this.gameRepository = gameRepository;
         this.commandMapper = commandMapper;
         this.errorCodeMapper = errorCodeMapper;
         this.serverVersion = serverVersion;
@@ -236,6 +247,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Handles CONNECT commands and registers player-session association.
      * Supports both new connections and reconnections using identifier tokens.
+     * Identifier tokens are only validated and used for reconnection when the game is IN_PROGRESS.
+     * When the game is in LOBBY state, identifier tokens are ignored, allowing players to rejoin.
      * @param session the WebSocketSession
      * @param node the JSON node representing the command
      */
@@ -252,17 +265,29 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             ConnectCommandDTO dto = objectMapper.treeToValue(node, ConnectCommandDTO.class);
             validateCommand(dto);
 
-            playerIdToAssign = dto.identifierToken() != null
-                    ? playerContextService.getPlayerIdByToken(dto.identifierToken())
-                    : UUID.randomUUID().toString();
+            // Check game status to determine if identifier token should be used
+            Game currentGame = gameRepository.getGame();
+            boolean shouldUseIdentifierToken = dto.identifierToken() != null
+                    && currentGame != null
+                    && currentGame.getStatus() == GameStatus.IN_PROGRESS;
 
-            if (playerIdToAssign == null && dto.identifierToken() != null) {
-                log.warn("Reconnection attempt with invalid token for session {}", session.getId());
-                sendError(session, ErrorCodeDTO.PLAYER_NOT_FOUND,
-                        "Reconnection refused. Invalid IdentifierToken (Reason: Timeout, " +
-                                "explicit DISCONNECT command, or Game Ended). " +
-                                "Please connect as a new player only when the server is in LOBBY state.");
-                return;
+            // Only use identifier token for reconnection if game is in progress
+            if (shouldUseIdentifierToken) {
+                playerIdToAssign = playerContextService.getPlayerIdByToken(dto.identifierToken());
+
+                if (playerIdToAssign == null) {
+                    log.warn("Reconnection attempt with invalid token for session {} while game is IN_PROGRESS", session.getId());
+                    sendError(session, ErrorCodeDTO.PLAYER_NOT_FOUND,
+                            "Reconnection refused. Invalid IdentifierToken. " +
+                                    "Please wait for the game to finish and reconnect when server is in LOBBY state.");
+                    return;
+                }
+            } else {
+                // Ignore identifier token if provided when game is in LOBBY or no game exists
+                if (dto.identifierToken() != null) {
+                    log.info("Ignoring identifier token for session {} because game is in LOBBY state", session.getId());
+                }
+                playerIdToAssign = UUID.randomUUID().toString();
             }
 
             connectionManager.registerPlayerSession(playerIdToAssign, session.getId());
@@ -271,7 +296,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             log.debug("Pre-registered session {} with player ID {}", session.getId(), playerIdToAssign);
 
             String assignedPlayerId;
-            if (dto.identifierToken() != null) {
+            if (shouldUseIdentifierToken) {
                 assignedPlayerId = applicationFacade.reconnectPlayer(dto.identifierToken());
                 connectionTimeoutService.cancelReconnectTimeout(assignedPlayerId);
             } else {

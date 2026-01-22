@@ -109,8 +109,7 @@ public class ReconnectPlayerGameUseCase {
 
             if (game == null || game.getStatus() == GameStatus.LOBBY) {
                 log.warn("Reconnection failed: no running game for playerId={}", playerId);
-                throw new ApplicationException(
-                    "Reconnection token can only be used for running games. Please connect as a new player.");
+                throw new ApplicationException("Reconnection can only be done to a running game.");
             }
 
 

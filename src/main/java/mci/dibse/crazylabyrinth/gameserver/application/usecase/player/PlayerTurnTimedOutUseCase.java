@@ -1,6 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.port.ConnectionServicePort;
+import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -12,8 +14,8 @@ import org.springframework.stereotype.Service;
 /**
  * Use case for handling player turn timeout.
  * <p>
- * Disconnects a player when their turn time expires, triggering AI takeover
- * or other disconnection handling logic.
+ * When a player's turn time expires, their turn is skipped and the game
+ * advances to the next player. The player remains in the game.
  * </p>
  */
 @Service
@@ -27,9 +29,14 @@ public class PlayerTurnTimedOutUseCase {
     private final GameRepositoryPort gameRepository;
 
     /**
-     * Port for closing WebSocket connections.
+     * Publisher for domain events.
      */
-    private final ConnectionServicePort connectionService;
+    private final DomainEventPublisher domainEventPublisher;
+
+    /**
+     * Publisher for application events.
+     */
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * Service for game-level locking to prevent race conditions.
@@ -37,17 +44,20 @@ public class PlayerTurnTimedOutUseCase {
     private final GameLockService gameLockService;
 
     /**
-     * Constructs a HandlePlayerTimeoutUseCase with required dependencies.
+     * Constructs a PlayerTurnTimedOutUseCase with required dependencies.
      * @param gameRepository repository for game state
-     * @param connectionService port for connection management
+     * @param domainEventPublisher publisher for domain events
+     * @param applicationEventPublisher publisher for application events
      * @param gameLockService service for game-level locking to prevent race conditions
      */
     public PlayerTurnTimedOutUseCase(
             GameRepositoryPort gameRepository,
-            ConnectionServicePort connectionService,
+            DomainEventPublisher domainEventPublisher,
+            ApplicationEventPublisher applicationEventPublisher,
             GameLockService gameLockService) {
         this.gameRepository = gameRepository;
-        this.connectionService = connectionService;
+        this.domainEventPublisher = domainEventPublisher;
+        this.applicationEventPublisher = applicationEventPublisher;
         this.gameLockService = gameLockService;
     }
 
@@ -55,8 +65,8 @@ public class PlayerTurnTimedOutUseCase {
      * Executes the turn timeout use case.
      * <p>
      * Validates that the game is in progress and the specified player is the current player,
-     * then closes their WebSocket connection with a timeout message.
-     * This triggers HandlePlayerDisconnectionUseCase which switches them to AI control.
+     * then skips their turn and advances to the next player. The player remains in the game.
+     * Publishes domain and application events to trigger turn start and game state updates.
      * </p>
      * <p>
      * Wrapped with game-level lock to prevent race conditions.
@@ -79,8 +89,14 @@ public class PlayerTurnTimedOutUseCase {
                 return;
             }
 
-            log.info("Player turn timed out, disconnecting: playerId={}", playerId);
-            connectionService.closeConnection(playerId, "Disconnected due to turn timeout.");
+            log.info("Player turn timed out, skipping to next player: playerId={}", playerId);
+
+            game.skipTurn(playerId);
+
+            gameRepository.save(game);
+            domainEventPublisher.publishEventsFrom(game);
+
+            applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
         });
     }
 }
