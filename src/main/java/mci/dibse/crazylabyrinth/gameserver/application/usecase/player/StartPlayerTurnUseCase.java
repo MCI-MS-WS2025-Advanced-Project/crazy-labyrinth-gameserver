@@ -85,7 +85,7 @@ public class StartPlayerTurnUseCase {
      */
     public void execute(String playerId) {
         gameLockService.executeWithLock(() -> {
-            Game game = getGameOrThrow();
+            ensureGameIsInitialized();
 
             log.info("Starting player turn: playerId={}", playerId);
 
@@ -106,12 +106,11 @@ public class StartPlayerTurnUseCase {
         });
     }
 
-    private Game getGameOrThrow() {
+    private void ensureGameIsInitialized() {
         Game game = gameRepository.getGame();
         if (game == null) {
             throw new ApplicationException("Game not initialized.");
         }
-        return game;
     }
 }
 

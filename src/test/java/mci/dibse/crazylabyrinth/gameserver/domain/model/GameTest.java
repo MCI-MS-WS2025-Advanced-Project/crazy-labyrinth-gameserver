@@ -99,6 +99,140 @@ class GameTest {
             // THEN: Turn state resets
             assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
         }
+
+        @Test
+        @DisplayName("skipTurn advances to next player")
+        void testSkipTurnAdvancesToNextPlayer() {
+            // GIVEN: Game started, player1 is current
+            game.start();
+            Player currentPlayer = game.getCurrentPlayer();
+
+            // WHEN: Current player's turn is skipped
+            game.skipTurn(currentPlayer.getId());
+
+            // THEN: Turn advances to next player
+            assertNotEquals(currentPlayer, game.getCurrentPlayer());
+        }
+
+        @Test
+        @DisplayName("skipTurn resets turn state to WAITING_FOR_PUSH")
+        void testSkipTurnResetsTurnState() {
+            // GIVEN: Game started, player pushed but hasn't moved
+            game.start();
+            Player currentPlayer = game.getCurrentPlayer();
+            game.executePush(currentPlayer.getId(), 1, Direction.RIGHT);
+            assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
+
+            // WHEN: Turn is skipped
+            game.skipTurn(currentPlayer.getId());
+
+            // THEN: Turn state resets to WAITING_FOR_PUSH
+            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+        }
+
+        @Test
+        @DisplayName("skipTurn publishes TurnAdvancedEvent")
+        void testSkipTurnPublishesTurnAdvancedEvent() {
+            // GIVEN: Game started
+            game.start();
+            Player currentPlayer = game.getCurrentPlayer();
+            game.clearDomainEvents();
+
+            // WHEN: Turn is skipped
+            game.skipTurn(currentPlayer.getId());
+
+            // THEN: TurnAdvancedEvent is published
+            List<DomainEvent> events = game.getDomainEvents();
+            assertTrue(events.stream().anyMatch(e -> e instanceof TurnAdvancedEvent));
+
+            TurnAdvancedEvent turnEvent = (TurnAdvancedEvent) events.stream()
+                    .filter(e -> e instanceof TurnAdvancedEvent)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(currentPlayer.getId(), turnEvent.getPreviousPlayerId());
+            assertNotEquals(currentPlayer.getId(), turnEvent.getCurrentPlayerId());
+        }
+
+        @Test
+        @DisplayName("skipTurn throws exception when not current player")
+        void testSkipTurnThrowsExceptionWhenNotCurrentPlayer() {
+            // GIVEN: Game started, player1 is current
+            game.start();
+            Player currentPlayer = game.getCurrentPlayer();
+            Player otherPlayer = game.getPlayers().stream()
+                    .filter(p -> !p.getId().equals(currentPlayer.getId()))
+                    .findFirst()
+                    .orElseThrow();
+
+            // WHEN/THEN: Trying to skip non-current player's turn throws exception
+            assertThrows(GameException.NotYourTurnException.class,
+                    () -> game.skipTurn(otherPlayer.getId()));
+        }
+
+        @Test
+        @DisplayName("skipTurn throws exception when game not started")
+        void testSkipTurnThrowsExceptionWhenGameNotStarted() {
+            // GIVEN: Game in lobby (not started)
+            // WHEN/THEN: Trying to skip turn throws exception
+            assertThrows(GameException.GeneralGameException.class,
+                    () -> game.skipTurn(player1.getId()));
+        }
+
+        @Test
+        @DisplayName("skipTurn cycles through all players correctly")
+        void testSkipTurnCyclesThroughPlayers() {
+            // GIVEN: Game started with 2 players
+            game.start();
+
+            // Ensure we know the starting player
+            Player startingPlayer = game.getCurrentPlayer();
+
+            // WHEN: First player's turn is skipped
+            game.skipTurn(startingPlayer.getId());
+
+            // THEN: Turn moves to second player
+            Player secondPlayer = game.getCurrentPlayer();
+            assertNotEquals(startingPlayer.getId(), secondPlayer.getId());
+
+            // WHEN: Second player's turn is skipped
+            game.skipTurn(secondPlayer.getId());
+
+            // THEN: Turn cycles back to first player
+            assertEquals(startingPlayer.getId(), game.getCurrentPlayer().getId());
+        }
+
+        @Test
+        @DisplayName("skipTurn works from WAITING_FOR_PUSH state")
+        void testSkipTurnWorksFromWaitingForPush() {
+            // GIVEN: Game started, player in WAITING_FOR_PUSH state
+            game.start();
+            Player currentPlayer = game.getCurrentPlayer();
+            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+
+            // WHEN: Turn is skipped
+            game.skipTurn(currentPlayer.getId());
+
+            // THEN: Turn advances successfully
+            assertNotEquals(currentPlayer.getId(), game.getCurrentPlayer().getId());
+            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+        }
+
+        @Test
+        @DisplayName("skipTurn works from WAITING_FOR_MOVE state")
+        void testSkipTurnWorksFromWaitingForMove() {
+            // GIVEN: Game started, player in WAITING_FOR_MOVE state
+            game.start();
+            Player currentPlayer = game.getCurrentPlayer();
+            game.executePush(currentPlayer.getId(), 1, Direction.RIGHT);
+            assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
+
+            // WHEN: Turn is skipped
+            game.skipTurn(currentPlayer.getId());
+
+            // THEN: Turn advances successfully and state resets
+            assertNotEquals(currentPlayer.getId(), game.getCurrentPlayer().getId());
+            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+        }
     }
 
     @Nested

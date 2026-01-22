@@ -195,7 +195,7 @@ class ReconnectPlayerGameUseCaseTest {
             );
 
             // THEN: Exception thrown
-            assertTrue(exception.getMessage().contains("Reconnection token can only be used for running games"));
+            assertTrue(exception.getMessage().contains("Reconnection can only be done to a running game."));
             verify(playerContextService, never()).setConnected(any(), anyBoolean());
         }
 
@@ -214,7 +214,7 @@ class ReconnectPlayerGameUseCaseTest {
             );
 
             // THEN: Exception thrown
-            assertTrue(exception.getMessage().contains("Reconnection token can only be used for running games"));
+            assertTrue(exception.getMessage().contains("Reconnection can only be done to a running game."));
             verify(playerContextService, never()).setConnected(any(), anyBoolean());
         }
 
