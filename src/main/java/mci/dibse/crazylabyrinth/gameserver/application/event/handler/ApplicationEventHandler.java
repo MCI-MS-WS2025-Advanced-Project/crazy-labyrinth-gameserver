@@ -136,8 +136,9 @@ public class ApplicationEventHandler {
     }
 
     /**
-     * Handles PlayerReconnectedToGameEvent by sending the current game state to the reconnecting player.
-     * This allows the reconnecting player to see the current board without disrupting other players.
+     * Handles PlayerReconnectedToGameEvent by sending the current game state and next treasure
+     * to the reconnecting player. This allows the reconnecting player to see the current board
+     * and their treasure target without disrupting other players.
      *
      * @param event the player reconnected to game event
      */
@@ -147,7 +148,28 @@ public class ApplicationEventHandler {
         if (game != null) {
             GameState gameState = buildGameState(game);
             notificationService.sendGameStateToPlayer(event.getPlayerId(), gameState);
+            sendNextTreasureToReconnectingPlayer(game, event.getPlayerId());
         }
+    }
+
+    /**
+     * Sends the next treasure notification to a reconnecting player if they have a current target.
+     *
+     * @param game the current game state
+     * @param playerId the ID of the reconnecting player
+     */
+    private void sendNextTreasureToReconnectingPlayer(Game game, String playerId) {
+        game.getPlayers().stream()
+            .filter(p -> p.getId().equals(playerId))
+            .findFirst()
+            .ifPresent(player -> {
+                if (player.getCurrentTarget() != null) {
+                    notificationService.sendNextTreasure(
+                        playerId,
+                        applicationDtoMapper.mapToTreasureDTO(player.getCurrentTarget())
+                    );
+                }
+            });
     }
 
     /**
