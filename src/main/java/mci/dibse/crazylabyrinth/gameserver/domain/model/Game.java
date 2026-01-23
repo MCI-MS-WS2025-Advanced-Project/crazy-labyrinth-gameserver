@@ -74,6 +74,13 @@ public class Game {
     private int currentPlayerIndex = 0;
 
     /**
+     * Tracks the number of remaining pushes allowed for the current turn.
+     * Normally 1, but can be 2 when Push Twice bonus is activated.
+     * Reset to 1 at the start of each turn.
+     */
+    private int remainingPushes = 1;
+
+    /**
      * List of domain events that have occurred during game operations.
      * Events are collected for publication to interested subscribers.
      */
@@ -235,6 +242,7 @@ public class Game {
 
         this.currentPlayerIndex = (this.currentPlayerIndex + 1) % players.size();
         this.turnState = TurnState.WAITING_FOR_PUSH;
+        this.remainingPushes = 1;
 
         String currentPlayerId = getCurrentPlayer() != null ? getCurrentPlayer().getId() : null;
         registerEvent(new TurnAdvancedEvent(id, previousPlayerId, currentPlayerId));
@@ -406,7 +414,9 @@ public class Game {
      * Executes a standard tile push action by the current player.
      * <p>
      * Validates game state, player turn, and turn phase. Shifts the board, updates all player
-     * positions if affected, transitions to WAITING_FOR_MOVE phase, and publishes a BoardShiftedEvent.
+     * positions if affected, and handles tile interactions for pushed pawns. Decrements remaining
+     * pushes and transitions to WAITING_FOR_MOVE phase only when all pushes are consumed.
+     * Publishes a BoardShiftedEvent.
      * </p>
      * <p>
      * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
@@ -425,9 +435,13 @@ public class Game {
 
         for (Player player : players) {
             player.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
+            handleTileInteraction(player, player.getCurrentPosition());
         }
 
-        turnState = TurnState.WAITING_FOR_MOVE;
+        remainingPushes--;
+        if (remainingPushes <= 0) {
+            turnState = TurnState.WAITING_FOR_MOVE;
+        }
 
         registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
     }
@@ -570,7 +584,9 @@ public class Game {
      * Executes the Push Fixed bonus, allowing the current player to push a normally immovable row/column.
      * <p>
      * Validates game state, player turn, turn phase, and bonus availability. Uses shiftForce to bypass
-     * fixed tile restrictions, updates player positions, transitions to WAITING_FOR_MOVE, and publishes events.
+     * fixed tile restrictions, updates player positions, handles tile interactions for pushed pawns,
+     * and tracks remaining pushes. Transitions to WAITING_FOR_MOVE only when all pushes are consumed.
+     * Publishes events.
      * </p>
      * <p>
      * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
@@ -597,18 +613,23 @@ public class Game {
 
         for (Player p : players) {
             p.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
+            handleTileInteraction(p, p.getCurrentPosition());
         }
 
-        turnState = TurnState.WAITING_FOR_MOVE;
+        remainingPushes--;
+        if (remainingPushes <= 0) {
+            turnState = TurnState.WAITING_FOR_MOVE;
+        }
 
         registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
     }
 
     /**
-     * Executes the Push Twice bonus, allowing the current player to push again in the same turn.
+     * Executes the Push Twice bonus, allowing the current player to push twice in the same turn.
      * <p>
-     * Validates game state, player turn, turn phase, and bonus availability. Transitions the
-     * turn state back to WAITING_FOR_PUSH and publishes a BonusUsedEvent.
+     * Validates game state, player turn, turn phase, and bonus availability. Sets the remaining
+     * pushes to 2, allowing the player to execute two push actions before being required to move.
+     * Must be called before the first push (in WAITING_FOR_PUSH state).
      * </p>
      * <p>
      * Thread-safe: synchronized to prevent concurrent modifications during AI turns.
@@ -619,7 +640,7 @@ public class Game {
     public synchronized void executePushTwiceBonus(String playerId) {
         ensureGameIsRunning();
         ensureIsPlayerTurn(playerId);
-        ensureTurnState(TurnState.WAITING_FOR_MOVE);
+        ensureTurnState(TurnState.WAITING_FOR_PUSH);
 
         Player player = getCurrentPlayer();
 
@@ -629,7 +650,7 @@ public class Game {
 
         registerEvent(new BonusUsedEvent(id, playerId, BonusType.PUSH_TWICE));
 
-        turnState = TurnState.WAITING_FOR_PUSH;
+        this.remainingPushes = 2;
     }
 
     /**
