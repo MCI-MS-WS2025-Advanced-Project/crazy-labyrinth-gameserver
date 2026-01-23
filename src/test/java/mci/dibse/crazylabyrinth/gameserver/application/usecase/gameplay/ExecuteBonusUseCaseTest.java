@@ -19,6 +19,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -328,13 +329,11 @@ class ExecuteBonusUseCaseTest {
         @Test
         @DisplayName("UT-BONUS-09: Push Twice allows second push")
         void testPushTwiceBonusAllowsSecondPush() {
-            // GIVEN: Current player has Push Twice bonus and already pushed
-            game.executePush(currentPlayerId, 1, Direction.RIGHT);
-
+            // GIVEN: Current player has Push Twice bonus at start of turn
             Player currentPlayer = game.getCurrentPlayer();
             currentPlayer.addBonus(BonusType.PUSH_TWICE);
 
-            // WHEN: Using push twice bonus
+            // WHEN: Using push twice bonus before first push
             assertDoesNotThrow(() -> executeBonusUseCase.executePushTwice(currentPlayerId));
 
             // THEN: Game is saved and events are published
@@ -348,8 +347,7 @@ class ExecuteBonusUseCaseTest {
         @Test
         @DisplayName("UT-BONUS-10: Push Twice fails when not available")
         void testPushTwiceBonusFailsWhenNotAvailable() {
-            // GIVEN: Current player does NOT have Push Twice bonus, already pushed
-            game.executePush(currentPlayerId, 1, Direction.RIGHT);
+            // GIVEN: Current player does NOT have Push Twice bonus
 
             // WHEN & THEN: Using push twice without having it throws exception
             assertThrows(
@@ -359,12 +357,14 @@ class ExecuteBonusUseCaseTest {
         }
 
         /**
-         * Verifies push twice requires WAITING_FOR_MOVE state
+         * Verifies push twice requires WAITING_FOR_PUSH state
          */
         @Test
-        @DisplayName("Push Twice requires WAITING_FOR_MOVE state")
-        void testPushTwiceRequiresWaitingForMoveState() {
-            // GIVEN: Game in WAITING_FOR_PUSH state (no push yet)
+        @DisplayName("Push Twice requires WAITING_FOR_PUSH state")
+        void testPushTwiceRequiresWaitingForPushState() {
+            // GIVEN: Game in WAITING_FOR_MOVE state (after push)
+            game.executePush(currentPlayerId, 1, Direction.RIGHT);
+
             Player currentPlayer = game.getCurrentPlayer();
             currentPlayer.addBonus(BonusType.PUSH_TWICE);
 
@@ -372,28 +372,37 @@ class ExecuteBonusUseCaseTest {
             assertThrows(
                     GameException.GeneralGameException.class,
                     () -> executeBonusUseCase.executePushTwice(currentPlayerId),
-                    "Should throw exception when using push twice in WAITING_FOR_PUSH state");
+                    "Should throw exception when using push twice in WAITING_FOR_MOVE state");
         }
 
         /**
-         * Verifies push twice transitions back to WAITING_FOR_PUSH
+         * Verifies push twice allows two pushes before move
          */
         @Test
-        @DisplayName("Push Twice transitions to WAITING_FOR_PUSH")
-        void testPushTwiceTransitionsToWaitingForPush() {
-            // GIVEN: Game in WAITING_FOR_MOVE state after push
-            game.executePush(currentPlayerId, 1, Direction.RIGHT);
-
+        @DisplayName("Push Twice allows two pushes before move")
+        void testPushTwiceAllowsTwoPushes() {
+            // GIVEN: Game at start of turn
             Player currentPlayer = game.getCurrentPlayer();
             currentPlayer.addBonus(BonusType.PUSH_TWICE);
 
-            // WHEN: Using push twice bonus
+            // WHEN: Using push twice bonus before first push
             executeBonusUseCase.executePushTwice(currentPlayerId);
 
-            // THEN: Can push again (state is WAITING_FOR_PUSH)
+            // THEN: Can push first time
+            assertDoesNotThrow(() ->
+                    game.executePush(currentPlayerId, 1, Direction.RIGHT),
+                    "Should be able to push first time");
+
+            // THEN: Still in WAITING_FOR_PUSH state
+            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+
+            // THEN: Can push second time
             assertDoesNotThrow(() ->
                     game.executePush(currentPlayerId, 3, Direction.LEFT),
-                    "Should be able to push again after using push twice bonus");
+                    "Should be able to push second time after using push twice bonus");
+
+            // THEN: Now in WAITING_FOR_MOVE state
+            assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
         }
     }
 
