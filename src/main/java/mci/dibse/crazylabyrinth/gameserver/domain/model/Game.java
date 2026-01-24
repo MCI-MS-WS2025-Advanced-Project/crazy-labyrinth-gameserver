@@ -433,6 +433,21 @@ public class Game {
 
         board.shift(rowOrColIndex, direction);
 
+        completePushAction(playerId, rowOrColIndex, direction);
+    }
+
+    /**
+     * Completes a push action by updating player positions, handling tile interactions,
+     * managing remaining pushes, and transitioning turn state if needed.
+     * <p>
+     * This method is called by both executePush and executePushFixedBonus after the board
+     * has been shifted to handle the common post-push logic.
+     * </p>
+     * @param playerId the ID of the player who performed the push
+     * @param rowOrColIndex the row or column index that was shifted
+     * @param direction the direction of the shift
+     */
+    private void completePushAction(String playerId, int rowOrColIndex, Direction direction) {
         for (Player player : players) {
             player.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
             handleTileInteraction(player, player.getCurrentPosition());
@@ -611,17 +626,7 @@ public class Game {
 
         board.shiftForce(rowOrColIndex, direction);
 
-        for (Player p : players) {
-            p.updatePositionAfterBoardShift(rowOrColIndex, direction, board.getRows(), board.getCols());
-            handleTileInteraction(p, p.getCurrentPosition());
-        }
-
-        remainingPushes--;
-        if (remainingPushes <= 0) {
-            turnState = TurnState.WAITING_FOR_MOVE;
-        }
-
-        registerEvent(new BoardShiftedEvent(id, playerId, rowOrColIndex, direction));
+        completePushAction(playerId, rowOrColIndex, direction);
     }
 
     /**
