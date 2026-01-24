@@ -96,9 +96,13 @@ game.connection.reconnect-timeout.seconds=30
 
 ### Management Server Integration (Optional)
 ```properties
-management.server.url=http://localhost:8081
+management.server.url=https://mgmt.dvl.spalx.dev
 management.server.auto-register=true
+management.server.name=Group 05 | LOCAL
 management.server.heartbeat.interval.seconds=5
+management.server.request.timeout.milliseconds=5000
+management.server.uri=
+management.server.use-public-ip=false
 ```
 
 See [Configuration Guide](docs/CONFIGURATION.md) for detailed options.

@@ -35,6 +35,11 @@ public @interface SafeString {
     boolean allowSpaces() default true;
 
     /**
+     * Whether to allow hyphens and underscores (commonly used in usernames).
+     */
+    boolean allowHyphenUnderscore() default false;
+
+    /**
      * Whether to allow basic punctuation (.,!?-_).
      */
     boolean allowPunctuation() default false;

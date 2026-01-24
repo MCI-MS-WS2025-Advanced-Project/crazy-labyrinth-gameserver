@@ -467,7 +467,7 @@ Large boards may slow down pathfinding. Consider optimizations if using boards l
 #### Symptom
 ```
 Failed to register with management server
-Connection refused: http://localhost:8081
+Connection refused: https://mgmt.dvl.spalx.dev
 ```
 
 #### Diagnosis
@@ -483,12 +483,16 @@ management.server.url=
 
 **Verify management server is running:**
 ```bash
-curl http://localhost:8081/health
+curl https://mgmt.dvl.spalx.dev/health
 ```
 
 **Check network connectivity:**
 ```bash
-telnet localhost 8081
+# For HTTPS
+curl -I https://mgmt.dvl.spalx.dev
+
+# Or use telnet for port check
+telnet mgmt.dvl.spalx.dev 443
 ```
 
 **Increase timeout:**
