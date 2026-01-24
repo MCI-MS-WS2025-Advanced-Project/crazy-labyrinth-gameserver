@@ -12,7 +12,19 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 
-// TODO: ADD JAVADOCS
+/**
+ * Decides whether using a collected bonus enables an immediate, concrete advantage for the AI.
+ * <p>
+ * This class contains focused "try"-methods for specific bonus types. Each method returns an
+ * {@link AiDecision} only if the bonus usage leads directly to the intended objective (e.g. reaching
+ * the current treasure/home position after the bonus action), otherwise {@code null}.
+ * </p>
+ *
+ * <p>
+ * The methods are side-effect free: they evaluate the current {@link Game}/{@link Board} state and
+ * use pathfinding and helper utilities to test reachability and legality.
+ * </p>
+ */
 @Component
 public class BonusUsageDecider {
 
@@ -20,13 +32,39 @@ public class BonusUsageDecider {
     private final BoardSimulationHelper boardSimulationHelper;
     private final MoveTargetHelper moveTargetHelper;
 
+    /**
+     * Creates a {@code BonusUsageDecider} with required helper components.
+     * <p>
+     * Internally, a {@link PathFindingService} instance is created for path evaluation.
+     * </p>
+     *
+     * @param boardSimulationHelper helper for board-related calculations (e.g., coordinate shifts, valid indices)
+     * @param moveTargetHelper helper for occupancy checks and alternative target selection
+     */
     public BonusUsageDecider( BoardSimulationHelper boardSimulationHelper, MoveTargetHelper moveTargetHelper) {
         this.pathFindingService = new PathFindingService();
         this.boardSimulationHelper = boardSimulationHelper;
         this.moveTargetHelper = moveTargetHelper;
     }
 
-    public AiDecision tryUseBeamForDirectTreasure(Game game, Player player, Coordinates treasurePos) {
+
+    /**
+     * Tries to use the BEAM bonus to move directly onto the current treasure position.
+     * <p>
+     * Returns {@code null} if:
+     * <ul>
+     *   <li>{@code treasurePos} is {@code null}</li>
+     *   <li>the player does not have the {@link BonusType#BEAM} bonus available</li>
+     *   <li>the target tile is occupied by another player</li>
+     * </ul>
+     * </p>
+     *
+     * @param game the current game state (used for occupancy check)
+     * @param player the AI player
+     * @param treasurePos the target treasure position (may be {@code null})
+     * @return an {@link AiDecision} containing a BEAM bonus decision and move decision, or {@code null} if not applicable
+     */
+    public AiDecision tryUseBeamForDirectTreasure(Game game, Board board, Player player, Coordinates treasurePos) {
         if (treasurePos == null) return null;
 
         if (!player.getAvailableBonuses().contains(BonusType.BEAM)) {
@@ -44,6 +82,25 @@ public class BonusUsageDecider {
     }
 
 
+    /**
+     * Tries to use the PUSH_FIXED bonus to make the goal position directly reachable after a single push.
+     * <p>
+     * The method iterates over all valid "fixed" push indices and directions, tries all 4 spare-tile rotations,
+     * and uses virtual-push pathfinding to check whether the goal can be reached after the push.
+     * It selects the best candidate by preferring shorter paths (deterministic: only replaces on strictly better score).
+     * </p>
+     *
+     * <p>
+     * If the goal tile would be occupied after the chosen push, an alternative unoccupied position is selected
+     * along the computed path.
+     * </p>
+     *
+     * @param game the current game state
+     * @param player the AI player using the bonus
+     * @param currentPos the player's current position (pre-push)
+     * @param goalPos the desired goal position (pre-push; may be {@code null})
+     * @return an {@link AiDecision} with {@code pushFixed(...)} and a move target, or {@code null} if no direct-goal option exists
+     */
     public AiDecision tryUsePushFixedForDirectGoal(
             Game game,
             Player player,
@@ -71,7 +128,7 @@ public class BonusUsageDecider {
             for (Direction dir : dirs) {
                 if (!board.canShift(idx, dir)) continue;
 
-                // uses existing "last push" tracking from the board (good)
+
                 if (boardSimulationHelper.isReversePush(board, idx, dir)) continue;
 
                 for (int rot = 0; rot < 4; rot++) {
@@ -96,7 +153,6 @@ public class BonusUsageDecider {
                     int pathLen = path.size() - 1;
                     int score = 1_000_000 - pathLen * 100;
 
-                    // deterministic: only update on strictly better
                     if (score > bestScore) {
                         bestScore = score;
                         bestIdx = idx;
@@ -128,6 +184,22 @@ public class BonusUsageDecider {
     }
 
 
+    /**
+     * Tries to use the SWAP bonus to enable occupying the goal position by swapping with another player.
+     * <p>
+     * The method identifies a suitable swap target player:
+     * <ul>
+     *   <li>If an opponent already stands on {@code goalPos}, that opponent is chosen immediately.</li>
+     *   <li>Otherwise, it considers opponents that have a direct path to {@code goalPos} and selects the one with
+     *       the shortest path length (deterministic tie-breaker by player id).</li>
+     * </ul>
+     * </p>
+     *
+     * @param game the current game state
+     * @param currentPlayer the AI player using the bonus
+     * @param goalPos the desired goal position (may be {@code null})
+     * @return an {@link AiDecision} with {@code swap(targetPlayerId)} and move to {@code goalPos}, or {@code null} if not applicable
+     */
     public AiDecision tryUseSwapIfItEnablesGoal(Game game, Player currentPlayer, Coordinates goalPos) {
         if (goalPos == null) return null;
         if (!currentPlayer.getAvailableBonuses().contains(BonusType.SWAP)) return null;
@@ -190,16 +262,28 @@ public class BonusUsageDecider {
 
 
     /**
-     * Decides whether using PUSH_TWICE after the already planned first push would enable
-     * reaching the goal in the same turn.
+     * Tries to use the PUSH_TWICE bonus to reach the goal by performing a second push after an already planned first push.
+     * <p>
+     * This method is only considered if the goal is <b>not</b> reachable after the planned first push.
+     * It searches all legal second pushes (standard valid indices and directions), avoids the trivial undo
+     * of the first push, tries all 4 rotations for the second push, and checks reachability using
+     * {@link PathFindingService}.
+     * </p>
      *
-     * Contract:
-     * - This method does NOT re-evaluate push1 (already chosen by Offensive/Defensive calculator).
-     * - It only decides whether to activate PUSH_TWICE and which second push (index/dir/rot) to do.
-     * - Conservative V1: only return a decision if goal becomes reachable after two pushes.
+     * <p>
+     * A conservative occupancy rule is applied: the AI avoids choosing a goal position that would be occupied
+     * by another player after applying both pushes.
+     * </p>
      *
-     * @param goalReachableAfterPlannedPush1 pass the already-known result from the calculator
-     *                                      (avoid duplicate pathfinding for push1).
+     * @param game the current game state
+     * @param player the AI player using the bonus
+     * @param originalPlayerPos the player's position before push #1
+     * @param originalGoalPos the goal position before push #1 (may be {@code null})
+     * @param push1Index the already planned first push index
+     * @param push1Direction the already planned first push direction
+     * @param push1Rotations the number of clockwise rotations applied to the spare tile for push #1
+     * @param goalReachableAfterPlannedPush1 whether the goal is already reachable after push #1 (if true, method returns {@code null})
+     * @return an {@link AiDecision} containing push #1, {@code pushTwice()} bonus, push #2 and a move to the goal, or {@code null} if not possible
      */
     public AiDecision tryUsePushTwiceForDirectGoalAfterPlannedPush(
             Game game,
@@ -315,6 +399,12 @@ public class BonusUsageDecider {
         );
     }
 
+    /**
+     * Returns the opposite direction (UP ↔ DOWN, LEFT ↔ RIGHT).
+     *
+     * @param d the direction
+     * @return the opposite direction
+     */
     private Direction opposite(Direction d) {
         return switch (d) {
             case UP -> Direction.DOWN;
@@ -325,17 +415,38 @@ public class BonusUsageDecider {
     }
 
     /**
-     * Prevents the common "undo" case where the second push simply reverses the first push.
-     * This is NOT the same as BoardSimulationHelper.isReversePush(...) which compares to the
-     * last real push stored in the Board. Here we compare push2 vs push1 (internal).
+     * Checks whether the second push would trivially undo the first push.
+     * <p>
+     * This compares push #2 against the planned push #1 (same index + opposite direction).
+     * It is intentionally different from {@code BoardSimulationHelper.isReversePush(...)} which compares
+     * against the board's last <em>real</em> push.
+     * </p>
+     *
+     * @param push1Index index of push #1
+     * @param push1Dir direction of push #1
+     * @param push2Index index of push #2
+     * @param push2Dir direction of push #2
+     * @return {@code true} if push #2 undoes push #1, otherwise {@code false}
      */
     private boolean isUndoSecondPush(int push1Index, Direction push1Dir, int push2Index, Direction push2Dir) {
         return push1Index == push2Index && push2Dir == opposite(push1Dir);
     }
 
     /**
-     * Conservative occupancy check: after two pushes, do not move onto a position that will
-     * be occupied by another player.
+     * Checks whether a given position would be occupied by any other player after applying two pushes.
+     * <p>
+     * For each other player, the method applies the coordinate shift of push #1 and push #2 (with wrap-around)
+     * and compares the resulting coordinate against {@code position}.
+     * </p>
+     *
+     * @param game the current game state
+     * @param position the position to test (after both pushes)
+     * @param excludePlayerId player id to exclude from the check (typically the AI itself)
+     * @param push1Index index of push #1
+     * @param push1Direction direction of push #1
+     * @param push2Index index of push #2
+     * @param push2Direction direction of push #2
+     * @return {@code true} if any other player would occupy {@code position} after both pushes, otherwise {@code false}
      */
     private boolean isOccupiedAfterTwoPushes(
             Game game,
@@ -362,10 +473,6 @@ public class BonusUsageDecider {
         }
         return false;
     }
-
-
-
-
 }
 
 

@@ -116,33 +116,36 @@ public class AIPlayerService {
         if (decision.isPushTwiceTurn()) {
 
             log.warn("BONUS DECISION IS PUSH TWICE TURN!");
-            // === PUSH #1 ===
+
+            // === PREP PUSH #1 (rotations on current spare tile) ===
             AiDecision.PushDecision push1 = decision.getPushDecision();
             int rot1 = Math.floorMod(push1.getRotations(), 4);
             for (int i = 0; i < rot1; i++) {
                 executeRotateTileUseCase.execute(playerId);
             }
+
+            // === BONUS: PUSH_TWICE (MUST be before first push) ===
+            executeBonusUseCase.executePushTwice(playerId);
+            log.warn("EXECUTED BONUS PUSH_TWICE (before first push)");
+
+            // === PUSH #1 ===
             executePushTileUseCase.execute(playerId,
                     new PushTileCommand(playerId, push1.getPushIndex(), push1.getPushDirection()));
             log.warn("EXECUTED FIRST PUSH!");
 
-            // === BONUS: PUSH_TWICE ===
-            executeBonusUseCase.executePushTwice(playerId);
-            log.warn("EXECUTED BONUS");
-
-            // === PUSH #2 ===
+            // === PREP PUSH #2 (rotations on new spare tile after push #1) ===
             AiDecision.PushDecision push2 = decision.getSecondPushDecision();
             int rot2 = Math.floorMod(push2.getRotations(), 4);
             for (int i = 0; i < rot2; i++) {
                 executeRotateTileUseCase.execute(playerId);
             }
+
+
+
+            // === PUSH #2 ===
             executePushTileUseCase.execute(playerId,
                     new PushTileCommand(playerId, push2.getPushIndex(), push2.getPushDirection()));
-
             log.warn("EXECUTED SECOND PUSH!");
-            // === MOVE ===
-            Coordinates currentPosAfterPushes = game.getPlayer(playerId).getCurrentPosition();
-            Coordinates target = decision.getMoveDecision().getTarget();
 
             // TODO: entfernen sobald bug gefunden
             // Safety net gegen Kollisionen
@@ -152,6 +155,8 @@ public class AIPlayerService {
                 target = currentPosAfterPushes;
             }*/
 
+            // === MOVE ===
+            Coordinates target = decision.getMoveDecision().getTarget();
             executeMovePawnUseCase.execute(playerId, new MovePawnCommand(playerId, target));
             log.warn("EXECUTED MOVE AFTER SECOND PUSH!");
             return;

@@ -8,23 +8,31 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-// TODO: JAVA Doc überarbeiten
 /**
- * Helper class for board simulation and geometry calculations.
- * Contains pure functions for coordinate transformations, rotations, and board state analysis.
+ * Utility component providing helper functions for board-related calculations used by the AI.
+ * <p>
+ * The methods in this class are pure (side-effect free) and support simulation and evaluation of
+ * possible moves, such as coordinate transformations after a push, rotation of tile entrances,
+ * and simple board queries (e.g., treasure/bonus lookup, valid push indices).
+ * </p>
  */
 @Component
 public class BoardSimulationHelper {
 
     /**
-     * Calculates the new position of a player after a tile push operation.
+     * Calculates the new position of a coordinate after a tile push operation.
+     * <p>
+     * If the coordinate lies on the pushed row/column, it is shifted by one field in the push direction.
+     * If it is shifted beyond the board boundary, the coordinate wraps around to the opposite side.
+     * If the coordinate is not on the affected row/column, it remains unchanged.
+     * </p>
      *
-     * @param currentPos the current position of the player
-     * @param pushIndex the index where the push occurs (row or column)
+     * @param currentPos the current coordinate
+     * @param pushIndex the pushed row (for LEFT/RIGHT) or column (for UP/DOWN)
      * @param pushDirection the direction of the push
      * @param rows total number of rows on the board
      * @param cols total number of columns on the board
-     * @return the new position after the push, potentially wrapped around
+     * @return the coordinate after applying the push effect (with wrap-around)
      */
     public Coordinates calculatePositionAfterPush(
             Coordinates currentPos,
@@ -63,11 +71,15 @@ public class BoardSimulationHelper {
     }
 
     /**
-     * Calculates the rotated entrances of a tile after applying a number of clockwise rotations.
+     * Computes the entrances of a tile after applying clockwise rotations.
+     * <p>
+     * Each rotation represents a 90° clockwise turn. The resulting entrance directions are returned
+     * as a list (order is not semantically relevant).
+     * </p>
      *
-     * @param originalEntrances the original set of entrances
-     * @param rotations the number of 90-degree clockwise rotations to apply
-     * @return list of rotated entrances
+     * @param originalEntrances the original set of entrance directions
+     * @param rotations the number of 90° clockwise rotations to apply (e.g., 0..3)
+     * @return a list of entrance directions after rotation
      */
     public List<Direction> calculateRotatedEntrances(Set<Direction> originalEntrances, int rotations) {
         List<Direction> entrances = new ArrayList<>(originalEntrances);
@@ -79,12 +91,7 @@ public class BoardSimulationHelper {
         return entrances;
     }
 
-    /**
-     * Rotates a list of entrances by 90 degrees clockwise.
-     *
-     * @param entrances the list of entrances to rotate
-     * @return the rotated list of entrances
-     */
+
     private List<Direction> rotateEntrancesClockwise(List<Direction> entrances) {
         List<Direction> rotated = new ArrayList<>();
         for (Direction dir : entrances) {
@@ -109,11 +116,15 @@ public class BoardSimulationHelper {
     }
 
     /**
-     * Finds the position of a specific treasure on the board.
+     * Searches the board for the tile containing the given treasure and returns its coordinates.
+     * <p>
+     * If {@code treasure} is {@code null} (e.g., all treasures collected), the method returns {@code null}.
+     * If the treasure cannot be found on the board, {@code null} is returned as well.
+     * </p>
      *
-     * @param board the game board
-     * @param treasure the treasure to find (can be null if all treasures collected)
-     * @return the coordinates of the treasure, or null if not found
+     * @param board the game board to scan
+     * @param treasure the treasure to locate (may be {@code null})
+     * @return the coordinates of the tile containing the treasure, or {@code null} if not found / no treasure
      */
     public Coordinates findTreasurePosition(Board board, Treasure treasure) {
         if (treasure == null) {
@@ -135,10 +146,10 @@ public class BoardSimulationHelper {
     }
 
     /**
-     * Finds the position of Bonus on the board.
+     * Collects the coordinates of all tiles that currently contain a bonus.
      *
-     * @param board the game board
-     * @return the coordinates of the treasure, or null if not found
+     * @param board the game board to scan
+     * @return a list of coordinates for all bonus tiles (empty if none exist)
      */
     public List<Coordinates> findBonusPositions(Board board) {
         List<Coordinates> result = new ArrayList<>();
@@ -156,17 +167,30 @@ public class BoardSimulationHelper {
     }
 
 
-
-    // TODO JAVADOC
+    /**
+     * Computes the Manhattan distance between two coordinates.
+     * <p>
+     * Manhattan distance is defined as {@code |rowA - rowB| + |colA - colB|}.
+     * </p>
+     *
+     * @param a first coordinate
+     * @param b second coordinate
+     * @return the Manhattan distance
+     */
     public int manhattanDistance(Coordinates a, Coordinates b) {
         return Math.abs(a.row() - b.row()) + Math.abs(a.column() - b.column());
     }
 
+
     /**
-     * Returns all valid push indices for the board (odd indices: 1, 3, 5, ...).
+     * Returns all standard valid push indices according to the game rules.
+     * <p>
+     * For a square board this corresponds to odd indices (1, 3, 5, ...), i.e. the movable rows/columns.
+     * The upper bound is derived from the board size.
+     * </p>
      *
      * @param board the game board
-     * @return list of valid push indices
+     * @return a list of valid push indices (typically odd indices)
      */
     public List<Integer> getValidPushIndices(Board board) {
         List<Integer> indices = new ArrayList<>();
@@ -179,6 +203,17 @@ public class BoardSimulationHelper {
         return indices;
     }
 
+
+    /**
+     * Returns all valid indices for "push fixed" operations.
+     * <p>
+     * This method returns even indices starting at 2 up to {@code size - 2}.
+     * The upper bound is derived from the board size.
+     * </p>
+     *
+     * @param board the game board
+     * @return a list of valid indices for push-fixed operations (even indices in the defined range)
+     */
     public List<Integer> getValidPushFixedIndices(Board board) {
         List<Integer> indices = new ArrayList<>();
         int size = Math.max(board.getRows(), board.getCols());
@@ -191,13 +226,16 @@ public class BoardSimulationHelper {
 
 
     /**
-     * Calculates which tile will be pushed out when a push is executed.
-     * This tile becomes the new spare tile that the opponent can use.
+     * Determines which tile would be pushed out of the board for a given push operation.
+     * <p>
+     * The pushed-out tile is the tile at the far end of the affected row/column opposite to the insertion side.
+     * This tile becomes the next spare tile after the push is executed.
+     * </p>
      *
      * @param board the game board
-     * @param pushIndex the index where the push occurs (row or column number)
+     * @param pushIndex the pushed row (for LEFT/RIGHT) or column (for UP/DOWN)
      * @param pushDirection the direction of the push
-     * @return the tile that will be pushed out (becomes new spare tile)
+     * @return the tile that would be pushed out by this operation
      */
     public Tile getTilePushedOut(Board board, int pushIndex, Direction pushDirection) {
         Tile[][] tiles = board.getTiles();
@@ -222,14 +260,19 @@ public class BoardSimulationHelper {
         }
     }
 
+
     /**
-     * Checks if a push would reverse the last push operation.
-     * A reverse push is not allowed in Crazy Labyrinth rules.
+     * Checks whether the given push would directly reverse the last push operation.
+     * <p>
+     * A reverse push uses the same index as the last push, but the opposite direction
+     * (LEFT ↔ RIGHT, UP ↔ DOWN). Such a move is disallowed by the game rules.
+     * If no last push exists, the method returns {@code false}.
+     * </p>
      *
-     * @param board the game board
-     * @param pushIndex the index to push at
-     * @param pushDirection the direction to push
-     * @return true if this push would reverse the last push, false otherwise
+     * @param board the game board containing the last push information
+     * @param pushIndex the intended push index
+     * @param pushDirection the intended push direction
+     * @return {@code true} if the push would reverse the last push, otherwise {@code false}
      */
     public boolean isReversePush(Board board, int pushIndex, Direction pushDirection) {
         if (board.getLastPush() == null) {
@@ -249,8 +292,6 @@ public class BoardSimulationHelper {
                 (pushDirection == Direction.UP && lastDirection == Direction.DOWN) ||
                 (pushDirection == Direction.DOWN && lastDirection == Direction.UP);
     }
-
-
 
 }
 
