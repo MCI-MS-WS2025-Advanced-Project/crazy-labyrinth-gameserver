@@ -35,6 +35,21 @@ class CommandDTOValidationTest {
         assertTrue(violations.isEmpty());
     }
 
+    @Test
+    void shouldAcceptUsernameWithUnderscoreAndHyphen() {
+        ConnectCommandDTO dto1 = new ConnectCommandDTO("carol_reconnect", null);
+        Set<ConstraintViolation<ConnectCommandDTO>> violations1 = validator.validate(dto1);
+        assertTrue(violations1.isEmpty(), "Should accept username with underscore");
+
+        ConnectCommandDTO dto2 = new ConnectCommandDTO("player-name", null);
+        Set<ConstraintViolation<ConnectCommandDTO>> violations2 = validator.validate(dto2);
+        assertTrue(violations2.isEmpty(), "Should accept username with hyphen");
+
+        ConnectCommandDTO dto3 = new ConnectCommandDTO("user_name-123", null);
+        Set<ConstraintViolation<ConnectCommandDTO>> violations3 = validator.validate(dto3);
+        assertTrue(violations3.isEmpty(), "Should accept username with both underscore and hyphen");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "<script>alert('xss')</script>",

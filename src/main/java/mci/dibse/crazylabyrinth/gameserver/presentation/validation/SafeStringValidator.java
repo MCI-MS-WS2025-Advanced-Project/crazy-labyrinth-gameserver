@@ -25,11 +25,13 @@ public class SafeStringValidator implements ConstraintValidator<SafeString, Stri
     private static final Pattern SQL_INJECTION_CHARS = Pattern.compile("[;]|--|/\\*|\\*/");
 
     private boolean allowSpaces;
+    private boolean allowHyphenUnderscore;
     private boolean allowPunctuation;
 
     @Override
     public void initialize(SafeString constraintAnnotation) {
         this.allowSpaces = constraintAnnotation.allowSpaces();
+        this.allowHyphenUnderscore = constraintAnnotation.allowHyphenUnderscore();
         this.allowPunctuation = constraintAnnotation.allowPunctuation();
     }
 
@@ -58,6 +60,9 @@ public class SafeStringValidator implements ConstraintValidator<SafeString, Stri
         StringBuilder patternBuilder = new StringBuilder("^[a-zA-Z0-9");
         if (allowSpaces) {
             patternBuilder.append(" ");
+        }
+        if (allowHyphenUnderscore) {
+            patternBuilder.append("\\-_");
         }
         if (allowPunctuation) {
             patternBuilder.append(".,!?\\-_");
