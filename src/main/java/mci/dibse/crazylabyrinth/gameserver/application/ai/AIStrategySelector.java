@@ -12,11 +12,21 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Main AI strategy orchestrator.
- * Implements the 3-priority decision logic:
- * 1. WINNING: Can AI win? → Go home
- * 2. DEFENSE: Can opponent win? → Block them
- * 3. OFFENSE: Normal play → Collect treasures / Get Bonus
+ * Central strategy orchestrator for the AI player.
+ * <p>
+ * This class coordinates the complete turn decision process of the AI by combining
+ * push, rotation and movement decisions into a single {@link AiDecision}.
+ * </p>
+ *
+ * <p>
+ * The strategy follows a strict priority order:
+ * <ol>
+ *   <li>Try to win immediately if possible</li>
+ *   <li>Try to block opponents from winning</li>
+ *   <li>Otherwise perform an offensive move towards the current target</li>
+ * </ol>
+ * </p>
+ *
  */
 @Component
 public class AIStrategySelector {
@@ -43,11 +53,15 @@ public class AIStrategySelector {
     }
 
     /**
-     * Calculates the complete turn decision for the AI player.
-     * Implements 3-priority logic: Winning → Defense → Offense
+     * Calculates the complete AI turn consisting of tile rotation, tile push and pawn movement.
+     * <p>
+     * This method represents the main entry point for AI decision making. It evaluates
+     * the current game state and selects the best possible move according to the
+     * configured strategy priorities (win, defend, attack).
+     * </p>
      *
-     * @param game the current state of the game
-     * @return the calculated decision for the AI player's turn
+     * @param game the current game state
+     * @return a fully specified {@link AiDecision} describing the chosen turn
      */
     public AiDecision calculateFullTurn(Game game) {
         Player currentPlayer = game.getCurrentPlayer();
@@ -105,10 +119,15 @@ public class AIStrategySelector {
     }
 
     /**
-     * Calculates the pawn move decision for the AI player if the user already made push decision (move-only, no push).
+     * Calculates the movement target position for the AI after the board has been pushed.
+     * <p>
+     * The method tries to follow the optimal path towards the current target. If the
+     * desired target position is blocked by another player, the AI selects the nearest
+     * reachable alternative position on the same path.
+     * </p>
      *
-     * @param game the current state of the game
-     * @return the calculated move decision for the AI player
+     * @param game the current game state
+     * @return the position the AI should move to
      */
     public AiDecision calculateMove(Game game) {
         Player currentPlayer = game.getCurrentPlayer();
@@ -149,12 +168,11 @@ public class AIStrategySelector {
     }
 
     /**
-     * Checks if a position is occupied by another player.
+     * Checks whether a given board position is currently occupied by another player.
      *
-     * @param game the game state
+     * @param game the current game state
      * @param position the position to check
-     * @param excludePlayerId the player ID to exclude (typically the AI itself)
-     * @return true if position is occupied by another player
+     * @return true if another player occupies the position, false otherwise
      */
     private boolean isPositionOccupied(Game game, Coordinates position, String excludePlayerId) {
         for (Player player : game.getPlayers()) {
@@ -168,7 +186,16 @@ public class AIStrategySelector {
         return false;
     }
 
-    //TODO JAVADOC
+    /**
+     * Finds any valid push operation that is allowed by the game rules.
+     * <p>
+     * This method is used as a fallback if no strategically meaningful push could be found.
+     * It guarantees that the AI always produces a legal move.
+     * </p>
+     *
+     * @param board the current board
+     * @return an {@link AiDecision} containing a valid push operation
+     */
     private AiDecision.PushDecision findAnyValidPush(Board board) {
         List<Integer> validIndices = boardSimulationHelper.getValidPushIndices(board);
         Direction[] directions = {Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT};
@@ -188,14 +215,17 @@ public class AIStrategySelector {
     }
 
     /**
-     * Finds the best unoccupied position from a path.
-     * If target is occupied, finds the closest unoccupied position along the path.
+     * Searches for the nearest unoccupied position along a given path.
+     * <p>
+     * If the desired target position is blocked by another player, this method scans
+     * the path backwards and returns the closest free position. If no free position
+     * exists, the current position of the player is returned.
+     * </p>
      *
-     * @param game the game state
-     * @param path the path to traverse
-     * @param target the desired target position
-     * @param currentPlayerId the current player's ID
-     * @return the best unoccupied position (or current position if path is null/empty)
+     * @param game the current game state
+     * @param path the planned movement path
+     * @param currentPlayerId the id of the AI player
+     * @return the best reachable and unoccupied position
      */
     private Coordinates findBestUnoccupiedPosition(
             Game game,
