@@ -10,6 +10,7 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
 
@@ -53,7 +54,7 @@ public class TurnInitializationService {
      * @param applicationEventPublisher publisher for application events
      * @param notificationService service for sending notifications to clients
      * @param applicationDtoMapper mapper for converting domain models to DTOs
-     * @param aiPlayerService service for executing AI player turns
+     * @param aiPlayerService service for executing AI player turns (lazy to break circular dependency)
      * @param playerContextService service for player context (AI, connection status)
      * @param gameLockService service for game-level locking
      * @param taskScheduler scheduler for deferring AI turn execution
@@ -64,7 +65,7 @@ public class TurnInitializationService {
             ApplicationEventPublisher applicationEventPublisher,
             NotificationServicePort notificationService,
             ApplicationDTOMapper applicationDtoMapper,
-            AIPlayerService aiPlayerService,
+            @Lazy AIPlayerService aiPlayerService,
             PlayerContextService playerContextService,
             GameLockService gameLockService,
             TaskScheduler taskScheduler) {
