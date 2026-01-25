@@ -526,6 +526,7 @@ public class Game {
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
 
         Player player = getCurrentPlayer();
+        Coordinates fromPosition = player.getCurrentPosition();
 
         if (isPositionOccupiedByAnotherPlayer(targetCoordinates, playerId)) {
             throw new GameException.InvalidMoveException("Cannot beam to a position occupied by another player.");
@@ -540,7 +541,7 @@ public class Game {
         board.getTileAt(targetCoordinates);
         player.moveTo(targetCoordinates);
 
-        registerEvent(new PlayerMovedEvent(id, playerId, player.getCurrentPosition(), targetCoordinates));
+        registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, targetCoordinates));
 
         handleTileInteraction(player, targetCoordinates);
 
@@ -572,6 +573,10 @@ public class Game {
         ensureTurnState(TurnState.WAITING_FOR_PUSH);
 
         Player actor = getCurrentPlayer();
+        Player targetPlayer = getPlayer(targetPlayerId);
+
+        Coordinates fromPosition = actor.getCurrentPosition();
+        Coordinates toPosition = targetPlayer.getCurrentPosition();
 
         if (!actor.useBonus(BonusType.SWAP)) {
             throw new GameException.BonusNotAvailableException("No Swap bonus available.");
@@ -581,8 +586,7 @@ public class Game {
 
         executeSwap(playerId, targetPlayerId);
 
-        Player targetPlayer = getPlayer(targetPlayerId);
-        registerEvent(new PlayerMovedEvent(id, playerId, actor.getCurrentPosition(), targetPlayer.getCurrentPosition()));
+        registerEvent(new PlayerMovedEvent(id, playerId, fromPosition, toPosition));
 
         handleTileInteraction(actor, actor.getCurrentPosition());
 
