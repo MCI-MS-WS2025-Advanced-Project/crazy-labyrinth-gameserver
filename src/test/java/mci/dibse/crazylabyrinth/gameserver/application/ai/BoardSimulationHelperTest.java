@@ -148,6 +148,24 @@ class BoardSimulationHelperTest {
         }
     }
 
+    /**
+     * UT-AISERVER-20: Left push shifts column with wrap-around
+     * Verifies that a LEFT push decrements the column on the pushed row and wraps from 0 to last column.
+     */
+    @Test
+    @DisplayName("UT-AISERVER-20: LEFT push shifts column and wraps")
+    void testLeftPushWrapAround() {
+        // GIVEN
+        int rows = 7, cols = 7;
+        Coordinates atFirstCol = new Coordinates(3, 0);
+
+        // WHEN
+        Coordinates result = helper.calculatePositionAfterPush(atFirstCol, 3, Direction.LEFT, rows, cols);
+
+        // THEN
+        assertEquals(new Coordinates(3, cols - 1), result);
+    }
+
     @Nested
     @DisplayName("Board Queries (indices, pushed-out tile, reverse push)")
     class BoardQueries {
