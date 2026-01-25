@@ -6,8 +6,8 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameEndOrchestrationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
@@ -37,7 +37,7 @@ class GameTimerExpiredUseCaseTest {
     private DomainEventPublisher domainEventPublisher;
 
     @Mock
-    private ApplicationEventPublisher applicationEventPublisher;
+    private GameEndOrchestrationService gameEndOrchestrationService;
 
     @Mock
     private GameLockService gameLockService;
@@ -56,7 +56,7 @@ class GameTimerExpiredUseCaseTest {
         gameTimerExpiredUseCase = new GameTimerExpiredUseCase(
                 gameRepository,
                 domainEventPublisher,
-                applicationEventPublisher,
+                gameEndOrchestrationService,
                 gameLockService);
     }
 

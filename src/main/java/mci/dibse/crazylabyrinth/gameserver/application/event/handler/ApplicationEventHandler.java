@@ -8,8 +8,6 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionSt
 import mci.dibse.crazylabyrinth.gameserver.application.port.NotificationServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameTimerExpiredUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.GameFinishedUseCase;
-import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ReturnToLobbyUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.PlayerTurnTimedOutUseCase;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -47,16 +45,6 @@ public class ApplicationEventHandler {
     private final GameTimerExpiredUseCase gameTimerExpiredUseCase;
 
     /**
-     * Use case for finalizing game completion.
-     */
-    private final GameFinishedUseCase gameFinishedUseCase;
-
-    /**
-     * Use case for returning players to the lobby after game completion.
-     */
-    private final ReturnToLobbyUseCase returnToLobbyUseCase;
-
-    /**
      * Use case for handling player timeout scenarios.
      */
     private final PlayerTurnTimedOutUseCase playerTurnTimedOutUseCase;
@@ -85,8 +73,6 @@ public class ApplicationEventHandler {
      * Constructs an ApplicationEventHandler with required dependencies.
      * @param notificationService port for sending notifications to clients
      * @param gameTimerExpiredUseCase use case for game timer expiration
-     * @param gameFinishedUseCase use case for game finalization
-     * @param returnToLobbyUseCase use case for returning players to lobby
      * @param playerTurnTimedOutUseCase use case for timeout handling
      * @param gameRepository repository for game state
      * @param applicationDtoMapper mapper for domain to application DTO conversion
@@ -96,8 +82,6 @@ public class ApplicationEventHandler {
     public ApplicationEventHandler(
             NotificationServicePort notificationService,
             GameTimerExpiredUseCase gameTimerExpiredUseCase,
-            GameFinishedUseCase gameFinishedUseCase,
-            ReturnToLobbyUseCase returnToLobbyUseCase,
             PlayerTurnTimedOutUseCase playerTurnTimedOutUseCase,
             GameRepositoryPort gameRepository,
             ApplicationDTOMapper applicationDtoMapper,
@@ -105,8 +89,6 @@ public class ApplicationEventHandler {
             PlayerStateAssembler playerStateAssembler) {
         this.notificationService = notificationService;
         this.gameTimerExpiredUseCase = gameTimerExpiredUseCase;
-        this.gameFinishedUseCase = gameFinishedUseCase;
-        this.returnToLobbyUseCase = returnToLobbyUseCase;
         this.playerTurnTimedOutUseCase = playerTurnTimedOutUseCase;
         this.gameRepository = gameRepository;
         this.applicationDtoMapper = applicationDtoMapper;
@@ -172,34 +154,8 @@ public class ApplicationEventHandler {
             });
     }
 
-    /**
-     * Handles GameOverNotificationEvent by notifying all clients of the final results.
-     * This event contains ranking information which is calculated at the application layer.
-     * Passes data directly without wrapper - refactored to eliminate GameOver model.
-     * @param event the game over notification event
-     */
-    @EventListener
-    public void handleGameOverNotification(GameOverNotificationEvent event) {
-        notificationService.notifyGameOver(event.getWinnerId(), event.getRanking());
-        Game finishedGame = gameRepository.getGame();
-        if (finishedGame != null) {
-            returnToLobbyUseCase.execute(finishedGame);
-        }
-    }
-
-    /**
-     * Handles GameFinalizationEvent by executing game finalization after the snapshot is sent.
-     * This ensures clients receive the final game state before the game over notification.
-     * @param event the game finalization event
-     */
-    @EventListener
-    public void handleGameFinalization(GameFinalizationEvent event) {
-        Game game = gameRepository.getGame();
-        if (game != null && game.getId().equals(event.getGameId())) {
-            log.debug("Executing game finalization for game: {}", event.getGameId());
-            gameFinishedUseCase.execute(game);
-        }
-    }
+    // Note: GameFinalizationEvent and GameFinishedUseCase removed - game end orchestration
+    // is now called directly from ExecuteMovePawnUseCase (consistent with turn advance pattern)
 
     @EventListener
     public void handlePlayerInfoChanged(PlayerInfoChangedEvent event) {
@@ -227,16 +183,8 @@ public class ApplicationEventHandler {
         playerTurnTimedOutUseCase.execute(event.getPlayerId());
     }
 
-
-    /**
-     * Handles AchievementUnlockedEvent by notifying all clients.
-     * @param event the achievement unlocked event
-     */
-    @EventListener
-    public void handleAchievementUnlocked(AchievementUnlockedEvent event) {
-        notificationService.notifyAchievementUnlocked(event.getPlayerId(), event.getAchievementType());
-    }
-
+    // Note: AchievementUnlockedEvent is now handled directly by GameEndOrchestrator
+    // to ensure proper event ordering: GameStateUpdate → GameOver → Achievements → LobbyState
 
     /**
      * Handles GameSnapshot events by notifying clients of game start or state updates.

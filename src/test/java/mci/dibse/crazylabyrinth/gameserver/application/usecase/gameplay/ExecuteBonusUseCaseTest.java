@@ -12,6 +12,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameEndOrchestrationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
@@ -51,6 +52,9 @@ class ExecuteBonusUseCaseTest {
     @Mock
     private GameLockService gameLockService;
 
+    @Mock
+    private GameEndOrchestrationService gameEndOrchestrationService;
+
     private ExecuteBonusUseCase executeBonusUseCase;
     private Game game;
     private String currentPlayerId;
@@ -69,7 +73,8 @@ class ExecuteBonusUseCaseTest {
                 gameRepository,
                 domainEventPublisher,
                 applicationEventPublisher,
-                gameLockService);
+                gameLockService,
+                gameEndOrchestrationService);
 
         // Create game with 2 players
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);

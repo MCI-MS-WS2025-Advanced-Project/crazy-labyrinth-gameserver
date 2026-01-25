@@ -1,9 +1,8 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.game;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.StartGameCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.domain.event.NextTreasureAssignedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.InvalidGameConfigurationException;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.NotAdminException;
@@ -11,12 +10,16 @@ import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.TurnInitializationService;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Use case for starting a new game by validating preconditions, initializing the game,
@@ -32,9 +35,9 @@ public class StartGameUseCase {
     private final TimerServicePort timerService;
     private final PlayerContextService playerContextService;
     private final DomainEventPublisher domainEventPublisher;
-    private final ApplicationEventPublisher applicationEventPublisher;
     private final GameConfigurationService configService;
     private final GameLockService gameLockService;
+    private final TurnInitializationService turnInitializationService;
 
     /**
      * Constructs the use case with required dependencies.
@@ -44,9 +47,9 @@ public class StartGameUseCase {
      * @param timerService Service for managing game timers.
      * @param playerContextService Service for managing player context.
      * @param domainEventPublisher Publisher for domain events.
-     * @param applicationEventPublisher Publisher for application events.
      * @param configService Service for building game configurations.
      * @param gameLockService Service for game-level locking to prevent race conditions.
+     * @param turnInitializationService Orchestrator for turn initialization sequence.
      */
     public StartGameUseCase(
             GameFactory gameFactory,
@@ -54,17 +57,17 @@ public class StartGameUseCase {
             TimerServicePort timerService,
             PlayerContextService playerContextService,
             DomainEventPublisher domainEventPublisher,
-            ApplicationEventPublisher applicationEventPublisher,
             GameConfigurationService configService,
-            GameLockService gameLockService) {
+            GameLockService gameLockService,
+            TurnInitializationService turnInitializationService) {
         this.gameFactory = gameFactory;
         this.gameRepository = gameRepository;
         this.timerService = timerService;
         this.playerContextService = playerContextService;
         this.domainEventPublisher = domainEventPublisher;
-        this.applicationEventPublisher = applicationEventPublisher;
         this.configService = configService;
         this.gameLockService = gameLockService;
+        this.turnInitializationService = turnInitializationService;
     }
 
     /**
@@ -116,8 +119,14 @@ public class StartGameUseCase {
                 log.debug("Game timer started: duration={}s", gameConfig.gameDurationInSeconds());
             }
 
+            List<NextTreasureAssignedEvent> nextTreasureEvents = initializedGame.getDomainEvents().stream()
+                    .filter(e -> e instanceof NextTreasureAssignedEvent)
+                    .map(e -> (NextTreasureAssignedEvent) e)
+                    .collect(Collectors.toList());
+
             domainEventPublisher.publishEventsFrom(initializedGame);
-            applicationEventPublisher.publish(new GameSnapshot(initializedGame, GameSnapshot.Type.START));
+
+            turnInitializationService.orchestrateGameStart(initializedGame, nextTreasureEvents);
         });
     }
 
