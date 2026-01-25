@@ -32,7 +32,8 @@ public class PlayerContextService {
     }
 
     /**
-     * Resets game-specific data and invalidates tokens for disconnected players.
+     * Resets game-specific data and unregisters disconnected players.
+     * Disconnected players are removed from the session entirely.
      *
      * @param disconnectedPlayerIds IDs of disconnected players.
      */
@@ -41,8 +42,9 @@ public class PlayerContextService {
         playerStats.clear();
         for (String playerId : disconnectedPlayerIds) {
             invalidateTokenForPlayer(playerId);
+            unregisterPlayer(playerId);
         }
-        log.debug("Invalidated tokens for {} disconnected players", disconnectedPlayerIds.size());
+        log.debug("Unregistered {} disconnected players from session", disconnectedPlayerIds.size());
     }
 
     /**
