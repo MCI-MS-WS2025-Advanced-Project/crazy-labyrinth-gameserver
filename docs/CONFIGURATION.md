@@ -150,6 +150,55 @@ game.connection.reconnect-timeout.seconds=30
   - AI takes over automatically if enabled
 - **Note**: Applies only during active games, not in lobby
 
+## AI Player Configuration
+
+The game server supports AI-controlled players that can automatically execute turns. The timing of AI actions can be configured to provide visual clarity in the UI.
+
+### AI Execution Delays
+
+```properties
+game.ai.push-delay-ms=1000
+game.ai.move-delay-ms=2000
+```
+
+#### `game.ai.push-delay-ms`
+- **Description**: Delay before AI executes push or bonus phase
+- **Type**: Integer (milliseconds)
+- **Default**: `1000`
+- **Range**: `0-5000` recommended
+- **Purpose**: 
+  - Allows UI to display rotation phase before proceeding
+  - Provides visual separation between turn phases
+  - Improves game flow comprehension for human players
+- **Behavior**: 
+  - Applied after rotation phase completes
+  - Used for standard pushes, bonus executions (BEAM, SWAP, PUSH_FIXED), and PUSH_TWICE bonus
+  - Set to `0` for instant execution (useful for testing)
+
+#### `game.ai.move-delay-ms`
+- **Description**: Delay before AI executes move phase
+- **Type**: Integer (milliseconds)
+- **Default**: `2000`
+- **Range**: `0-5000` recommended
+- **Purpose**: 
+  - Allows UI to display board changes from push phase
+  - Provides time for players to observe tile movements
+  - Enhances turn visibility and game aesthetics
+- **Behavior**: 
+  - Applied after push/bonus phase completes
+  - AI pawn movement executes after this delay
+  - Set to `0` for instant execution (useful for testing)
+
+### AI Strategy
+
+AI players use an intelligent strategy system that:
+- Prioritizes reaching current treasure target
+- Evaluates offensive moves (blocking opponents)
+- Utilizes bonus items strategically
+- Adapts to BEAM and SWAP position changes mid-turn
+
+AI behavior is deterministic based on game state and does not use randomness.
+
 ## Management Server Integration
 
 The server can optionally register with an external management/monitoring server.
