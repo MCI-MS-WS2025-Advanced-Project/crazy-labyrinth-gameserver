@@ -15,6 +15,7 @@ import mci.dibse.crazylabyrinth.gameserver.application.port.TimerServicePort;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameConfigurationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.TurnInitializationService;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
@@ -46,6 +47,7 @@ class StartGameUseCaseTest {
     @Mock private ApplicationEventPublisher applicationEventPublisher;
     @Mock private GameConfigurationService configService;
     @Mock private GameLockService gameLockService;
+    @Mock private TurnInitializationService turnInitializationService;
 
     private StartGameUseCase startGameUseCase;
     private Game lobbyGame;
@@ -67,9 +69,9 @@ class StartGameUseCaseTest {
                 timerService,
                 playerContextService,
                 eventPublisher,
-                applicationEventPublisher,
                 configService,
-                gameLockService);
+                gameLockService,
+                turnInitializationService);
 
         // Setup valid lobby game with 2 players
         lobbyGame = createLobbyGameWithPlayers(2);

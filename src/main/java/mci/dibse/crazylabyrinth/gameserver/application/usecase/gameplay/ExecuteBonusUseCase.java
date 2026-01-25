@@ -2,11 +2,11 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 
 import mci.dibse.crazylabyrinth.gameserver.application.command.UseBeamCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameFinalizationEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameEndOrchestrationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
@@ -26,6 +26,7 @@ public class ExecuteBonusUseCase {
     private final DomainEventPublisher domainEventPublisher;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final GameLockService gameLockService;
+    private final GameEndOrchestrationService gameEndOrchestrationService;
 
     /**
      * Constructs the use case with required dependencies.
@@ -34,16 +35,19 @@ public class ExecuteBonusUseCase {
      * @param domainEventPublisher Publisher for domain events.
      * @param applicationEventPublisher Publisher for application events.
      * @param gameLockService Service for game-level locking to prevent race conditions.
+     * @param gameEndOrchestrationService Orchestrator for game end sequence.
      */
     public ExecuteBonusUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher,
             ApplicationEventPublisher applicationEventPublisher,
-            GameLockService gameLockService) {
+            GameLockService gameLockService,
+            GameEndOrchestrationService gameEndOrchestrationService) {
         this.gameRepository = gameRepository;
         this.domainEventPublisher = domainEventPublisher;
         this.applicationEventPublisher = applicationEventPublisher;
         this.gameLockService = gameLockService;
+        this.gameEndOrchestrationService = gameEndOrchestrationService;
     }
 
     /**
@@ -143,10 +147,14 @@ public class ExecuteBonusUseCase {
         gameRepository.save(game);
 
         domainEventPublisher.publishEventsFrom(game);
-        applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
 
         if (game.getWinner() != null) {
-            applicationEventPublisher.publish(new GameFinalizationEvent(game.getId()));
+            log.info("Player won the game: winnerId={}", game.getWinner().getId());
+            gameEndOrchestrationService.orchestrateGameEnd(game);
+        }
+        else{
+            log.debug("Publishing game snapshot after bonus execution.");
+            applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
         }
     }
 }
