@@ -672,9 +672,12 @@ public class Game {
         Tile tile = board.getTileAt(coordinates);
 
         Treasure foundTreasure = tile.getTreasure();
-        Treasure nextTarget = player.checkTreasureOnTile(foundTreasure);
+        Treasure currentTarget = player.getCurrentTarget();
 
-        if (nextTarget != null || (foundTreasure != null && player.getTreasuresFound().contains(foundTreasure))) {
+        if (currentTarget != null && currentTarget.equals(foundTreasure)) {
+
+            Treasure nextTarget = player.checkTreasureOnTile(foundTreasure);
+            tile.removeTreasure();
             registerEvent(new TreasureCollectedEvent(id, player.getId(), foundTreasure));
 
             if (nextTarget != null) {

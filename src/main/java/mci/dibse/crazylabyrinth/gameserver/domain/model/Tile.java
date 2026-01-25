@@ -31,7 +31,7 @@ public class Tile {
     /**
      * The treasure contained on this tile, if any. Null if the tile has no treasure.
      */
-    private final Treasure treasure;
+    private Treasure treasure;
 
     /**
      * The set of directions representing the tile's current entrance configuration.
@@ -112,6 +112,13 @@ public class Tile {
      */
     public void removeBonus() {
         this.bonus = null;
+    }
+
+    /**
+     * Removes the treasure from this tile.
+     */
+    public void removeTreasure() {
+        this.treasure = null;
     }
 
     /**
