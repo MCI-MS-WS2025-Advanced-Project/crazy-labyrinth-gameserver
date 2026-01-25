@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import mci.dibse.crazylabyrinth.gameserver.presentation.dto.enums.CommandTypeDTO;
+import mci.dibse.crazylabyrinth.gameserver.presentation.validation.SafeString;
 
 /**
  * WebSocket DTO for player connection commands.
@@ -14,8 +16,10 @@ import jakarta.validation.constraints.Size;
 public record ConnectCommandDTO(
     @NotBlank(message = "Username cannot be blank")
     @Size(min = 1, max = 50, message = "Username must be between 1 and 50 characters")
+    @SafeString(allowHyphenUnderscore = true, message = "Username contains unsafe characters")
     String username,
 
+    @SafeString(allowPunctuation = true, message = "Identifier token contains unsafe characters")
     String identifierToken  // Optional: for reconnection to running games
 ) implements CommandDTO {
 

@@ -146,20 +146,20 @@ public class Player {
     public void updatePositionAfterBoardShift(int movingIndex, Direction dir, int rows, int cols) {
         boolean isHorizontal = (dir == Direction.LEFT || dir == Direction.RIGHT);
 
-        if (isHorizontal && currentPosition.y() != movingIndex) return;
-        if (!isHorizontal && currentPosition.x() != movingIndex) return;
+        if (isHorizontal && currentPosition.row() != movingIndex) return;
+        if (!isHorizontal && currentPosition.column() != movingIndex) return;
 
-        int x = currentPosition.x();
-        int y = currentPosition.y();
+        int row = currentPosition.row();
+        int column = currentPosition.column();
 
         switch (dir) {
-            case RIGHT -> x = (x + 1) % cols;
-            case LEFT  -> x = (x - 1 + cols) % cols;
-            case DOWN  -> y = (y + 1) % rows;
-            case UP    -> y = (y - 1 + rows) % rows;
+            case RIGHT -> column = (column + 1) % cols;
+            case LEFT  -> column = (column - 1 + cols) % cols;
+            case DOWN  -> row = (row + 1) % rows;
+            case UP    -> row = (row - 1 + rows) % rows;
         }
 
-        this.currentPosition = new Coordinates(x, y);
+        this.currentPosition = new Coordinates(row, column);
     }
 
     /**
@@ -220,15 +220,6 @@ public class Player {
      */
     public boolean useBonus(BonusType bonus) {
         return this.availableBonuses.remove(bonus);
-    }
-
-    /**
-     * Attempts to use a bonus (semantic alias for useBonus).
-     * @param bonus the bonus type to use
-     * @return true if the bonus was available and successfully used, false if not available
-     */
-    public boolean tryUseBonus(BonusType bonus) {
-        return useBonus(bonus);
     }
 
     /**

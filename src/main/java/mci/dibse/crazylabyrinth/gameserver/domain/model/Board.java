@@ -17,8 +17,9 @@ public class Board {
 
     /**
      * The 2D grid of tiles representing the board layout.
+     * Not final because tile objects may be replaced when isFixed status needs updating.
      */
-    private final Tile[][] tiles;
+    private Tile[][] tiles;
 
     /**
      * Number of rows in the board.
@@ -100,13 +101,12 @@ public class Board {
      * </p>
      * @param index the row or column index to shift
      * @param direction the direction to shift (LEFT, RIGHT, UP, or DOWN)
-     * @param spareTileOrientation the new entrance orientation for the spare tile
      * @return the tile that overflowed from the opposite end of the shift
      * @throws GameException.InvalidPushException if the shift violates game rules
      */
-    public Tile shift(int index, Direction direction, List<Direction> spareTileOrientation) {
+    public Tile shift(int index, Direction direction) {
         validateShift(index, direction);
-        return executeShift(index, direction, spareTileOrientation);
+        return executeShift(index, direction);
     }
 
     /**
@@ -114,16 +114,18 @@ public class Board {
      * <p>
      * Used by the PUSH_FIXED bonus to allow shifting of normally immovable rows/columns.
      * Validates that the row/column is not at the board edge (where home positions are located).
+     * After the shift, updates all tile isFixed states to reflect their new positions.
      * </p>
      * @param index the row or column index to shift
      * @param direction the direction to shift (LEFT, RIGHT, UP, or DOWN)
-     * @param spareTileOrientation the new entrance orientation for the spare tile
      * @return the tile that overflowed from the opposite end of the shift
      * @throws GameException.InvalidPushException if the index is out of bounds or at a home position edge
      */
-    public Tile shiftForce(int index, Direction direction, List<Direction> spareTileOrientation) {
+    public Tile shiftForce(int index, Direction direction) {
         validateBoundsAndHomePositionsForShift(index, direction);
-        return executeShift(index, direction, spareTileOrientation);
+        Tile overflow = executeShift(index, direction);
+        updateTileFixedStates();
+        return overflow;
     }
 
     /**
@@ -153,7 +155,7 @@ public class Board {
      */
     public Tile getTileAt(Coordinates cords) {
         validateBounds(cords);
-        return tiles[cords.y()][cords.x()];
+        return tiles[cords.row()][cords.column()];
     }
 
     /**
@@ -164,12 +166,9 @@ public class Board {
      * </p>
      * @param index the row or column index to shift
      * @param direction the direction to shift (LEFT, RIGHT, UP, or DOWN)
-     * @param spareTileOrientation the new entrance orientation for the spare tile
      * @return the tile that overflowed from the shift
      */
-    private Tile executeShift(int index, Direction direction, List<Direction> spareTileOrientation) {
-        this.spareTile.rotateToOrientation(spareTileOrientation);
-
+    private Tile executeShift(int index, Direction direction) {
         this.spareTile = switch (direction) {
             case RIGHT -> shiftRowRight(index);
             case LEFT  -> shiftRowLeft(index);
@@ -298,8 +297,48 @@ public class Board {
      * @throws IndexOutOfBoundsException if the coordinates are outside the board
      */
     private void validateBounds(Coordinates c) {
-        if (c.x() < 0 || c.x() >= cols || c.y() < 0 || c.y() >= rows) {
+        if (c.column() < 0 || c.column() >= cols || c.row() < 0 || c.row() >= rows) {
             throw new IndexOutOfBoundsException("Coordinate off board");
         }
+    }
+
+    /**
+     * Updates the isFixed status of all tiles on the board to match their current positions.
+     * <p>
+     * This method is called after a forced shift (PUSH_FIXED bonus) to ensure that tiles
+     * have the correct isFixed property based on their new position rather than their
+     * original position. A position is fixed if both row and column indices are even.
+     * </p>
+     * <p>
+     * Since Tile objects are immutable with a final isFixed field, this method creates
+     * new Tile instances with the correct isFixed value when necessary.
+     * </p>
+     */
+    private void updateTileFixedStates() {
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                boolean shouldBeFixed = isPositionFixed(r, c);
+                Tile currentTile = tiles[r][c];
+
+                if (currentTile.isFixed() != shouldBeFixed) {
+                    tiles[r][c] = currentTile.withFixedStatus(shouldBeFixed);
+                }
+            }
+        }
+    }
+
+    /**
+     * Determines if a board position should have a fixed tile.
+     * <p>
+     * A position is fixed if both the row and column indices are even.
+     * This matches the standard Crazy Labyrinth board layout where fixed
+     * positions form a grid at even coordinates.
+     * </p>
+     * @param row the row index
+     * @param col the column index
+     * @return true if the position should have a fixed tile, false otherwise
+     */
+    private boolean isPositionFixed(int row, int col) {
+        return row % 2 == 0 && col % 2 == 0;
     }
 }

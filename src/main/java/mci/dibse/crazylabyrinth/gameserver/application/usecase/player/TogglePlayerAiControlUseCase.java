@@ -1,12 +1,15 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerControlStrategyChangedEvent;
+import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerInfoChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
 import mci.dibse.crazylabyrinth.gameserver.application.model.enums.PlayerControlStrategy;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,6 +21,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class TogglePlayerAiControlUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(TogglePlayerAiControlUseCase.class);
 
     /**
      * Repository for persisting and retrieving game state.
@@ -35,18 +40,26 @@ public class TogglePlayerAiControlUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
+     * Service for game-level locking to prevent race conditions.
+     */
+    private final GameLockService gameLockService;
+
+    /**
      * Constructs a TogglePlayerAiControlUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param playerContextService unified service for player context
      * @param applicationEventPublisher event publisher
+     * @param gameLockService service for game-level locking to prevent race conditions
      */
     public TogglePlayerAiControlUseCase(
             GameRepositoryPort gameRepository,
             PlayerContextService playerContextService,
-            ApplicationEventPublisher applicationEventPublisher) {
+            ApplicationEventPublisher applicationEventPublisher,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.playerContextService = playerContextService;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.gameLockService = gameLockService;
     }
 
     /**
@@ -55,25 +68,37 @@ public class TogglePlayerAiControlUseCase {
      * Updates the player's control strategy to either AI or HUMAN and publishes
      * an event to notify clients of the change.
      * </p>
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerId the ID of the player
      * @param enabled true to enable AI control, false for human control
+     * @throws ApplicationException if game is not initialized
      */
     public void execute(String playerId, boolean enabled) {
-        throwIfGameNotInitialized();
+        gameLockService.executeWithLock(() -> {
+            Game game = getGameOrThrow();
 
-        PlayerControlStrategy strategy = enabled
-                ? PlayerControlStrategy.AI
-                : PlayerControlStrategy.HUMAN;
+            var player = game.getPlayer(playerId);
 
-        playerContextService.setControlStrategy(playerId, strategy);
+            PlayerControlStrategy strategy = enabled
+                    ? PlayerControlStrategy.AI
+                    : PlayerControlStrategy.HUMAN;
 
-        applicationEventPublisher.publish(new PlayerControlStrategyChangedEvent(playerId, strategy));
+            log.info("Toggling player AI control: playerId={}, enabled={}, strategy={}",
+                    playerId, enabled, strategy);
+
+            playerContextService.setControlStrategy(player.getId(), strategy);
+
+            applicationEventPublisher.publish(new PlayerInfoChangedEvent(player));
+        });
     }
 
-    private void throwIfGameNotInitialized() {
+    private Game getGameOrThrow() {
         Game game = gameRepository.getGame();
         if (game == null) {
-            throw new GameException.GeneralGameException("Game not initialized.");
+            throw new ApplicationException("Game not initialized.");
         }
+        return game;
     }
 }

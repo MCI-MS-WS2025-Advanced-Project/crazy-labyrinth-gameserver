@@ -1,441 +1,259 @@
-# Crazy Labyrinth - Game Server
+# The Amazing Labyrinth - Game Server
 
-Das verrückte Labyrinth - A multiplayer WebSocket-based game server built with Spring Boot.
+A real-time multiplayer game server implementation of "The Amazing Labyrinth" board game using WebSocket communication. Built with Spring Boot and following Clean Architecture principles.
 
-## Table of Contents
+## 📋 Overview
 
-- [Prerequisites](#prerequisites)
-- [Project Setup](#project-setup)
-- [Building the Application](#building-the-application)
-- [Running the Application](#running-the-application)
-- [Development](#development)
-- [Project Information](#project-information)
-- [Application Properties](#application-properties)
+This game server manages multiplayer game sessions of The Amazing Labyrinth, handling lobby management, game state synchronization, turn-based gameplay, AI players, bonus mechanics, and achievements. All communication happens over a single WebSocket connection using a type-discriminated message protocol.
 
----
+## 🚀 Quick Start
 
-## Prerequisites
+### Prerequisites
 
-Before you can build and run this application, ensure you have the following installed:
+- **Java 25** or higher
+- **Maven 3.6+** (wrapper included)
+- Optional: [just](https://github.com/casey/just) command runner
 
-### Required
+### Running the Server
 
-- **Java Development Kit (JDK) 21 or higher**
-  - Download from [Oracle](https://www.oracle.com/java/technologies/downloads/) or [Adoptium](https://adoptium.net/)
-  - Verify installation: `java -version`
-  - Should show version 21 or higher
-
-### Optional
-
-- **Maven 3.6.3+** (Optional - the project includes Maven Wrapper)
-  - The project includes `mvnw` (Maven Wrapper) scripts, so you don't need to install Maven separately
-  - If you prefer to use your own Maven installation, ensure it's version 3.6.3 or higher
-
-### Operating System Support
-
-- ✅ macOS
-- ✅ Linux
-- ✅ Windows
-
----
-
-## Project Setup
-
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-cd crazy-labyrinth-gameserver
-```
-
-### 2. Make Maven Wrapper Executable (macOS/Linux only)
-
-```bash
-chmod +x mvnw
-```
-
-This step is automatically done if you follow the build instructions below.
-
-### 3. Verify Maven Wrapper
-
-Test that Maven Wrapper is working correctly:
-
-```bash
-./mvnw --version
-```
-
-**Expected output:**
-```
-Apache Maven 3.6.3 (or higher)
-Maven home: ...
-Java version: 21 (or higher)
-```
-
-**Windows users:** Use `mvnw.cmd` instead of `./mvnw`
-
----
-
-## Building the Application
-
-### Clean Build
-
-Remove previous build artifacts and compile from scratch:
-
-```bash
-./mvnw clean compile
-```
-
-**What this does:**
-- Deletes the `target/` directory
-- Downloads all required dependencies (first time only)
-- Compiles 52 Java source files
-- Places compiled `.class` files in `target/classes/`
-
-**Build time:** ~1-2 seconds (after initial dependency download)
-
----
-
-### Create Executable JAR
-
-Build a complete, executable JAR file with all dependencies included:
-
-```bash
-./mvnw package -DskipTests
-```
-
-**What this does:**
-- Runs `clean` and `compile` phases
-- Packages the application into an executable JAR
-- Includes all Spring Boot dependencies
-- Creates: `target/gameserver-0.0.1.jar`
-
-**Build time:** ~3-4 seconds (after initial dependency download)
-
-**Output files:**
-- `target/gameserver-0.0.1.jar` - Executable Spring Boot JAR (main artifact)
-- `target/gameserver-0.0.1.jar.original` - Thin JAR without dependencies
-
----
-
-### Build with Tests
-
-Run all tests during the build:
-
-```bash
-./mvnw package
-```
-
-**Note:** Currently, there are no test classes in the project, so this behaves the same as `-DskipTests`.
-
----
-
-## Running the Application
-
-### Method 1: Run the JAR File (Recommended for Production)
-
-After building the JAR file:
-
-```bash
-java -jar target/gameserver-0.0.1.jar
-```
-
-### Method 2: Run with Maven (Development)
-
-Run directly without creating a JAR:
-
+Using Maven wrapper:
 ```bash
 ./mvnw spring-boot:run
 ```
 
-### Verify Application is Running
-
-When the application starts successfully, you should see:
-
-```
-  .   ____          _            __ _ _
- /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
-( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
- \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
-  '  |____| .__|_| |_|_| |_\__, | / / / /
- =========|_|==============|___/=/_/_/_/
- :: Spring Boot ::                (v3.5.7)
-
-...
-Tomcat started on port 9000 (http) with context path '/'
-Started GameServerApplication in X.XXX seconds
-```
-
-**Server details:**
-- **HTTP Port:** 9000
-- **WebSocket Endpoint:** `ws://localhost:9000/game`
-- **Health Check:** `http://localhost:9000/actuator/health` (if actuator is enabled)
-
-### Stop the Application
-
-Press `Ctrl+C` in the terminal where the application is running.
-
----
-
-## Development
-
-### Architecture & Project Structure
-
-The project follows Clean Architecture principles, separating concerns into strict layers:
-
-```
-crazy-labyrinth-gameserver/
-├── src/main/java/mci/dibse/crazylabyrinth/gameserver/
-│   ├── GameServerApplication.java    # Main entry point
-│   │
-│   ├── application/                  # [LAYER] Use Cases & Ports (Orchestration)
-│   │   ├── dto/                      # Data Transfer Objects (API Contracts)
-│   │   │   ├── message/              # WebSocket Commands & Events
-│   │   │   └── model/                # API-specific models
-│   │   └── service/                  # Application Services (Gameplay, Lobby, etc.)
-│   │
-│   ├── domain/                       # [LAYER] Business Logic (The Core)
-│   │   ├── exception/                # Domain-specific exceptions
-│   │   ├── factory/                  # Factories for complex object creation
-│   │   ├── model/                    # Rich Entities (Game, Board, Player)
-│   │   ├── repository/               # Repository Interfaces (Ports)
-│   │   └── service/                  # Domain Services (Algorithms like PathFinding)
-│   │
-│   ├── infrastructure/               # [LAYER] Adapters & Implementations
-│   │   ├── ai/                       # AI Bot Implementations
-│   │   ├── config/                   # Spring Configuration (Beans, Wiring)
-│   │   ├── management/               # Management Server Client (HTTP)
-│   │   ├── messaging/                # WebSocket Output Adapters
-│   │   ├── persistence/              # In-Memory Storage Implementation
-│   │   ├── scheduling/               # Timer/TaskScheduler Implementation
-│   │   └── websocket/                # Raw WebSocket Session Management
-│   │
-│   ├── presentation/                 # [LAYER] Entry Points (Controllers)
-│   │   └── GameWebSocketHandler.java # WebSocket Controller & Dispatcher
-│   │
-│   └── shared/                       # [KERNEL] Shared Enums & Value Objects
-│       └── model/                    # Coordinates, Direction, Color, etc.
-```
-
-### Code Formatting
-
-This project uses [Spotless](https://github.com/diffplug/spotless) with Google Java Format (AOSP style).
-
-**Apply code formatting:**
+Using just (recommended):
 ```bash
-./mvnw spotless:apply
+just run
 ```
 
-**Check code formatting:**
-```bash
-./mvnw spotless:check
-```
+The server will start on `ws://localhost:9000/game` by default.
 
-**Formatting rules:**
-- Google Java Format v1.32.0
-- AOSP (Android Open Source Project) style
-- Long strings are reflowed
-- Javadoc formatting is disabled
-
----
-
-### Common Maven Commands
-
-| Command | Description |
-|---------|-------------|
-| `./mvnw clean` | Delete build artifacts |
-| `./mvnw compile` | Compile source code |
-| `./mvnw test` | Run tests |
-| `./mvnw package` | Create JAR file |
-| `./mvnw spring-boot:run` | Run application |
-| `./mvnw spotless:apply` | Format code |
-| `./mvnw spotless:check` | Check formatting |
-| `./mvnw dependency:tree` | Show dependency tree |
-| `./mvnw clean install` | Build and install to local Maven repo |
-
----
-
-## Project Information
-
-### Technology Stack
-
-- **Framework:** Spring Boot 3.5.7
-- **Java Version:** 21
-- **Build Tool:** Maven 3.6.3+
-- **WebSocket Support:** Spring WebSocket
-- **JSON Processing:** Jackson
-- **Web Server:** Embedded Tomcat
-
-### Dependencies
-
-**Core Dependencies:**
-- `spring-boot-starter` - Core Spring Boot functionality
-- `spring-boot-starter-websocket` - WebSocket support
-- `spring-boot-starter-web` - Web and REST functionality
-- `jackson-databind` - JSON serialization/deserialization
-- `lombok` - Reduces boilerplate code for Java classes (getters, setters, constructors, etc.)
-
-**Test Dependencies:**
-- `spring-boot-starter-test` - Testing framework
-
-**Build Plugins:**
-- `spring-boot-maven-plugin` - Creates executable JAR
-- `spotless-maven-plugin` - Code formatting
-
-### Maven Coordinates
-
-```xml
-<groupId>mci.dibse.crazylabyrinth</groupId>
-<artifactId>gameserver</artifactId>
-<version>0.0.1</version>
-```
-
----
-
-## Troubleshooting
-
-### Issue: `Permission denied: ./mvnw`
-
-**Solution (macOS/Linux):**
-```bash
-chmod +x mvnw
-```
-
-### Issue: `JAVA_HOME not set`
-
-**Solution (macOS/Linux):**
-```bash
-export JAVA_HOME=$(/usr/libexec/java_home)
-```
-
-**Solution (Windows):**
-```cmd
-set JAVA_HOME=C:\Program Files\Java\jdk-21
-```
-
-### Issue: Build fails with "Unsupported class file major version"
-
-**Cause:** Using an older Java version than required (JDK 21+)
-
-**Solution:** Install JDK 21 or higher and ensure `JAVA_HOME` points to it.
-
-### Issue: Port 9000 already in use
-
-**Solution:** Either stop the process using port 9000, or change the port:
-```bash
-java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
-```
-
-### Issue: Build takes a long time on first run
-
-**Cause:** Maven is downloading all dependencies for the first time.
-
-**Solution:** This is normal. Subsequent builds will be much faster as dependencies are cached in `~/.m2/repository/`
-
----
-
-## Quick Start Summary
+### Building
 
 ```bash
-# 1. Clone and navigate to project
-cd crazy-labyrinth-gameserver
+# With Maven
+./mvnw clean install
 
-# 2. Make wrapper executable (macOS/Linux)
-chmod +x mvnw
-
-# 3. Build the application
-./mvnw clean package -DskipTests
-
-# 4. Run the application
-java -jar target/gameserver-0.0.1.jar
-
-# 5. Connect to WebSocket
-# ws://localhost:9000/game
+# With just
+just build
 ```
 
----
+### Testing
 
-## Application Properties
+```bash
+# Run all tests
+./mvnw test
 
-The following properties can be configured in `src/main/resources/application.properties` to customize the behavior of the Amazing Labyrinth Game Server:
-
-### Application Name
-```
-spring.application.name=amazing-labyrinth-gameserver
-```
-
-### GameServer Configuration
-```
-game.server.version=1.0.0
-game.server.protocol-version=1.0.0
-game.server.motd=Welcome to The Amazing Labyrinth!
+# With just
+just test
 ```
 
-### WebSocket Configuration
+### Code Quality
+
+This project uses Spotless with Google Java Format (AOSP style):
+
+```bash
+# Check formatting
+just check
+
+# Apply formatting
+just format
 ```
-game.server.websocket.endpoint=/game
+
+## 🎮 Game Features
+
+- **Lobby System**: Up to 4 players per game with admin controls
+- **Real-time Gameplay**: Turn-based with configurable time limits
+- **AI Players**: Toggle AI control for any player during the game
+- **Bonus Items**: Special abilities (Beam, Swap, Push Fixed, Push Twice)
+- **Achievements**: Track player accomplishments (Runner, Pusher)
+- **Reconnection**: Players can reconnect during active games
+- **Configurable Board**: Flexible board sizes and treasure counts
+- **Management Integration**: Optional registration with management server
+
+## ⚙️ Configuration
+
+Configuration is managed via `application.properties`. Key settings:
+
+### Server Configuration
+```properties
 game.server.websocket.port=9000
+game.server.websocket.endpoint=/game
 game.server.websocket.allowed-origins=*
 ```
 
-### Spring Boot Configuration
-```
-server.port=${game.server.websocket.port:9000}
-```
-
 ### Game Settings
-```
+```properties
 game.lobby.max-players=4
 game.player-timeout.seconds=30
-game.default.board-size.rows=7
-game.default.board-size.cols=7
-game.default.treasure-count=8
-game.default.bonus-count=3
-game.default.game-duration.seconds=1800
 ```
 
-### Logging
+### AI Player Settings
+```properties
+game.ai.push-delay-ms=1000
+game.ai.move-delay-ms=2000
 ```
-logging.level.mci.dibse.crazylabyrinth=DEBUG
-logging.level.org.springframework.web.socket=DEBUG
-```
-> **Note:** Logging configuration can be adjusted for debugging and monitoring purposes.
 
-### Management Server Configuration
+### Connection Management
+```properties
+game.connection.auth-timeout.seconds=10
+game.connection.reconnect-timeout.seconds=30
 ```
-# Set the URL of the management server (leave empty to disable)
-management.server.url=
-# Auto-register on startup (requires management.server.url to be set)
+
+### Management Server Integration (Optional)
+```properties
+management.server.url=https://mgmt.dvl.spalx.dev
 management.server.auto-register=true
-# Server name to display in the management server
-management.server.name=Amazing Labyrinth Game Server by Group 5
-management.server.heartbeat.interval.seconds=15
+management.server.name=Group 05 | LOCAL
+management.server.heartbeat.interval.seconds=5
 management.server.request.timeout.milliseconds=5000
-# WebSocket URI that clients should use to connect (e.g., ws://your-server.com:9000/game)
-# If left empty, the server will auto-detect its IP address and construct the URI
-# Auto-detection format: ws://<detected-ip>:<game.server.websocket.port><game.server.websocket.allowed-origins>
 management.server.uri=
+management.server.use-public-ip=false
 ```
 
-Add these properties to your `application.properties` file to configure the server as needed.
+See [Configuration Guide](docs/CONFIGURATION.md) for detailed options.
 
-To override properties at runtime:
+## 🏗️ Architecture
+
+This project follows **Hexagonal Architecture** (Ports and Adapters) with clear separation of concerns:
+
+```
+├── domain/          # Core business logic (entities, services, events)
+├── application/     # Use cases, commands, application services
+├── infrastructure/  # External adapters (persistence, timers, connections)
+└── presentation/    # WebSocket handler, DTOs, mappers
+```
+
+Key architectural decisions:
+- **Domain-Driven Design**: Rich domain models with business logic
+- **Event-Driven**: Domain and application events for decoupling
+- **CQRS-lite**: Command objects for write operations
+- **Dependency Inversion**: Domain defines ports, infrastructure implements
+
+See [Architecture Documentation](docs/ARCHITECTURE.md) for detailed design decisions.
+
+## 📡 API Protocol
+
+The server implements a WebSocket-based API with JSON messages. All messages use a `type` field as discriminator.
+
+### Client → Server (Commands)
+- `CONNECT` - Join lobby or reconnect
+- `START_GAME` - Admin starts the game
+- `ROTATE_TILE` - Rotate spare tile
+- `PUSH_TILE` - Push tile into board
+- `MOVE_PAWN` - Move player pawn
+- `USE_*` - Activate bonus abilities
+- `TOGGLE_AI` - Enable/disable AI control
+
+### Server → Client (Events)
+- `SERVER_INFO` - Server metadata on connection
+- `CONNECT_ACK` - Connection confirmation with player ID
+- `LOBBY_STATE` - Player list updates
+- `GAME_STARTED` - Game initialization
+- `GAME_STATE_UPDATE` - Full state synchronization
+- `NEXT_TREASURE` - Target assignment
+- `ACTION_ERROR` - Command failures
+- `GAME_OVER` - Final results
+
+Full API specification: [gameserver-spec.yaml](docs/messaging-spec.yaml) (AsyncAPI 2.6.0)
+
+## 🧪 Testing
+
+The project includes comprehensive test coverage:
+
+- **Unit Tests**: Domain logic, services, use cases
+- **Integration Tests**: WebSocket handlers, repositories
+- **Event Structure Tests**: Verify event consistency
+
+See [Testing Guide](docs/TESTING.md) for testing strategies and examples.
+
+## 📦 Project Structure
+
+```
+crazy-labyrinth-gameserver/
+├── doc/                       # API specifications
+├── docs/                      # Additional documentation
+├── src/
+│   ├── main/
+│   │   ├── java/.../gameserver/
+│   │   │   ├── application/   # Use cases, commands, facades
+│   │   │   ├── domain/        # Core business logic
+│   │   │   ├── infrastructure/# External adapters
+│   │   │   └── presentation/  # WebSocket layer
+│   │   └── resources/
+│   │       └── application.properties
+│   └── test/                  # Test suite
+├── justfile                   # Task runner commands
+├── pom.xml                    # Maven configuration
+└── README.md
+```
+
+## 🔧 Development
+
+### Available Commands (just)
 
 ```bash
-java -jar target/gameserver-0.0.1.jar --game.server.websocket.port=8080
+just build      # Clean build with tests
+just run        # Start the server
+just test       # Run test suite
+just check      # Check code formatting
+just format     # Apply code formatting
+just clean      # Clean build artifacts
 ```
 
-Or with Maven:
+### Development Workflow
 
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--game.server.websocket.port=8080"
-```
+1. Make changes to source code
+2. Run `just format` to apply code style
+3. Run `just test` to verify tests pass
+4. Run `just build` for full verification
+5. Run `just run` to test locally
+
+## 📚 Additional Documentation
+
+- [Architecture & Design](docs/ARCHITECTURE.md) - Detailed architecture, patterns, and decisions
+- [Configuration Guide](docs/CONFIGURATION.md) - Complete configuration reference
+- [Testing Guide](docs/TESTING.md) - Testing strategies and best practices
+- [API Specification](docs/messaging-spec.yaml) - Complete WebSocket API documentation
+- [Deployment Guide](docs/DEPLOYMENT.md) - Production deployment instructions
+
+## 🤝 Contributing
+
+1. Ensure code follows Google Java Format (AOSP style)
+2. Write tests for new features
+3. Update documentation for API changes
+4. Run `just check` before committing
+
+## 📄 License
+
+This project is part of the MCI DiBSE Master (Digital Business & Software Engineering) course project at MCI | The Entrepreneurial School®.
+
+**Academic Use Only** - This software is developed as part of academic coursework and is not licensed for commercial use or redistribution without explicit permission from the authors and MCI.
+
+## 🆘 Support & Troubleshooting
+
+### Common Issues
+
+**Server won't start**
+- Check if port 9000 is available
+- Verify Java 25 is installed
+- Review logs in console output
+
+**WebSocket connection fails**
+- Verify correct URL: `ws://localhost:9000/game`
+- Check firewall settings
+- Ensure allowed origins in configuration
+
+**Tests fail**
+- Run `just clean` before `just build`
+- Ensure no other instance is running
+
+See [Troubleshooting Guide](docs/TROUBLESHOOTING.md) for more details.
 
 ---
 
-## License
+**Version**: 1.0.0  
+**Protocol Version**: 1.0.0  
+**Spring Boot**: 3.5.7  
+**Java**: 25
 
-[TODO]
-
-## Contributors
-
-[ATODO]

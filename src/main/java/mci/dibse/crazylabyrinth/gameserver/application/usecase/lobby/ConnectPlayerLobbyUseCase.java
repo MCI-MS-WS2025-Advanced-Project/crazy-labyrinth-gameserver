@@ -4,16 +4,20 @@ import mci.dibse.crazylabyrinth.gameserver.application.command.ConnectCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.event.LobbyStateChangedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.PlayerConnectedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
-import mci.dibse.crazylabyrinth.gameserver.application.mapper.ApplicationDTOMapper;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.GameAlreadyStartedException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.LobbyFullException;
+import mci.dibse.crazylabyrinth.gameserver.application.exception.UsernameTakenException;
 import mci.dibse.crazylabyrinth.gameserver.application.service.ApplicationLifecycleService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.PlayerContextService;
-import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.factory.GameFactory;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.PlayerColor;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +32,8 @@ import java.util.UUID;
  */
 @Service
 public class ConnectPlayerLobbyUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(ConnectPlayerLobbyUseCase.class);
 
     /**
      * Repository for persisting and retrieving game state.
@@ -55,14 +61,14 @@ public class ConnectPlayerLobbyUseCase {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     /**
-     * Mapper for transforming models to DTOs.
-     */
-    private final ApplicationDTOMapper applicationDtoMapper;
-
-    /**
      * Maximum number of concurrent players allowed in a game.
      */
     private final Integer maxPlayers;
+
+    /**
+     * Service for game-level locking to prevent race conditions.
+     */
+    private final GameLockService gameLockService;
 
     /**
      * Constructs a ConnectPlayerUseCase with required dependencies.
@@ -71,8 +77,8 @@ public class ConnectPlayerLobbyUseCase {
      * @param playerContextService unified service for player context
      * @param lifecycleCoordinator coordinator for lifecycle transitions
      * @param applicationEventPublisher event publisher
-     * @param applicationDtoMapper mapper for models to DTOs
      * @param maxPlayers maximum players configuration
+     * @param gameLockService service for game-level locking to prevent race conditions
      */
     public ConnectPlayerLobbyUseCase(
             GameRepositoryPort gameRepository,
@@ -80,15 +86,15 @@ public class ConnectPlayerLobbyUseCase {
             PlayerContextService playerContextService,
             ApplicationLifecycleService lifecycleCoordinator,
             ApplicationEventPublisher applicationEventPublisher,
-            ApplicationDTOMapper applicationDtoMapper,
-            @Value("${game.lobby.max-players}") Integer maxPlayers) {
+            @Value("${game.lobby.max-players}") Integer maxPlayers,
+            GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.gameFactory = gameFactory;
         this.playerContextService = playerContextService;
         this.lifecycleCoordinator = lifecycleCoordinator;
         this.applicationEventPublisher = applicationEventPublisher;
-        this.applicationDtoMapper = applicationDtoMapper;
         this.maxPlayers = maxPlayers;
+        this.gameLockService = gameLockService;
     }
 
     /**
@@ -98,38 +104,55 @@ public class ConnectPlayerLobbyUseCase {
      * validates username uniqueness, assigns an available color, creates or reuses
      * a lobby, generates an identifier token, and publishes events to notify other clients.
      * </p>
+     * <p>
+     * Wrapped with game-level lock to prevent race conditions.
+     * </p>
      * @param playerIdToAssign the player ID to assign to the new player
      * @param cmd the connect command with player information
      * @return the player ID of the newly connected player
-     * @throws GameException.GeneralGameException if validation fails
+     * @throws GameAlreadyStartedException if the game has already started
+     * @throws LobbyFullException if the lobby is full
+     * @throws UsernameTakenException if the username is already taken
+     * @throws IllegalArgumentException if the username is empty or null
      */
     public String execute(String playerIdToAssign, ConnectCommand cmd) {
-        Game game = getOrCreateLobby();
+        log.debug("Executing ConnectPlayerLobbyUseCase: username={}", cmd.username());
 
-        validateCanJoin(game);
-        validateUsername(game, cmd.username());
+        return gameLockService.executeWithLock(() -> {
+            Game game = getOrCreateLobby();
 
-        boolean isAdmin = game.getPlayers().isEmpty();
-        String newPlayerId = playerIdToAssign != null ? playerIdToAssign : UUID.randomUUID().toString();
-        PlayerColor assignedColor = assignNextAvailableColor(game);
+            validateCanJoin(game);
+            validateUsername(game, cmd.username());
 
-        Player newPlayer = new Player(newPlayerId, cmd.username(), assignedColor);
-        game.addPlayer(newPlayer);
-        gameRepository.save(game);
+            boolean isAdmin = game.getPlayers().isEmpty();
+            String newPlayerId = playerIdToAssign != null ? playerIdToAssign : UUID.randomUUID().toString();
+            PlayerColor assignedColor = assignNextAvailableColor(game);
 
-        playerContextService.registerPlayer(newPlayerId, isAdmin);
+            log.info("Adding player to lobby: playerId={}, username={}, color={}, isAdmin={}",
+                    newPlayerId, cmd.username(), assignedColor, isAdmin);
 
-        String identifierToken = playerContextService.generateToken(newPlayerId);
+            Player newPlayer = new Player(newPlayerId, cmd.username(), assignedColor);
+            game.addPlayer(newPlayer);
+            gameRepository.save(game);
 
-        publishEvents(newPlayerId, identifierToken, game);
+            playerContextService.registerPlayer(newPlayerId, isAdmin);
 
-        return newPlayerId;
+            String identifierToken = playerContextService.generateToken(newPlayerId);
+
+            publishEvents(newPlayerId, identifierToken, game);
+
+            log.debug("Player successfully added to lobby: playerId={}, totalPlayers={}",
+                    newPlayerId, game.getPlayerCount());
+
+            return newPlayerId;
+        });
     }
 
     private Game getOrCreateLobby() {
         Game game = gameRepository.getGame();
 
         if (game == null) {
+            log.info("Creating new game lobby");
             lifecycleCoordinator.prepareForNewLobby();
             game = gameFactory.createLobby();
             gameRepository.save(game);
@@ -141,17 +164,17 @@ public class ConnectPlayerLobbyUseCase {
 
     private void validateCanJoin(Game game) {
         if (game.getStatus() != GameStatus.LOBBY) {
-            throw new GameException.GeneralGameException("Cannot join a game in progress.");
+            throw new GameAlreadyStartedException("Cannot join a game in progress.");
         }
 
         if (game.getPlayers().size() >= maxPlayers) {
-            throw new GameException.GeneralGameException("Lobby is full.");
+            throw new LobbyFullException("Lobby is full.");
         }
     }
 
     private void validateUsername(Game game, String username) {
         if (username == null || username.trim().isEmpty()) {
-            throw new GameException.GeneralGameException("Username cannot be empty.");
+            throw new IllegalArgumentException("Username cannot be empty.");
         }
 
         String trimmedUsername = username.trim();
@@ -159,21 +182,31 @@ public class ConnectPlayerLobbyUseCase {
                 .anyMatch(p -> p.getName() != null && p.getName().equalsIgnoreCase(trimmedUsername));
 
         if (usernameTaken) {
-            throw new GameException.GeneralGameException("Username already taken.");
+            throw new UsernameTakenException("Username already taken.");
         }
     }
 
 
     private PlayerColor assignNextAvailableColor(Game game) {
-        int count = game.getPlayerCount();
         PlayerColor[] colors = PlayerColor.values();
+
+        for (PlayerColor color : colors) {
+            boolean colorInUse = game.getPlayers().stream()
+                    .anyMatch(p -> p.getColor() == color);
+            if (!colorInUse) {
+                return color;
+            }
+        }
+
+        int count = game.getPlayerCount();
         return colors[count % colors.length];
     }
 
-    private void publishEvents(String playerId, String identifierToken, Game game) {
+    private void publishEvents(
+            String playerId,
+            String identifierToken,
+            Game game) {
         applicationEventPublisher.publish(new PlayerConnectedEvent(playerId, identifierToken));
-        applicationEventPublisher.publish(new LobbyStateChangedEvent(
-                applicationDtoMapper.getPlayerWithSessionState(game)
-        ));
+        applicationEventPublisher.publish(new LobbyStateChangedEvent(game.getPlayers()));
     }
 }

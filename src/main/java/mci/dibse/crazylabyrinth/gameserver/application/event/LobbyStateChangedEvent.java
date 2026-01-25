@@ -1,6 +1,6 @@
 package mci.dibse.crazylabyrinth.gameserver.application.event;
 
-import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerWithSessionState;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
 
 import java.util.List;
 
@@ -16,13 +16,13 @@ public class LobbyStateChangedEvent extends ApplicationEvent {
     /**
      * The updated list of players with current session state.
      */
-    private final List<PlayerWithSessionState> players;
+    private final List<Player> players;
 
     /**
      * Constructs a LobbyStateChangedEvent with the updated player list.
      * @param players the list of players with their session state
      */
-    public LobbyStateChangedEvent(List<PlayerWithSessionState> players) {
+    public LobbyStateChangedEvent(List<Player> players) {
         super();
         this.players = players;
     }
@@ -31,7 +31,7 @@ public class LobbyStateChangedEvent extends ApplicationEvent {
      * Returns the updated list of players with their session state.
      * @return the list of players
      */
-    public List<PlayerWithSessionState> getPlayers() {
+    public List<Player> getPlayers() {
         return players;
     }
 }

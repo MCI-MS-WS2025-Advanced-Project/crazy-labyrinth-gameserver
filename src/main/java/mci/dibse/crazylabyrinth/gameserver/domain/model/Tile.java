@@ -31,7 +31,7 @@ public class Tile {
     /**
      * The treasure contained on this tile, if any. Null if the tile has no treasure.
      */
-    private final Treasure treasure;
+    private Treasure treasure;
 
     /**
      * The set of directions representing the tile's current entrance configuration.
@@ -62,6 +62,34 @@ public class Tile {
         this.isFixed = isFixed;
         rotateToOrientation(initialEntrances);
     }
+    /**
+     * Rotates the tile 90 degrees clockwise.
+     * <p>
+     * It calculates the new entrance positions based on a standard clockwise rotation
+     * (UP -> RIGHT -> DOWN -> LEFT) and updates the tile's orientation.
+     * </p>
+     */
+    public void rotateClockwise() {
+        List<Direction> newEntrances = new java.util.ArrayList<>();
+
+        for (Direction dir : this.entrances) {
+            newEntrances.add(getNextClockwiseDirection(dir));
+        }
+
+        rotateToOrientation(newEntrances);
+    }
+
+    /**
+     * Helper method to map a direction to its 90-degree clockwise counterpart.
+     */
+    private Direction getNextClockwiseDirection(Direction dir) {
+        return switch (dir) {
+            case UP -> Direction.RIGHT;
+            case RIGHT -> Direction.DOWN;
+            case DOWN -> Direction.LEFT;
+            case LEFT -> Direction.UP;
+        };
+    }
 
     /**
      * Rotates this tile to a new orientation by updating its entrance configuration.
@@ -84,6 +112,13 @@ public class Tile {
      */
     public void removeBonus() {
         this.bonus = null;
+    }
+
+    /**
+     * Removes the treasure from this tile.
+     */
+    public void removeTreasure() {
+        this.treasure = null;
     }
 
     /**
@@ -133,5 +168,19 @@ public class Tile {
      */
     public boolean hasExit(Direction dir) {
         return entrances.contains(dir);
+    }
+
+    /**
+     * Creates a copy of this tile with a different fixed status.
+     * <p>
+     * Used when tiles are moved to different positions during board shifts,
+     * particularly after a PUSH_FIXED bonus, to ensure the isFixed property
+     * reflects the tile's new position rather than its original position.
+     * </p>
+     * @param newIsFixed the new fixed status for the copied tile
+     * @return a new Tile instance with the same properties except for isFixed
+     */
+    public Tile withFixedStatus(boolean newIsFixed) {
+        return new Tile(this.shape, List.copyOf(this.entrances), this.treasure, this.bonus, newIsFixed);
     }
 }

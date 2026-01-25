@@ -5,11 +5,14 @@ import mci.dibse.crazylabyrinth.gameserver.application.usecase.game.StartGameUse
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteBonusUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteRotateTileUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.ConnectPlayerLobbyUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.lobby.DisconnectPlayerLobbyUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.ReconnectPlayerGameUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.DisconnectPlayerGameUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.player.TogglePlayerAiControlUseCase;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,11 +23,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameApplicationFacade {
 
+    private static final Logger log = LoggerFactory.getLogger(GameApplicationFacade.class);
+
     private final ConnectPlayerLobbyUseCase connectPlayerLobbyUseCase;
     private final ReconnectPlayerGameUseCase reconnectPlayerGameUseCase;
     private final DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase;
     private final StartGameUseCase startGameUseCase;
     private final TogglePlayerAiControlUseCase togglePlayerAiControlUseCase;
+    private final ExecuteRotateTileUseCase executeRotateTileUseCase;
     private final ExecutePushTileUseCase executePushTileUseCase;
     private final ExecuteMovePawnUseCase executeMovePawnUseCase;
     private final ExecuteBonusUseCase executeBonusUseCase;
@@ -39,6 +45,7 @@ public class GameApplicationFacade {
             DisconnectPlayerLobbyUseCase disconnectPlayerLobbyUseCase,
             StartGameUseCase startGameUseCase,
             TogglePlayerAiControlUseCase togglePlayerAiControlUseCase,
+            ExecuteRotateTileUseCase executeRotateTileUseCase,
             ExecutePushTileUseCase executePushTileUseCase,
             ExecuteMovePawnUseCase executeMovePawnUseCase,
             ExecuteBonusUseCase executeBonusUseCase,
@@ -48,6 +55,7 @@ public class GameApplicationFacade {
         this.disconnectPlayerLobbyUseCase = disconnectPlayerLobbyUseCase;
         this.startGameUseCase = startGameUseCase;
         this.togglePlayerAiControlUseCase = togglePlayerAiControlUseCase;
+        this.executeRotateTileUseCase = executeRotateTileUseCase;
         this.executePushTileUseCase = executePushTileUseCase;
         this.executeMovePawnUseCase = executeMovePawnUseCase;
         this.executeBonusUseCase = executeBonusUseCase;
@@ -64,21 +72,34 @@ public class GameApplicationFacade {
      * @return the player ID
      */
     public String connectPlayer(String playerIdToAssign, ConnectCommand command) {
-        return connectPlayerLobbyUseCase.execute(playerIdToAssign, command);
+        log.info("Connecting player: username={}", command.username());
+        String playerId = connectPlayerLobbyUseCase.execute(playerIdToAssign, command);
+        log.info("Player connected successfully: playerId={}", playerId);
+        return playerId;
     }
 
+    /**
+     * Handles a player reconnecting to an ongoing game.
+     *
+     * @param identifierToken the identifier token for reconnection
+     * @return the player ID associated with the token
+     */
     public String reconnectPlayer(String identifierToken) {
-        return reconnectPlayerGameUseCase.execute(identifierToken);
+        log.info("Attempting player reconnection with token");
+        String playerId = reconnectPlayerGameUseCase.execute(identifierToken);
+        log.info("Player reconnected successfully: playerId={}", playerId);
+        return playerId;
     }
 
     /**
      * Handles a player disconnecting from the game.
      *
-     * @param command the disconnect command with player ID
+     * @param command the disconnect command with player ID and intentional flag
      */
     public void disconnectPlayer(DisconnectCommand command) {
+        log.info("Disconnecting player: playerId={}, intentional={}", command.playerId(), command.intentional());
         disconnectPlayerLobbyUseCase.execute(command.playerId());
-        disconnectPlayerGameUseCase.execute(command.playerId());
+        disconnectPlayerGameUseCase.execute(command.playerId(), command.intentional());
     }
 
     // ========== Game Management Operations ==========
@@ -89,7 +110,10 @@ public class GameApplicationFacade {
      * @param command the start game command with admin player ID and configuration
      */
     public void startGame(StartGameCommand command) {
+        log.info("Starting game: adminPlayerId={}, boardSize={}x{}",
+                command.adminPlayerId(), command.boardSize().rows(), command.boardSize().cols());
         startGameUseCase.execute(command.adminPlayerId(), command);
+        log.info("Game started successfully");
     }
 
     /**
@@ -98,10 +122,21 @@ public class GameApplicationFacade {
      * @param command the toggle AI command with player ID
      */
     public void toggleAiControl(ToggleAICommand command) {
+        log.info("Toggling AI control: playerId={}, enabled={}", command.playerId(), command.enabled());
         togglePlayerAiControlUseCase.execute(command.playerId(), command.enabled());
     }
 
     // ========== Gameplay Operations ==========
+
+    /**
+     * Handles a tile rotation action by a player.
+     *
+     * @param command the rotate tile command with player ID
+     */
+    public void rotateTile(RotateTileCommand command) {
+        log.debug("Rotating tile: playerId={}", command.playerId());
+        executeRotateTileUseCase.execute(command.playerId());
+    }
 
     /**
      * Handles a tile push action by a player.
@@ -109,6 +144,8 @@ public class GameApplicationFacade {
      * @param command the push tile command with player ID
      */
     public void pushTile(PushTileCommand command) {
+        log.debug("Pushing tile: playerId={}, index={}, direction={}",
+                command.playerId(), command.rowOrColIndex(), command.direction());
         executePushTileUseCase.execute(command.playerId(), command);
     }
 
@@ -118,6 +155,7 @@ public class GameApplicationFacade {
      * @param command the move pawn command with player ID
      */
     public void movePawn(MovePawnCommand command) {
+        log.debug("Moving pawn: playerId={}, target={}", command.playerId(), command.targetCoordinates());
         executeMovePawnUseCase.execute(command.playerId(), command);
     }
 
@@ -129,6 +167,7 @@ public class GameApplicationFacade {
      * @param command the use beam command with player ID
      */
     public void useBeamBonus(UseBeamCommand command) {
+        log.info("Using BEAM bonus: playerId={}, target={}", command.playerId(), command.targetCoordinates());
         executeBonusUseCase.executeBeam(command.playerId(), command);
     }
 
@@ -138,6 +177,7 @@ public class GameApplicationFacade {
      * @param command the use swap command with player ID
      */
     public void useSwapBonus(UseSwapCommand command) {
+        log.info("Using SWAP bonus: playerId={}, targetPlayerId={}", command.playerId(), command.targetPlayerId());
         executeBonusUseCase.executeSwap(command.playerId(), command.targetPlayerId());
     }
 
@@ -147,6 +187,8 @@ public class GameApplicationFacade {
      * @param command the use push fixed command with player ID
      */
     public void usePushFixedBonus(UsePushFixedCommand command) {
+        log.info("Using PUSH_FIXED bonus: playerId={}, index={}, direction={}",
+                command.playerId(), command.rowOrColIndex(), command.direction());
         executeBonusUseCase.executePushFixed(command.playerId(), command);
     }
 
@@ -156,6 +198,7 @@ public class GameApplicationFacade {
      * @param command the use push twice command with player ID
      */
     public void usePushTwiceBonus(UsePushTwiceCommand command) {
+        log.info("Using PUSH_TWICE bonus: playerId={}", command.playerId());
         executeBonusUseCase.executePushTwice(command.playerId());
     }
 }
