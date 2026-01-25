@@ -8,18 +8,51 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// TODO: Add Java Doc
+/**
+ * Helper component for selecting safe move targets for the AI.
+ * <p>
+ * This class focuses on collision avoidance with other players when choosing a movement destination.
+ * It supports both:
+ * <ul>
+ *   <li>normal occupancy checks in the current board state</li>
+ *   <li>occupancy checks after a <em>virtual</em> push (i.e., predicted positions after shifting)</li>
+ * </ul>
+ * </p>
+ *
+ * <p>
+ * All methods are side-effect free and operate purely on the provided game state and inputs.
+ * </p>
+ */
 @Component
 public class MoveTargetHelper {
 
     private final BoardSimulationHelper boardSimulationHelper;
 
+
+    /**
+     * Creates a {@code MoveTargetHelper} using the given board simulation utilities.
+     *
+     * @param boardSimulationHelper helper used to compute coordinate shifts for virtual push evaluation
+     */
     public MoveTargetHelper(BoardSimulationHelper boardSimulationHelper) {
         this.boardSimulationHelper = boardSimulationHelper;
     }
 
+
     /**
-     * Checks whether a given position will be occupied by any OTHER player after a virtual push.
+     * Checks whether a position would be occupied by any other player after a virtual push.
+     * <p>
+     * For each other player, their current position is transformed using
+     * {@link BoardSimulationHelper#calculatePositionAfterPush(Coordinates, int, Direction, int, int)}
+     * and compared against {@code position}.
+     * </p>
+     *
+     * @param game the current game state
+     * @param position the position to check (post-push coordinate)
+     * @param excludePlayerId the player id to exclude from the check (typically the AI itself)
+     * @param pushIndex the pushed row/column index
+     * @param pushDirection the push direction
+     * @return {@code true} if any other player would occupy {@code position} after the push, otherwise {@code false}
      */
     public boolean isPositionOccupiedAfterPush(
             Game game,
@@ -45,12 +78,26 @@ public class MoveTargetHelper {
 
 
     /**
-     * Returns the best unoccupied target on the given path, preferring the farthest reachable
-     * position towards the target, while avoiding collisions after the given virtual push.
+     * Chooses the best unoccupied move target on a given path after a virtual push.
+     * <p>
+     * The method prefers moving as far as possible towards the end of {@code path} while ensuring that
+     * the selected coordinate will not be occupied by another player after the specified virtual push.
+     * </p>
      *
-     * Expected input:
-     * - path starts at aiPosAfterPush and ends at (or near) targetAfterPush
-     * - aiPosAfterPush is the player's position after the push
+     * <p>
+     * The path is scanned backwards (from the end to the start) and the first candidate that is not
+     * occupied-after-push is returned. If all candidates would be occupied (or the path is empty),
+     * the method falls back to {@code aiPosAfterPush}.
+     * </p>
+     *
+     * @param game the current game state
+     * @param path a reachable path starting at {@code aiPosAfterPush}
+     * @param targetAfterPush the intended target position after push (informational; path typically ends here)
+     * @param currentPlayerId the id of the current player (excluded from occupancy checks)
+     * @param pushIndex the pushed row/column index
+     * @param pushDirection the push direction
+     * @param aiPosAfterPush the AI position after the push (fallback if no safe target exists)
+     * @return the farthest reachable coordinate on {@code path} that is unoccupied after push, or {@code aiPosAfterPush}
      */
     public Coordinates findBestUnoccupiedPositionAfterPush(
             Game game,
@@ -63,12 +110,10 @@ public class MoveTargetHelper {
     ) {
         if (path == null || path.isEmpty()) return aiPosAfterPush;
 
-        // Prefer to move as far as possible along the path toward the target,
-        // but do not step onto occupied fields.
+        // Prefer to move as far as possible along the path toward the target
         for (int i = path.size() - 1; i >= 0; i--) {
             Coordinates candidate = path.get(i);
 
-            // must be reachable (it is, since it's on the path)
             // skip positions occupied after push
             if (!isPositionOccupiedAfterPush(game, candidate, currentPlayerId, pushIndex, pushDirection)) {
                 return candidate;
@@ -79,21 +124,22 @@ public class MoveTargetHelper {
         return aiPosAfterPush;
     }
 
+
     /**
-     * Checks if a position is occupied by another player.
+     * Checks whether a position is currently occupied by any other player.
      *
-     * @param game the game state
+     * @param game the current game state
      * @param position the position to check
-     * @param excludePlayerId the player ID to exclude (typically the AI itself)
-     * @return true if position is occupied by another player
+     * @param excludePlayerId the player id to exclude from the check (typically the AI itself)
+     * @return {@code true} if another player currently occupies {@code position}, otherwise {@code false}
      */
     public boolean isPositionOccupied(Game game, Coordinates position, String excludePlayerId) {
         for (Player player : game.getPlayers()) {
             if (player.getId().equals(excludePlayerId)) {
-                continue; // Skip the AI itself
+                continue;
             }
             if (player.getCurrentPosition().equals(position)) {
-                return true; // Position is occupied by another player
+                return true;
             }
         }
         return false;
