@@ -20,8 +20,8 @@ import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,6 +30,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.scheduling.TaskScheduler;
+
+import java.time.Instant;
 
 /**
  * Unit tests for AIPlayerService
@@ -46,6 +49,9 @@ class AIPlayerServiceTest {
     @Mock private AIStrategySelector aiStrategySelector;
     @Mock private OffensiveMoveCalculator offensiveMoveCalculator;
     @Mock private BoardSimulationHelper boardSimulationHelper;
+    @Mock private TaskScheduler taskScheduler;
+    @Mock private GameRepositoryPort gameRepository;
+    @Mock private PlayerContextService playerContextService;
 
     private AIPlayerService aiPlayerService;
 
@@ -58,8 +64,25 @@ class AIPlayerServiceTest {
                 executeRotateTileUseCase,
                 executeBonusUseCase,
                 offensiveMoveCalculator,
-                boardSimulationHelper
+                boardSimulationHelper,
+                taskScheduler,
+                gameRepository,
+                playerContextService,
+                1000L, // pushDelayMs
+                2000L  // moveDelayMs
         );
+
+        // Default behavior: capture and immediately execute scheduled tasks
+        lenient().doAnswer(invocation -> {
+            Runnable task = invocation.getArgument(0);
+            task.run();
+            return null;
+        }).when(taskScheduler).schedule(any(Runnable.class), any(Instant.class));
+
+        // Default behavior: validation passes
+        lenient().when(gameRepository.getGame()).thenAnswer(invocation -> mock(Game.class));
+        lenient().when(playerContextService.isAiControlled(anyString())).thenReturn(true);
+        lenient().when(playerContextService.isConnected(anyString())).thenReturn(false);
     }
 
     // ------------------------------------------------------------
@@ -113,8 +136,17 @@ class AIPlayerServiceTest {
         void testAiExecutesPushTwiceTurnInCorrectSequence() {
             // GIVEN
             Game game = mock(Game.class);
+            Player aiPlayer = mock(Player.class);
             String aiPlayerId = "AI-1";
+            Coordinates currentPos = new Coordinates(0, 0);
             Coordinates target = new Coordinates(2, 3);
+
+            when(game.getPlayer(aiPlayerId)).thenReturn(aiPlayer);
+            when(aiPlayer.getId()).thenReturn(aiPlayerId);
+            when(aiPlayer.getName()).thenReturn("Bot");
+            when(aiPlayer.getCurrentPosition()).thenReturn(currentPos);
+            when(game.getCurrentPlayer()).thenReturn(aiPlayer);
+            when(gameRepository.getGame()).thenReturn(game);
 
             when(aiStrategySelector.calculateFullTurn(any(Game.class))).thenReturn(
                     pushTwiceTurn(1, Direction.RIGHT, 2, 5, Direction.LEFT, 1, target)
@@ -162,7 +194,10 @@ class AIPlayerServiceTest {
             // service reads updated state after bonus
             when(game.getPlayer(aiPlayerId)).thenReturn(player);
             when(game.getBoard()).thenReturn(board);
+            when(game.getCurrentPlayer()).thenReturn(player);
+            when(gameRepository.getGame()).thenReturn(game);
 
+            when(player.getId()).thenReturn(aiPlayerId);
             when(player.getName()).thenReturn("Bot");
             when(player.getCurrentPosition()).thenReturn(currentPos);
             when(player.getHomePosition()).thenReturn(homePos);
@@ -209,10 +244,15 @@ class AIPlayerServiceTest {
             Player player = mock(Player.class);
 
             String aiPlayerId = "AI-1";
-            when(game.getPlayer(aiPlayerId)).thenReturn(player);
-            when(player.getName()).thenReturn("Bot");
-
+            Coordinates currentPos = new Coordinates(0, 0);
             Coordinates moveTarget = new Coordinates(3, 3);
+
+            when(game.getPlayer(aiPlayerId)).thenReturn(player);
+            when(game.getCurrentPlayer()).thenReturn(player);
+            when(gameRepository.getGame()).thenReturn(game);
+            when(player.getId()).thenReturn(aiPlayerId);
+            when(player.getName()).thenReturn("Bot");
+            when(player.getCurrentPosition()).thenReturn(currentPos);
 
             when(aiStrategySelector.calculateFullTurn(any(Game.class)))
                     .thenReturn(bonusPushFixedTurn(4, Direction.UP, 2, moveTarget));
