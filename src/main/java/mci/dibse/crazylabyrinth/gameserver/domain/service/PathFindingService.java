@@ -262,8 +262,25 @@ public class PathFindingService {
 
 
     /**
-     * Finds path after virtual push with a complete virtual spare tile.
-     * Use this when you already have the rotated spare tile constructed.
+     * Finds a path on the board after applying a <em>virtual</em> push, using a fully constructed virtual spare tile.
+     * <p>
+     * This method does not modify the actual {@link Board}. Instead, it performs A* pathfinding while resolving
+     * tiles through a virtual board view in which the given {@code virtualSpareTile} is inserted according to
+     * {@code pushIndex}/{@code pushDirection}.
+     * </p>
+     *
+     * <p>
+     * Returns an empty list if any required input is {@code null}. If {@code start.equals(target)}, the returned list
+     * contains exactly the start coordinate.
+     * </p>
+     *
+     * @param board the original board state (not modified)
+     * @param pushIndex the push index (row for LEFT/RIGHT, column for UP/DOWN)
+     * @param pushDirection the push direction
+     * @param virtualSpareTile the spare tile instance to insert into the virtual board state
+     * @param start start coordinate (precomputed for the post-push state)
+     * @param target target coordinate (precomputed for the post-push state)
+     * @return a path from {@code start} to {@code target} in the virtual post-push state, or an empty list if none exists
      */
     public List<Coordinates> findPathAfterVirtualPushWithTile(
             Board board,
@@ -285,8 +302,25 @@ public class PathFindingService {
 
 
     /**
-     * Finds path on a virtual board state after a simulated push.
-     * Does not modify the actual board.
+     * Finds a path on the board after applying a <em>virtual</em> push, constructing the virtual spare tile from entrances.
+     * <p>
+     * This method builds a virtual spare tile based on the current board's spare tile (shape/treasure/bonus) and the given
+     * {@code spareTileEntrances}, and then performs A* pathfinding on the virtual post-push board state.
+     * The actual {@link Board} instance is not modified.
+     * </p>
+     *
+     * <p>
+     * Returns an empty list if any required input is {@code null}. If {@code start.equals(target)}, the returned list
+     * contains exactly the start coordinate.
+     * </p>
+     *
+     * @param board the original board state (not modified)
+     * @param pushIndex the push index (row for LEFT/RIGHT, column for UP/DOWN)
+     * @param pushDirection the push direction
+     * @param spareTileEntrances entrances to use for the virtual spare tile (after rotation)
+     * @param start start coordinate (precomputed for the post-push state)
+     * @param target target coordinate (precomputed for the post-push state)
+     * @return a path from {@code start} to {@code target} in the virtual post-push state, or an empty list if none exists
      */
     public List<Coordinates> findPathAfterVirtualPush(
             Board board,
@@ -315,6 +349,22 @@ public class PathFindingService {
         return aStarVirtual(board, pushIndex, pushDirection, virtualSpareTile, start, target);
     }
 
+
+    /**
+     * Performs A* search on a virtual board state produced by inserting {@code rotatedSpareTile} via a virtual push.
+     * <p>
+     * Neighbor generation is based on tile entrances in the virtual state and requires reciprocal entrances
+     * between adjacent tiles (e.g., UP requires neighbor to have DOWN).
+     * </p>
+     *
+     * @param board the original board state (not modified)
+     * @param pushIndex the push index for the virtual push
+     * @param pushDirection the push direction for the virtual push
+     * @param rotatedSpareTile the spare tile to insert into the virtual state (already rotated)
+     * @param start starting coordinate in the virtual state
+     * @param target target coordinate in the virtual state
+     * @return path from {@code start} to {@code target}, or an empty list if no path exists
+     */
     private List<Coordinates> aStarVirtual(
             Board board,
             int pushIndex,
@@ -372,6 +422,27 @@ public class PathFindingService {
         return Collections.emptyList();
     }
 
+
+    /**
+     * Computes all valid neighbor coordinates from {@code current} in the virtual post-push board state.
+     * <p>
+     * A neighbor is considered reachable if:
+     * <ul>
+     *   <li>the current tile has an entrance towards the neighbor direction, and</li>
+     *   <li>the neighbor tile has the reciprocal entrance back to the current tile.</li>
+     * </ul>
+     * Tile lookup is performed via {@link #getVirtualTileAt(Board, int, Direction, Tile, int, int)}.
+     * </p>
+     *
+     * @param board the original board state (not modified)
+     * @param pushIndex the virtual push index
+     * @param pushDirection the virtual push direction
+     * @param rotatedSpareTile the spare tile inserted into the virtual state (already rotated)
+     * @param current current coordinate
+     * @param rows board row count
+     * @param cols board column count
+     * @return list of reachable neighbor coordinates (may be empty)
+     */
     private List<Coordinates> getValidNeighborsVirtual(
             Board board,
             int pushIndex,
@@ -432,6 +503,23 @@ public class PathFindingService {
         return neighbors;
     }
 
+
+    /**
+     * Returns the tile at the given {@code (row, column)} as it would appear after a virtual push.
+     * <p>
+     * For coordinates on the affected row/column, the method maps the requested position to the corresponding
+     * source position in the original board (or the insertion point, which returns {@code rotatedSpareTile}).
+     * For all other positions, it returns the original board tile at the same coordinate.
+     * </p>
+     *
+     * @param board the original board state
+     * @param pushIndex the virtual push index
+     * @param pushDirection the virtual push direction
+     * @param rotatedSpareTile the spare tile inserted into the virtual state (already rotated)
+     * @param row requested row
+     * @param column requested column
+     * @return the tile at {@code (row, column)} in the virtual post-push state
+     */
     private Tile getVirtualTileAt(
             Board board,
             int pushIndex,
@@ -473,20 +561,34 @@ public class PathFindingService {
         return board.getTileAt(new Coordinates(row, column));
     }
 
+
     /**
-     * Finds path after TWO consecutive virtual pushes.
-     * Simulates: Push1 → Board state changes → Push2 → Board state changes → Find path
+     * Finds a path after two consecutive <em>virtual</em> pushes.
+     * <p>
+     * This method simulates the effect of:
+     * <ol>
+     *   <li>first push (including rotations applied to the current spare tile)</li>
+     *   <li>the resulting new spare tile (the tile pushed out by push #1)</li>
+     *   <li>second push (including rotations applied to the new spare tile)</li>
+     * </ol>
+     * and then performs A* pathfinding on the resulting virtual board state.
+     * </p>
      *
-     * @param board the original board state
+     * <p>
+     * The original {@link Board} is not modified. Returns an empty list on invalid input, and returns a
+     * single-element list if {@code start.equals(target)}.
+     * </p>
+     *
+     * @param board the original board state (not modified)
      * @param push1Index first push index
      * @param push1Direction first push direction
-     * @param push1Rotations number of 90-degree clockwise rotations for first push (0-3)
+     * @param push1Rotations number of clockwise 90° rotations for the spare tile of push #1 (0..3)
      * @param push2Index second push index
      * @param push2Direction second push direction
-     * @param push2Rotations number of 90-degree clockwise rotations for second push (0-3)
-     * @param start starting position for pathfinding (after both pushes)
-     * @param target goal position
-     * @return path from start to target after both pushes, or empty list if no path exists
+     * @param push2Rotations number of clockwise 90° rotations for the spare tile of push #2 (0..3)
+     * @param start starting coordinate in the virtual state <em>after both pushes</em>
+     * @param target target coordinate in the virtual state <em>after both pushes</em>
+     * @return a path from {@code start} to {@code target} after both pushes, or an empty list if no path exists
      */
     public List<Coordinates> findPathAfterTwoPushes(
             Board board,
@@ -548,7 +650,22 @@ public class PathFindingService {
         return result;
     }
 
-    // TODO: JAVADOC
+
+    /**
+     * Computes the set of all positions reachable from {@code start} after a virtual push.
+     * <p>
+     * The method constructs a virtual spare tile from {@code spareTileEntrances} and performs a BFS traversal
+     * over the virtual post-push board state, using the same neighbor rules as pathfinding (reciprocal entrances).
+     * The original {@link Board} is not modified.
+     * </p>
+     *
+     * @param board the original board state (not modified)
+     * @param pushIndex the virtual push index
+     * @param pushDirection the virtual push direction
+     * @param spareTileEntrances entrances to use for the virtual spare tile (after rotation)
+     * @param start starting coordinate in the virtual state
+     * @return all reachable coordinates in the virtual post-push state (empty set on invalid input)
+     */
     public Set<Coordinates> getReachablePositionsAfterVirtualPush(
             Board board,
             int pushIndex,
@@ -642,9 +759,19 @@ public class PathFindingService {
         }
     }
 
+
     /**
-     * Gets the tile that will be pushed out of the board during a push operation.
-     * This tile becomes the new spare tile.
+     * Returns the tile that would be pushed out of the board by the given push operation.
+     * <p>
+     * This tile becomes the new spare tile after executing the push. The tile is selected from the far end of the
+     * affected row/column opposite the insertion side.
+     * </p>
+     *
+     * @param board the board
+     * @param pushIndex the push index (row for LEFT/RIGHT, column for UP/DOWN)
+     * @param pushDirection the push direction
+     * @return the tile that would be pushed out
+     * @throws IllegalArgumentException if {@code pushDirection} is not a valid push direction
      */
     private Tile getTilePushedOut(Board board, int pushIndex, Direction pushDirection) {
         Tile[][] tiles = board.getTiles();
@@ -669,8 +796,24 @@ public class PathFindingService {
         }
     }
 
+
     /**
-     * A* algorithm that considers TWO virtual pushes.
+     * Performs A* search on a virtual board state produced by applying two virtual pushes.
+     * <p>
+     * Neighbor generation is evaluated against the tile layout after both pushes via
+     * {@link #getValidNeighborsAfterTwoPushes(Board, int, Direction, Tile, int, Direction, Tile, Coordinates, int, int)}.
+     * </p>
+     *
+     * @param board the original board state (not modified)
+     * @param push1Index first virtual push index
+     * @param push1Direction first virtual push direction
+     * @param virtualSpareTile1 virtual spare tile inserted by the first push
+     * @param push2Index second virtual push index
+     * @param push2Direction second virtual push direction
+     * @param virtualSpareTile2 virtual spare tile inserted by the second push
+     * @param start starting coordinate after both pushes
+     * @param target target coordinate after both pushes
+     * @return path from {@code start} to {@code target}, or an empty list if no path exists
      */
     private List<Coordinates> aStarAfterTwoPushes(
             Board board,
@@ -736,8 +879,25 @@ public class PathFindingService {
         return Collections.emptyList();
     }
 
+
     /**
-     * Gets valid neighbors considering TWO virtual pushes.
+     * Computes all valid neighbor coordinates from {@code current} after two virtual pushes.
+     * <p>
+     * The method resolves both the current tile and each neighbor tile in the virtual state (after both pushes)
+     * and only returns neighbors where entrances are reciprocal between adjacent tiles.
+     * </p>
+     *
+     * @param board the original board state
+     * @param push1Index first push index
+     * @param push1Direction first push direction
+     * @param virtualSpareTile1 spare tile inserted by push #1
+     * @param push2Index second push index
+     * @param push2Direction second push direction
+     * @param virtualSpareTile2 spare tile inserted by push #2
+     * @param current current coordinate
+     * @param rows board row count
+     * @param cols board column count
+     * @return list of reachable neighbor coordinates (may be empty)
      */
     private List<Coordinates> getValidNeighborsAfterTwoPushes(
             Board board,
@@ -833,7 +993,27 @@ public class PathFindingService {
     }
 
 
-    //TODO: JAVA DOC
+    /**
+     * Resolves the tile that would appear at {@code (row, column)} after applying two virtual pushes.
+     * <p>
+     * The method evaluates the second push first (insertion point and inverse mapping back to the board state
+     * before push #2), and then evaluates the first push on the intermediate coordinate (insertion point and
+     * inverse mapping back to the original board). The resulting coordinate is used to return a tile from the
+     * original board, unless one of the insertion points applies (in which case the corresponding virtual spare
+     * tile is returned).
+     * </p>
+     *
+     * @param board the original board
+     * @param push1Index first push index
+     * @param push1Direction first push direction
+     * @param virtualSpareTile1 spare tile inserted by push #1
+     * @param push2Index second push index
+     * @param push2Direction second push direction
+     * @param virtualSpareTile2 spare tile inserted by push #2
+     * @param row requested row after both pushes
+     * @param column requested column after both pushes
+     * @return the tile at {@code (row, column)} in the virtual state after both pushes
+     */
     private Tile getVirtualTileAfterTwoPushes(
             Board board,
             int push1Index,
@@ -877,7 +1057,17 @@ public class PathFindingService {
 
 
     /**
-     * Checks if a position is affected by a given push.
+     * Checks whether the position {@code (row, column)} is affected by the given push.
+     * <p>
+     * For LEFT/RIGHT pushes, the affected positions are the entire pushed row.
+     * For UP/DOWN pushes, the affected positions are the entire pushed column.
+     * </p>
+     *
+     * @param row row index
+     * @param column column index
+     * @param pushIndex pushed row/column index
+     * @param pushDirection push direction
+     * @return {@code true} if the position is shifted by the push, otherwise {@code false}
      */
     private boolean isAffectedByPush(int row, int column, int pushIndex, Direction pushDirection) {
         switch (pushDirection) {
@@ -891,8 +1081,17 @@ public class PathFindingService {
         return false;
     }
 
+
     /**
-     * Checks if a position is where the spare tile gets inserted.
+     * Checks whether {@code (row, column)} is the insertion point of the spare tile for the given push.
+     *
+     * @param row row index
+     * @param column column index
+     * @param pushIndex pushed row/column index
+     * @param pushDirection push direction
+     * @param rows board row count
+     * @param cols board column count
+     * @return {@code true} if the coordinate is the spare-tile insertion point for the push, otherwise {@code false}
      */
     private boolean isInsertionPoint(
             int row, int column,
@@ -913,8 +1112,21 @@ public class PathFindingService {
         return false;
     }
 
+
     /**
-     * Gets the source coordinates before a push (inverse of push operation).
+     * Computes the source coordinate in the pre-push board that ends up at {@code (row, column)} after the push.
+     * <p>
+     * This is the inverse mapping of the push shift (including wrap-around) and is used to resolve tiles in a
+     * virtual post-push view without modifying the board.
+     * </p>
+     *
+     * @param row row index after the push
+     * @param column column index after the push
+     * @param pushIndex pushed row/column index
+     * @param pushDirection push direction
+     * @param rows board row count
+     * @param cols board column count
+     * @return the coordinate in the pre-push board that maps to {@code (row, column)} after the push
      */
     private Coordinates getSourceBeforePush(
             int row, int column,

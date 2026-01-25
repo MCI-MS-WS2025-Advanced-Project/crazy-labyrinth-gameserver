@@ -6,7 +6,6 @@ import mci.dibse.crazylabyrinth.gameserver.domain.service.PathFindingService;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.function.BiFunction;
 
 /**
  * Application-level helper for selecting an opportunistic bonus pickup target.
@@ -138,6 +137,29 @@ public class BonusCalculator {
         return bonusMoveTarget;
     }
 
+    /**
+     * Selects a reachable bonus target without performing any tile push.
+     * <p>
+     * The method evaluates all provided bonus positions and chooses a bonus only if it is reachable
+     * from the current player position and does not create a meaningful detour relative to the primary goal.
+     * The detour check is based on Manhattan distance: a bonus is considered "on the way" if the distance
+     * from the bonus to the goal is at most {@code dist(player, goal) + 1}.
+     * </p>
+     *
+     * <p>
+     * Candidates are scored primarily by shortest path length to the bonus. Occupied bonus tiles are penalized.
+     * If the best-scoring bonus tile is occupied, the method selects the closest unoccupied alternative position
+     * along the computed path; if none exists, it falls back to {@code playerPos}.
+     * </p>
+     *
+     * @param game the current game state (used for occupancy checks)
+     * @param board the current board state used for pathfinding
+     * @param currentPlayer the player for whom the move target is chosen
+     * @param bonusPositions list of bonus tile positions to consider
+     * @param playerPos the current player position
+     * @param goalPos the primary goal position (treasure or home) used for the detour heuristic
+     * @return the chosen bonus move target, or {@code null} if no suitable bonus can be taken
+     */
     public Coordinates chooseBonusMoveTargetWithoutPush(
             Game game,
             Board board,
@@ -161,7 +183,6 @@ public class BonusCalculator {
             boolean bonusReachable = pathToBonus != null && !pathToBonus.isEmpty() && pathToBonus.contains(bonusPos);
             if (!bonusReachable) continue;
 
-            // only take bonus if it's not a big detour (same logic spirit as after-push version)
             int distFromBonus = boardSimulationHelper.manhattanDistance(bonusPos, goalPos);
             boolean bonusOnWay = distFromBonus <= distNow + 1;
             if (!bonusOnWay) continue;
@@ -186,6 +207,20 @@ public class BonusCalculator {
         return bestBonusTarget;
     }
 
+    /**
+     * Returns the best unoccupied coordinate along a given path.
+     * <p>
+     * The path is scanned backwards (from the end towards the start) to find the farthest reachable
+     * position that is not occupied by another player. This is used as a fallback when the intended
+     * target tile is occupied.
+     * </p>
+     *
+     * @param game the current game state (used for occupancy checks)
+     * @param path the path to scan for a free position
+     * @param myPlayerId the id of the current player (excluded from the occupancy check)
+     * @param fallback coordinate to return if no unoccupied position exists (or path is empty)
+     * @return the farthest unoccupied coordinate on the path, or {@code fallback} if none is found
+     */
     private Coordinates findBestUnoccupiedOnPath(Game game, List<Coordinates> path, String myPlayerId, Coordinates fallback) {
         if (path == null || path.isEmpty()) return fallback;
         for (int i = path.size() - 1; i >= 0; i--) {

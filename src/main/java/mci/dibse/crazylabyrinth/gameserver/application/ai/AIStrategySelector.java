@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 
+
 import java.util.List;
 
 /**
@@ -52,6 +53,7 @@ public class AIStrategySelector {
         this.offensiveMoveCalculator = offensiveMoveCalculator;
     }
 
+
     /**
      * Calculates the complete AI turn consisting of tile rotation, tile push and pawn movement.
      * <p>
@@ -69,21 +71,10 @@ public class AIStrategySelector {
         Board board = game.getBoard();
         Treasure targetTreasure = currentPlayer.getCurrentTarget();
 
+
         Coordinates treasurePosition = null;
         if(targetTreasure != null) {
             treasurePosition = boardSimulationHelper.findTreasurePosition(board, targetTreasure);
-        }
-        log.warn("Target Treasure of AI: " + treasurePosition);
-
-
-
-        // TODO: entfernen?
-        // Log: Prüfe LastPush
-        if (board.getLastPush() != null) {
-            log.debug("Last push was: Index " + board.getLastPush().index() +
-                    ", Direction " + board.getLastPush().direction());
-        } else {
-            log.debug("No previous push (first turn)");
         }
 
 
@@ -92,24 +83,21 @@ public class AIStrategySelector {
             return offensiveMoveCalculator.calculateMoveToHome(game, currentPlayer, playerPosition);
         }
 
-
         // PRIORITY 2: DEFENSE - Can opponent win? Block them!
         if (opponentThreatDetector.canOpponentWinNextTurn(game, board)) {
             return defensiveMoveCalculator.calculateDefensiveMove(game, board);
         }
 
-
         // PRIORITY 3: OFFENSE - Normal treasure/bonus hunting
         if (treasurePosition == null) {
             if (offensiveMoveCalculator.isTreasureOnSpareTile(board, targetTreasure)) {
-                log.warn("Treasure is on spare tile: Bot inserts it strategically!");
+                log.info("Treasure is on spare tile: Bot inserts it strategically!");
                 return offensiveMoveCalculator.calculateMoveTreasureOnSpareTile(
                         game, board, currentPlayer, playerPosition
                 );
             }
 
-            // wirklich "not found" (inkonsistenter state)
-            log.warn("treasurePosition = null and NOT on spare tile (inconsistent state) : Bot uses fallback to any valid push!");
+            log.error("treasurePosition = null and NOT on spare tile (inconsistent state) : Bot uses fallback to any valid push!");
             AiDecision.PushDecision push = findAnyValidPush(board);
             return new AiDecision(push, new AiDecision.MoveDecision(playerPosition));
         }
@@ -117,6 +105,7 @@ public class AIStrategySelector {
         // offensive move for treasure/bonus hunting
         return offensiveMoveCalculator.calculateOffensiveMove(game, board, currentPlayer, playerPosition, treasurePosition);
     }
+
 
     /**
      * Calculates the movement target position for the AI after the board has been pushed.
@@ -146,8 +135,8 @@ public class AIStrategySelector {
             // Safety: Treasure not on board (e.g. on spare tile)
             if (target == null) {
                 // Then just stay
-                // TODO: Collect Bonus possible?
-                log.warn("Target treasure not found: Bot stays on current position!");
+
+                log.info("Target treasure in move only phase not found: Bot stays on current position!");
                 return new AiDecision(new AiDecision.MoveDecision(currentPos));
             }
         }
@@ -163,9 +152,10 @@ public class AIStrategySelector {
                 game, path, target, currentPlayer.getId()
         );
 
-        log.warn("Move Decision: Bot moves to target or close to it if target is occupied!");
+        log.info("Move Decision: Bot moves to target or close to it if target is occupied!");
         return new AiDecision(new AiDecision.MoveDecision(moveTarget));
     }
+
 
     /**
      * Checks whether a given board position is currently occupied by another player.
@@ -177,14 +167,15 @@ public class AIStrategySelector {
     private boolean isPositionOccupied(Game game, Coordinates position, String excludePlayerId) {
         for (Player player : game.getPlayers()) {
             if (player.getId().equals(excludePlayerId)) {
-                continue; // Skip the AI itself
+                continue;
             }
             if (player.getCurrentPosition().equals(position)) {
-                return true; // Position is occupied by another player
+                return true;
             }
         }
         return false;
     }
+
 
     /**
      * Finds any valid push operation that is allowed by the game rules.
@@ -210,9 +201,9 @@ public class AIStrategySelector {
             }
         }
 
-        // Should never happen, but at least AI always returns valid Decision
         return new AiDecision.PushDecision(1, Direction.DOWN, 0);
     }
+
 
     /**
      * Searches for the nearest unoccupied position along a given path.
@@ -247,15 +238,14 @@ public class AIStrategySelector {
         for (int i = path.size() - 1; i >= 0; i--) {
             Coordinates candidate = path.get(i);
             if (!isPositionOccupied(game, candidate, currentPlayerId)) {
-                log.warn("Target occupied: Bot moves to alternative position: " +
-                        "Column " + (candidate.column() + 1) + ", Row " + (candidate.row() + 1));
+                log.info("Target occupied: Bot moves to alternative position!");
                 return candidate;
             }
         }
 
         // All positions on path are occupied → stay at current position
         Coordinates currentPos = game.getPlayer(currentPlayerId).getCurrentPosition();
-        log.warn("All positions on path occupied: Bot stays at current position!");
+        log.info("All positions on path occupied: Bot stays at current position!");
         return currentPos;
     }
 

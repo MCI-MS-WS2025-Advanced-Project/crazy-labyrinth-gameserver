@@ -70,6 +70,7 @@ public class BoardSimulationHelper {
         return new Coordinates(row, column);
     }
 
+
     /**
      * Computes the entrances of a tile after applying clockwise rotations.
      * <p>
@@ -92,6 +93,16 @@ public class BoardSimulationHelper {
     }
 
 
+    /**
+     * Rotates a list of entrance directions by 90 degrees clockwise.
+     * <p>
+     * Each direction in the input list is rotated individually using {@link #rotateDirectionClockwise(Direction)}.
+     * The relative order of the list elements is preserved.
+     * </p>
+     *
+     * @param entrances the list of entrance directions to rotate
+     * @return a new list containing the rotated directions
+     */
     private List<Direction> rotateEntrancesClockwise(List<Direction> entrances) {
         List<Direction> rotated = new ArrayList<>();
         for (Direction dir : entrances) {
@@ -99,6 +110,7 @@ public class BoardSimulationHelper {
         }
         return rotated;
     }
+
 
     /**
      * Rotates a single direction by 90 degrees clockwise.
@@ -114,6 +126,7 @@ public class BoardSimulationHelper {
             case LEFT -> Direction.UP;
         };
     }
+
 
     /**
      * Searches the board for the tile containing the given treasure and returns its coordinates.
@@ -144,6 +157,7 @@ public class BoardSimulationHelper {
 
         return null;
     }
+
 
     /**
      * Collects the coordinates of all tiles that currently contain a bonus.
@@ -286,7 +300,6 @@ public class BoardSimulationHelper {
             return false;
         }
 
-        // Check for opposite directions
         return (pushDirection == Direction.LEFT && lastDirection == Direction.RIGHT) ||
                 (pushDirection == Direction.RIGHT && lastDirection == Direction.LEFT) ||
                 (pushDirection == Direction.UP && lastDirection == Direction.DOWN) ||
