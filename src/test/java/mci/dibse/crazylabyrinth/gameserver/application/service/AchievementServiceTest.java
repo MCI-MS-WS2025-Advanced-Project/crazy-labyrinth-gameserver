@@ -1,10 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.AchievementUnlockedEvent;
 import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,10 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,14 +24,11 @@ import java.util.Map;
 @DisplayName("AchievementService Tests")
 class AchievementServiceTest {
 
-    @Mock
-    private ApplicationEventPublisher eventPublisher;
-
     private AchievementService achievementService;
 
     @BeforeEach
     void setUp() {
-        achievementService = new AchievementService(eventPublisher);
+        achievementService = new AchievementService();
     }
 
     @Nested
@@ -45,51 +36,73 @@ class AchievementServiceTest {
     class AchievementUnlockingTests {
 
         @Test
-        @DisplayName("UT-ACHIEVE-01: Unlock achievement publishes event")
-        void testUnlockAchievementPublishesEvent() {
-            // WHEN: Unlock achievement
-            achievementService.unlockAchievement("player-1", AchievementType.RUNNER);
+        @DisplayName("UT-ACHIEVE-01: Achievements tracked during evaluation")
+        void testAchievementsTrackedDuringEvaluation() {
+            // GIVEN: Player stats (only one player with steps and pushes)
+            Map<String, PlayerGameStats> stats = new HashMap<>();
+            PlayerGameStats stats1 = new PlayerGameStats();
+            stats1.setStepsTaken(50);
+            stats1.setTilesPushed(10);
+            stats.put("player-1", stats1);
 
-            // THEN: Event published
-            ArgumentCaptor<AchievementUnlockedEvent> captor = ArgumentCaptor.forClass(AchievementUnlockedEvent.class);
-            verify(eventPublisher).publishEvent(captor.capture());
+            // WHEN: Evaluate achievements
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
-            AchievementUnlockedEvent event = captor.getValue();
-            assertEquals("player-1", event.getPlayerId());
-            assertEquals(AchievementType.RUNNER, event.getAchievementType());
+            // THEN: Achievement tracked and events returned (gets both RUNNER and PUSHER)
+            assertTrue(achievementService.hasAchievement("player-1", AchievementType.RUNNER));
+            assertTrue(achievementService.hasAchievement("player-1", AchievementType.PUSHER));
+            assertEquals(2, events.size());
         }
 
         @Test
-        @DisplayName("UT-ACHIEVE-02: Duplicate unlock doesn't publish event")
-        void testDuplicateUnlockDoesntPublishEvent() {
-            // GIVEN: Achievement already unlocked
-            achievementService.unlockAchievement("player-1", AchievementType.RUNNER);
+        @DisplayName("UT-ACHIEVE-02: Duplicate evaluation doesn't create duplicate events")
+        void testDuplicateEvaluationDoesntCreateDuplicateEvents() {
+            // GIVEN: Player stats (only one player with steps and pushes)
+            Map<String, PlayerGameStats> stats = new HashMap<>();
+            PlayerGameStats stats1 = new PlayerGameStats();
+            stats1.setStepsTaken(50);
+            stats1.setTilesPushed(10);
+            stats.put("player-1", stats1);
 
-            // WHEN: Unlock same achievement again
-            achievementService.unlockAchievement("player-1", AchievementType.RUNNER);
+            // WHEN: Evaluate achievements twice
+            var events1 = achievementService.evaluateAndUnlockAchievements(stats);
+            var events2 = achievementService.evaluateAndUnlockAchievements(stats);
 
-            // THEN: Event published only once (first time)
-            verify(eventPublisher, times(1)).publishEvent(any(AchievementUnlockedEvent.class));
+            // THEN: First evaluation returns 2 events (RUNNER + PUSHER), second returns empty (already unlocked)
+            assertEquals(2, events1.size());
+            assertEquals(0, events2.size());
         }
 
         @Test
         @DisplayName("UT-ACHIEVE-03: Player can unlock multiple achievements")
         void testPlayerCanUnlockMultipleAchievements() {
-            // WHEN: Unlock two different achievements
-            achievementService.unlockAchievement("player-1", AchievementType.RUNNER);
-            achievementService.unlockAchievement("player-1", AchievementType.PUSHER);
+            // GIVEN: Player with highest steps and pushes
+            Map<String, PlayerGameStats> stats = new HashMap<>();
+            PlayerGameStats stats1 = new PlayerGameStats();
+            stats1.setStepsTaken(50);
+            stats1.setTilesPushed(20);
+            stats.put("player-1", stats1);
+
+            // WHEN: Evaluate achievements
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
             // THEN: Player has both achievements
             assertTrue(achievementService.hasAchievement("player-1", AchievementType.RUNNER));
             assertTrue(achievementService.hasAchievement("player-1", AchievementType.PUSHER));
-            assertEquals(2, achievementService.getUnlockedAchievements("player-1").size());
+            assertEquals(2, events.size());
         }
 
         @Test
         @DisplayName("UT-ACHIEVE-04: Reset clears all achievements")
         void testResetClearsAllAchievements() {
-            // GIVEN: Player has achievement
-            achievementService.unlockAchievement("player-1", AchievementType.RUNNER);
+            // GIVEN: Player has achievements
+            Map<String, PlayerGameStats> stats = new HashMap<>();
+            PlayerGameStats stats1 = new PlayerGameStats();
+            stats1.setStepsTaken(50);
+            stats1.setTilesPushed(10);
+            stats.put("player-1", stats1);
+
+            achievementService.evaluateAndUnlockAchievements(stats);
             assertTrue(achievementService.hasAchievement("player-1", AchievementType.RUNNER));
 
             // WHEN: Reset
@@ -122,11 +135,19 @@ class AchievementServiceTest {
             stats.put("player-2", stats2);
 
             // WHEN: Evaluate achievements
-            achievementService.evaluateAndUnlockAchievements(stats);
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
             // THEN: Player 1 gets RUNNER
             assertTrue(achievementService.hasAchievement("player-1", AchievementType.RUNNER));
             assertFalse(achievementService.hasAchievement("player-2", AchievementType.RUNNER));
+
+            // AND: Event returned for orchestrated delivery
+            assertEquals(1, events.stream()
+                    .filter(e -> e.getAchievementType() == AchievementType.RUNNER)
+                    .count());
+            assertTrue(events.stream()
+                    .anyMatch(e -> e.getPlayerId().equals("player-1") &&
+                            e.getAchievementType() == AchievementType.RUNNER));
         }
 
         @Test
@@ -146,11 +167,19 @@ class AchievementServiceTest {
             stats.put("player-2", stats2);
 
             // WHEN: Evaluate achievements
-            achievementService.evaluateAndUnlockAchievements(stats);
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
             // THEN: Player 2 gets PUSHER
             assertFalse(achievementService.hasAchievement("player-1", AchievementType.PUSHER));
             assertTrue(achievementService.hasAchievement("player-2", AchievementType.PUSHER));
+
+            // AND: Event returned for orchestrated delivery
+            assertEquals(1, events.stream()
+                    .filter(e -> e.getAchievementType() == AchievementType.PUSHER)
+                    .count());
+            assertTrue(events.stream()
+                    .anyMatch(e -> e.getPlayerId().equals("player-2") &&
+                            e.getAchievementType() == AchievementType.PUSHER));
         }
 
         @Test
@@ -170,11 +199,20 @@ class AchievementServiceTest {
             stats.put("player-2", stats2);
 
             // WHEN: Evaluate achievements
-            achievementService.evaluateAndUnlockAchievements(stats);
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
             // THEN: Player 1 gets both
             assertTrue(achievementService.hasAchievement("player-1", AchievementType.RUNNER));
             assertTrue(achievementService.hasAchievement("player-1", AchievementType.PUSHER));
+
+            // AND: Both events returned for orchestrated delivery
+            assertEquals(2, events.size());
+            assertTrue(events.stream()
+                    .anyMatch(e -> e.getPlayerId().equals("player-1") &&
+                            e.getAchievementType() == AchievementType.RUNNER));
+            assertTrue(events.stream()
+                    .anyMatch(e -> e.getPlayerId().equals("player-1") &&
+                            e.getAchievementType() == AchievementType.PUSHER));
         }
 
         @Test
@@ -189,10 +227,14 @@ class AchievementServiceTest {
             stats.put("player-1", stats1);
 
             // WHEN: Evaluate achievements
-            achievementService.evaluateAndUnlockAchievements(stats);
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
             // THEN: No RUNNER achievement awarded
             assertFalse(achievementService.hasAchievement("player-1", AchievementType.RUNNER));
+
+            // AND: No RUNNER event returned
+            assertFalse(events.stream()
+                    .anyMatch(e -> e.getAchievementType() == AchievementType.RUNNER));
         }
 
         @Test
@@ -207,23 +249,27 @@ class AchievementServiceTest {
             stats.put("player-1", stats1);
 
             // WHEN: Evaluate achievements
-            achievementService.evaluateAndUnlockAchievements(stats);
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
             // THEN: No PUSHER achievement awarded
             assertFalse(achievementService.hasAchievement("player-1", AchievementType.PUSHER));
+
+            // AND: No PUSHER event returned
+            assertFalse(events.stream()
+                    .anyMatch(e -> e.getAchievementType() == AchievementType.PUSHER));
         }
 
         @Test
-        @DisplayName("UT-ACHIEVE-10: Empty stats map does nothing")
-        void testEmptyStatsMapDoesNothing() {
+        @DisplayName("UT-ACHIEVE-10: Empty stats map returns empty list")
+        void testEmptyStatsMapReturnsEmptyList() {
             // GIVEN: Empty stats
             Map<String, PlayerGameStats> stats = new HashMap<>();
 
             // WHEN: Evaluate achievements
-            achievementService.evaluateAndUnlockAchievements(stats);
+            var events = achievementService.evaluateAndUnlockAchievements(stats);
 
-            // THEN: No events published
-            verify(eventPublisher, never()).publishEvent(any());
+            // THEN: No events returned (evaluateAndUnlockAchievements returns events directly now)
+            assertTrue(events.isEmpty());
         }
     }
 }

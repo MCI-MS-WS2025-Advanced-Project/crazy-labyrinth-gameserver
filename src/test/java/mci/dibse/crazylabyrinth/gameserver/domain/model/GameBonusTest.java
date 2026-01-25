@@ -249,37 +249,43 @@ class GameBonusTest {
         @Test
         @DisplayName("UT-BONUS-USE-03: PUSH_TWICE allows second push in same turn")
         void testPushTwiceAllowsSecondPush() {
-            // GIVEN: Player with PUSH_TWICE bonus, after first push
+            // GIVEN: Player with PUSH_TWICE bonus at start of turn
             game.start();
             ensurePlayer1IsCurrent();
             player1.addBonus(BonusType.PUSH_TWICE);
-
-            // First push
-            game.executePush(player1.getId(), 1, Direction.RIGHT);
-            assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
-
-            // WHEN: Using PUSH_TWICE bonus
-            game.executePushTwiceBonus(player1.getId());
-
-            // THEN: State returns to WAITING_FOR_PUSH
             assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
 
-            // THEN: Can push again
+            // WHEN: Using PUSH_TWICE bonus before first push
+            game.executePushTwiceBonus(player1.getId());
+
+            // THEN: State remains WAITING_FOR_PUSH
+            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+
+            // THEN: Can push first time
+            assertDoesNotThrow(
+                    () -> game.executePush(player1.getId(), 1, Direction.RIGHT));
+
+            // THEN: State still WAITING_FOR_PUSH after first push
+            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+
+            // THEN: Can push again (second push)
             assertDoesNotThrow(
                     () -> game.executePush(player1.getId(), 3, Direction.LEFT));
+
+            // THEN: After second push, state transitions to WAITING_FOR_MOVE
+            assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
         }
 
         @Test
         @DisplayName("PUSH_TWICE bonus is removed after use")
         void testPushTwiceBonusIsRemoved() {
-            // GIVEN: Player with PUSH_TWICE bonus, after push
+            // GIVEN: Player with PUSH_TWICE bonus at start of turn
             game.start();
             ensurePlayer1IsCurrent();
             player1.addBonus(BonusType.PUSH_TWICE);
-            game.executePush(player1.getId(), 1, Direction.RIGHT);
             assertTrue(player1.getAvailableBonuses().contains(BonusType.PUSH_TWICE));
 
-            // WHEN: Using bonus
+            // WHEN: Using bonus before first push
             game.executePushTwiceBonus(player1.getId());
 
             // THEN: Bonus is removed
@@ -289,17 +295,20 @@ class GameBonusTest {
         @Test
         @DisplayName("Cannot use PUSH_TWICE in wrong turn state")
         void testCannotUsePushTwiceInWrongState() {
-            // GIVEN: Player with bonus but in WAITING_FOR_PUSH state
+            // GIVEN: Player with bonus but in WAITING_FOR_MOVE state (after push)
             game.start();
             ensurePlayer1IsCurrent();
             player1.addBonus(BonusType.PUSH_TWICE);
-            assertEquals(TurnState.WAITING_FOR_PUSH, game.getTurnState());
+
+            // Execute a push to get to WAITING_FOR_MOVE state
+            game.executePush(player1.getId(), 1, Direction.RIGHT);
+            assertEquals(TurnState.WAITING_FOR_MOVE, game.getTurnState());
 
             // WHEN & THEN: Trying to use in wrong state throws exception
             assertThrows(
                     GameException.GeneralGameException.class,
                     () -> game.executePushTwiceBonus(player1.getId()),
-                    "PUSH_TWICE can only be used in WAITING_FOR_MOVE state");
+                    "PUSH_TWICE can only be used in WAITING_FOR_PUSH state");
         }
     }
 

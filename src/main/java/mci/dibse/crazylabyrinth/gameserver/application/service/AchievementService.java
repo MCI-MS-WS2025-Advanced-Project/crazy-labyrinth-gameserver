@@ -5,7 +5,6 @@ import mci.dibse.crazylabyrinth.gameserver.application.model.PlayerGameStats;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.AchievementType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -27,15 +26,6 @@ public class AchievementService {
      * Map of player ID to set of unlocked achievements.
      */
     private final Map<String, Set<AchievementType>> unlockedAchievements = new HashMap<>();
-
-    /**
-     * Spring application event publisher for publishing achievement events.
-     */
-    private final ApplicationEventPublisher eventPublisher;
-
-    public AchievementService(ApplicationEventPublisher eventPublisher) {
-        this.eventPublisher = eventPublisher;
-    }
 
     /**
      * Resets all achievement data (typically called when a new game starts).
@@ -64,34 +54,18 @@ public class AchievementService {
     }
 
     /**
-     * Unlocks an achievement for a player and publishes an event.
-     * @param playerId the player ID
-     * @param achievement the achievement to unlock
-     */
-    public void unlockAchievement(String playerId, AchievementType achievement) {
-        Set<AchievementType> achievements = unlockedAchievements.computeIfAbsent(
-                playerId,
-                _ -> new HashSet<>()
-        );
-
-        if (achievements.add(achievement)) {
-            log.info("Player {} unlocked achievement: {}", playerId, achievement);
-
-            AchievementUnlockedEvent event = new AchievementUnlockedEvent(playerId, achievement);
-            eventPublisher.publishEvent(event);
-        }
-    }
-
-    /**
      * Checks and unlocks achievements at game end based on all players' statistics.
      * Awards RUNNER to the player with the most steps taken.
      * Awards PUSHER to the player with the most tiles pushed.
      *
      * @param playerStats map of player IDs to their game statistics
+     * @return list of AchievementUnlockedEvents for orchestrated delivery
      */
-    public void evaluateAndUnlockAchievements(Map<String, PlayerGameStats> playerStats) {
+    public List<AchievementUnlockedEvent> evaluateAndUnlockAchievements(Map<String, PlayerGameStats> playerStats) {
+        List<AchievementUnlockedEvent> events = new ArrayList<>();
+
         if (playerStats.isEmpty()) {
-            return;
+            return events;
         }
 
         // Find player with most steps - RUNNER achievement
@@ -103,7 +77,10 @@ public class AchievementService {
         if (mostStepsPlayerId != null) {
             int maxSteps = playerStats.get(mostStepsPlayerId).getStepsTaken();
             if (maxSteps > 0) {
-                unlockAchievement(mostStepsPlayerId, AchievementType.RUNNER);
+                AchievementUnlockedEvent event = unlockAchievementAndReturnEvent(mostStepsPlayerId, AchievementType.RUNNER);
+                if (event != null) {
+                    events.add(event);
+                }
                 log.info("RUNNER achievement awarded to player {} with {} steps", mostStepsPlayerId, maxSteps);
             }
         }
@@ -117,9 +94,34 @@ public class AchievementService {
         if (mostPushesPlayerId != null) {
             int maxPushes = playerStats.get(mostPushesPlayerId).getTilesPushed();
             if (maxPushes > 0) {
-                unlockAchievement(mostPushesPlayerId, AchievementType.PUSHER);
+                AchievementUnlockedEvent event = unlockAchievementAndReturnEvent(mostPushesPlayerId, AchievementType.PUSHER);
+                if (event != null) {
+                    events.add(event);
+                }
                 log.info("PUSHER achievement awarded to player {} with {} pushes", mostPushesPlayerId, maxPushes);
             }
         }
+
+        return events;
+    }
+
+    /**
+     * Unlocks an achievement for a player and returns the event (without publishing).
+     * Used for orchestrated event delivery.
+     * @param playerId the player ID
+     * @param achievement the achievement to unlock
+     * @return the AchievementUnlockedEvent if newly unlocked, null if already had it
+     */
+    private AchievementUnlockedEvent unlockAchievementAndReturnEvent(String playerId, AchievementType achievement) {
+        Set<AchievementType> achievements = unlockedAchievements.computeIfAbsent(
+                playerId,
+                _ -> new HashSet<>()
+        );
+
+        if (achievements.add(achievement)) {
+            log.debug("Player {} unlocked achievement: {}", playerId, achievement);
+            return new AchievementUnlockedEvent(playerId, achievement);
+        }
+        return null;
     }
 }

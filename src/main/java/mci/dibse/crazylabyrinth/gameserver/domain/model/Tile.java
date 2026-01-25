@@ -31,7 +31,7 @@ public class Tile {
     /**
      * The treasure contained on this tile, if any. Null if the tile has no treasure.
      */
-    private final Treasure treasure;
+    private Treasure treasure;
 
     /**
      * The set of directions representing the tile's current entrance configuration.
@@ -115,6 +115,13 @@ public class Tile {
     }
 
     /**
+     * Removes the treasure from this tile.
+     */
+    public void removeTreasure() {
+        this.treasure = null;
+    }
+
+    /**
      * Returns the shape of this tile.
      * @return the tile shape
      */
@@ -161,5 +168,19 @@ public class Tile {
      */
     public boolean hasExit(Direction dir) {
         return entrances.contains(dir);
+    }
+
+    /**
+     * Creates a copy of this tile with a different fixed status.
+     * <p>
+     * Used when tiles are moved to different positions during board shifts,
+     * particularly after a PUSH_FIXED bonus, to ensure the isFixed property
+     * reflects the tile's new position rather than its original position.
+     * </p>
+     * @param newIsFixed the new fixed status for the copied tile
+     * @return a new Tile instance with the same properties except for isFixed
+     */
+    public Tile withFixedStatus(boolean newIsFixed) {
+        return new Tile(this.shape, List.copyOf(this.entrances), this.treasure, this.bonus, newIsFixed);
     }
 }

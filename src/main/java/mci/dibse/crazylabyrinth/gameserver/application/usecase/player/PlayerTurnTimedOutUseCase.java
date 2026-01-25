@@ -1,15 +1,18 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.player;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.TurnInitializationService;
+import mci.dibse.crazylabyrinth.gameserver.domain.event.NextTreasureAssignedEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
 import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Use case for handling player turn timeout.
@@ -34,31 +37,31 @@ public class PlayerTurnTimedOutUseCase {
     private final DomainEventPublisher domainEventPublisher;
 
     /**
-     * Publisher for application events.
-     */
-    private final ApplicationEventPublisher applicationEventPublisher;
-
-    /**
      * Service for game-level locking to prevent race conditions.
      */
     private final GameLockService gameLockService;
 
     /**
+     * Orchestrator for turn initialization sequence.
+     */
+    private final TurnInitializationService turnInitializationService;
+
+    /**
      * Constructs a PlayerTurnTimedOutUseCase with required dependencies.
      * @param gameRepository repository for game state
      * @param domainEventPublisher publisher for domain events
-     * @param applicationEventPublisher publisher for application events
      * @param gameLockService service for game-level locking to prevent race conditions
+     * @param turnInitializationService orchestrator for turn initialization sequence
      */
     public PlayerTurnTimedOutUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher,
-            ApplicationEventPublisher applicationEventPublisher,
-            GameLockService gameLockService) {
+            GameLockService gameLockService,
+            TurnInitializationService turnInitializationService) {
         this.gameRepository = gameRepository;
         this.domainEventPublisher = domainEventPublisher;
-        this.applicationEventPublisher = applicationEventPublisher;
         this.gameLockService = gameLockService;
+        this.turnInitializationService = turnInitializationService;
     }
 
     /**
@@ -66,7 +69,7 @@ public class PlayerTurnTimedOutUseCase {
      * <p>
      * Validates that the game is in progress and the specified player is the current player,
      * then skips their turn and advances to the next player. The player remains in the game.
-     * Publishes domain and application events to trigger turn start and game state updates.
+     * Publishes domain events and orchestrates turn initialization (including timer start).
      * </p>
      * <p>
      * Wrapped with game-level lock to prevent race conditions.
@@ -94,9 +97,15 @@ public class PlayerTurnTimedOutUseCase {
             game.skipTurn(playerId);
 
             gameRepository.save(game);
+
+            List<NextTreasureAssignedEvent> nextTreasureEvents = game.getDomainEvents().stream()
+                    .filter(e -> e instanceof NextTreasureAssignedEvent)
+                    .map(e -> (NextTreasureAssignedEvent) e)
+                    .collect(Collectors.toList());
+
             domainEventPublisher.publishEventsFrom(game);
 
-            applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
+            turnInitializationService.orchestrateTurnAdvance(game, nextTreasureEvents);
         });
     }
 }

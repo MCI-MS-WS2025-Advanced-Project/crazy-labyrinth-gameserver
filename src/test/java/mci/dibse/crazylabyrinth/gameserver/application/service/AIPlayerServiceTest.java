@@ -4,339 +4,337 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
+import mci.dibse.crazylabyrinth.gameserver.application.ai.AIStrategySelector;
+import mci.dibse.crazylabyrinth.gameserver.application.ai.BoardSimulationHelper;
+import mci.dibse.crazylabyrinth.gameserver.application.ai.OffensiveMoveCalculator;
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
 import mci.dibse.crazylabyrinth.gameserver.application.command.PushTileCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.command.UseBeamCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.command.UsePushFixedCommand;
+import mci.dibse.crazylabyrinth.gameserver.application.model.AiDecision;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteBonusUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
+import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteRotateTileUseCase;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Board;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
+import mci.dibse.crazylabyrinth.gameserver.domain.repository.GameRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.scheduling.TaskScheduler;
+
+import java.time.Instant;
 
 /**
  * Unit tests for AIPlayerService
- * Maps to test cases: UT-AI-01 through UT-AI-08
- * Requirements: S9.1.1 (AI Player), S9.1.2 (AI Turn Execution)
+ * Requirements: S9.1.1 (AI Player), S9.1.2 (AI turn Execution)
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AIPlayerService Tests")
 class AIPlayerServiceTest {
 
-    @Mock
-    private ExecutePushTileUseCase executePushTileUseCase;
-
-    @Mock
-    private ExecuteMovePawnUseCase executeMovePawnUseCase;
+    @Mock private ExecutePushTileUseCase executePushTileUseCase;
+    @Mock private ExecuteMovePawnUseCase executeMovePawnUseCase;
+    @Mock private ExecuteRotateTileUseCase executeRotateTileUseCase;
+    @Mock private ExecuteBonusUseCase executeBonusUseCase;
+    @Mock private AIStrategySelector aiStrategySelector;
+    @Mock private OffensiveMoveCalculator offensiveMoveCalculator;
+    @Mock private BoardSimulationHelper boardSimulationHelper;
+    @Mock private TaskScheduler taskScheduler;
+    @Mock private GameRepositoryPort gameRepository;
+    @Mock private PlayerContextService playerContextService;
 
     private AIPlayerService aiPlayerService;
-    private Game game;
-    private String aiPlayerId;
 
     @BeforeEach
     void setUp() {
         aiPlayerService = new AIPlayerService(
+                aiStrategySelector,
                 executePushTileUseCase,
-                executeMovePawnUseCase);
-
-        // Create game in progress
-        game = TestDataBuilder.createGameInProgress(2, 0);
-
-        // Give players treasures so they don't win immediately
-        game.getPlayers().forEach(player ->
-            player.getTreasureDeck().addAll(TestDataBuilder.createTreasures(3))
+                executeMovePawnUseCase,
+                executeRotateTileUseCase,
+                executeBonusUseCase,
+                offensiveMoveCalculator,
+                boardSimulationHelper,
+                taskScheduler,
+                gameRepository,
+                playerContextService,
+                1000L, // pushDelayMs
+                2000L  // moveDelayMs
         );
 
-        aiPlayerId = game.getCurrentPlayer().getId();
+        // Default behavior: capture and immediately execute scheduled tasks
+        lenient().doAnswer(invocation -> {
+            Runnable task = invocation.getArgument(0);
+            task.run();
+            return null;
+        }).when(taskScheduler).schedule(any(Runnable.class), any(Instant.class));
+
+        // Default behavior: validation passes
+        lenient().when(gameRepository.getGame()).thenAnswer(invocation -> mock(Game.class));
+        lenient().when(playerContextService.isAiControlled(anyString())).thenReturn(true);
+        lenient().when(playerContextService.isConnected(anyString())).thenReturn(false);
     }
 
+    // ------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------
+
+    private static AiDecision moveOnly(Coordinates target) {
+        return new AiDecision(new AiDecision.MoveDecision(target));
+    }
+
+    private static AiDecision pushTwiceTurn(
+            int idx1, Direction dir1, int rot1,
+            int idx2, Direction dir2, int rot2,
+            Coordinates moveTarget
+    ) {
+        AiDecision.PushDecision first = new AiDecision.PushDecision(idx1, dir1, rot1);
+        AiDecision.PushDecision second = new AiDecision.PushDecision(idx2, dir2, rot2);
+        AiDecision.BonusDecision bonus = AiDecision.BonusDecision.pushTwice();
+        AiDecision.MoveDecision move = new AiDecision.MoveDecision(moveTarget);
+        return new AiDecision(first, bonus, second, move);
+    }
+
+    private static AiDecision bonusBeamTurn(Coordinates beamTarget, Coordinates moveDecisionTarget) {
+        return new AiDecision(
+                AiDecision.BonusDecision.beam(beamTarget),
+                new AiDecision.MoveDecision(moveDecisionTarget)
+        );
+    }
+
+    private static AiDecision bonusPushFixedTurn(int index, Direction dir, int rotations, Coordinates moveTarget) {
+        return new AiDecision(
+                AiDecision.BonusDecision.pushFixed(index, dir, rotations),
+                new AiDecision.MoveDecision(moveTarget)
+        );
+    }
+
+    // ------------------------------------------------------------
+    // Tests
+    // ------------------------------------------------------------
+
     @Nested
-    @DisplayName("Full Turn Execution")
-    class FullTurnExecution {
+    @DisplayName("Push Twice Bonus Turn Execution")
+    class PushTwiceBonusTurnExecution {
 
         /**
-         * UT-AI-01: AI executes complete turn with push and move
-         * Verifies that AI performs both push and move actions in sequence
+         * UT-AISERVER-01: AI executes push twice turn in correct sequence
+         * Verifies: rotations count, bonus pushTwice happens before move, and exactly two pushes occur.
          */
         @Test
-        @DisplayName("UT-AI-01: AI executes full turn (push + move)")
-        void testAiExecutesFullTurn() {
-            // GIVEN: Game in progress, AI player's turn
+        @DisplayName("UT-AISERVER-01: AI executes push twice turn (rotate + bonus + push + rotate + push + move)")
+        void testAiExecutesPushTwiceTurnInCorrectSequence() {
+            // GIVEN
+            Game game = mock(Game.class);
+            Player aiPlayer = mock(Player.class);
+            String aiPlayerId = "AI-1";
+            Coordinates currentPos = new Coordinates(0, 0);
+            Coordinates target = new Coordinates(2, 3);
 
-            // WHEN: AI executes full turn
+            when(game.getPlayer(aiPlayerId)).thenReturn(aiPlayer);
+            when(aiPlayer.getId()).thenReturn(aiPlayerId);
+            when(aiPlayer.getName()).thenReturn("Bot");
+            when(aiPlayer.getCurrentPosition()).thenReturn(currentPos);
+            when(game.getCurrentPlayer()).thenReturn(aiPlayer);
+            when(gameRepository.getGame()).thenReturn(game);
+
+            when(aiStrategySelector.calculateFullTurn(any(Game.class))).thenReturn(
+                    pushTwiceTurn(1, Direction.RIGHT, 2, 5, Direction.LEFT, 1, target)
+            );
+
+            // WHEN
             aiPlayerService.executeFullTurn(game, aiPlayerId);
 
-            // THEN: Both push and move use cases are executed
-            verify(executePushTileUseCase, times(1))
+            // THEN: rotations count (2 + 1 = 3)
+            verify(executeRotateTileUseCase, times(3)).execute(eq(aiPlayerId));
+
+            // THEN: exactly two pushes happen
+            verify(executePushTileUseCase, times(2))
                     .execute(eq(aiPlayerId), any(PushTileCommand.class));
-            verify(executeMovePawnUseCase, times(1))
-                    .execute(eq(aiPlayerId), any(MovePawnCommand.class));
-        }
 
-        /**
-         * UT-AI-02: AI push and move are executed in correct order
-         * Verifies execution sequence: push first, then move
-         */
-        @Test
-        @DisplayName("UT-AI-02: Push executed before move")
-        void testPushExecutedBeforeMove() {
-            // GIVEN: Game in progress
-
-            // WHEN: AI executes full turn
-            aiPlayerService.executeFullTurn(game, aiPlayerId);
-
-            // THEN: Push is executed before move (order matters)
-            var ordered = inOrder(executePushTileUseCase, executeMovePawnUseCase);
-            ordered.verify(executePushTileUseCase).execute(eq(aiPlayerId), any(PushTileCommand.class));
+            // THEN: order - bonus must happen before the move (and implicitly before end of turn)
+            InOrder ordered = inOrder(executeBonusUseCase, executeMovePawnUseCase);
+            ordered.verify(executeBonusUseCase).executePushTwice(eq(aiPlayerId));
             ordered.verify(executeMovePawnUseCase).execute(eq(aiPlayerId), any(MovePawnCommand.class));
         }
 
+    }
+
+    @Nested
+    @DisplayName("Bonus Turn Execution")
+    class BonusTurnExecution {
+
         /**
-         * UT-AI-03: AI push command has valid parameters
-         * Verifies push command is well-formed
+         * UT-AISERVER-02: AI executes BEAM bonus and recomputes move afterwards
+         * Verifies BEAM is executed and move is recomputed via OffensiveMoveCalculator (no push)
          */
         @Test
-        @DisplayName("UT-AI-03: Push command is valid")
-        void testPushCommandIsValid() {
-            // GIVEN: Game in progress
+        @DisplayName("UT-AISERVER-02: AI executes BEAM bonus and then recomputes move")
+        void testAiExecutesBeamBonusAndRecomputesMove() {
+            // GIVEN
+            Game game = mock(Game.class);
+            Board board = mock(Board.class);
+            Player player = mock(Player.class);
 
-            // WHEN: AI executes full turn
+            String aiPlayerId = "AI-1";
+            Coordinates beamTarget = new Coordinates(6, 6);
+            Coordinates currentPos = new Coordinates(0, 0);
+            Coordinates homePos = new Coordinates(0, 0);
+
+            // service reads updated state after bonus
+            when(game.getPlayer(aiPlayerId)).thenReturn(player);
+            when(game.getBoard()).thenReturn(board);
+            when(game.getCurrentPlayer()).thenReturn(player);
+            when(gameRepository.getGame()).thenReturn(game);
+
+            when(player.getId()).thenReturn(aiPlayerId);
+            when(player.getName()).thenReturn("Bot");
+            when(player.getCurrentPosition()).thenReturn(currentPos);
+            when(player.getHomePosition()).thenReturn(homePos);
+
+            // make it go into "all treasures collected" branch
+            when(player.getCurrentTarget()).thenReturn(null);
+
+            Coordinates recomputedTarget = new Coordinates(0, 1);
+            when(offensiveMoveCalculator.calculateBestMoveWithoutPush(eq(game), eq(board), eq(player), eq(currentPos), eq(homePos)))
+                    .thenReturn(recomputedTarget);
+
+            when(aiStrategySelector.calculateFullTurn(any(Game.class)))
+                    .thenReturn(bonusBeamTurn(beamTarget, new Coordinates(9, 9))); // should NOT be used
+
+            // WHEN
             aiPlayerService.executeFullTurn(game, aiPlayerId);
 
-            // THEN: Push command has valid parameters
-            ArgumentCaptor<PushTileCommand> pushCaptor = ArgumentCaptor.forClass(PushTileCommand.class);
-            verify(executePushTileUseCase).execute(eq(aiPlayerId), pushCaptor.capture());
+            // THEN: beam executed
+            verify(executeBonusUseCase, times(1))
+                    .executeBeam(eq(aiPlayerId), any(UseBeamCommand.class));
 
-            PushTileCommand pushCmd = pushCaptor.getValue();
-            assertNotNull(pushCmd, "Push command should not be null");
-            assertNotNull(pushCmd.rowOrColIndex(), "Row/column index should not be null");
-            assertNotNull(pushCmd.direction(), "Direction should not be null");
+            // move recomputed
+            verify(offensiveMoveCalculator, times(1))
+                    .calculateBestMoveWithoutPush(eq(game), eq(board), eq(player), eq(currentPos), eq(homePos));
+
+            // move executed
+            verify(executeMovePawnUseCase, times(1))
+                    .execute(eq(aiPlayerId), any(MovePawnCommand.class));
+
+            // no normal push/rotate in beam flow
+            verifyNoInteractions(executePushTileUseCase);
+            verifyNoInteractions(executeRotateTileUseCase);
         }
 
         /**
-         * UT-AI-04: AI move command has valid parameters
-         * Verifies move command is well-formed
+         * UT-AISERVER-03: AI executes PUSH_FIXED bonus with rotations and then moves to planned target
+         * Verifies rotations are executed, then executePushFixed is called, then move is executed.
          */
         @Test
-        @DisplayName("UT-AI-04: Move command is valid")
-        void testMoveCommandIsValid() {
-            // GIVEN: Game in progress
+        @DisplayName("UT-AISERVER-03: AI executes PUSH_FIXED bonus (rotate + pushFixed + move)")
+        void testAiExecutesPushFixedBonusWithRotationsAndMove() {
+            // GIVEN
+            Game game = mock(Game.class);
+            Player player = mock(Player.class);
 
-            // WHEN: AI executes full turn
+            String aiPlayerId = "AI-1";
+            Coordinates currentPos = new Coordinates(0, 0);
+            Coordinates moveTarget = new Coordinates(3, 3);
+
+            when(game.getPlayer(aiPlayerId)).thenReturn(player);
+            when(game.getCurrentPlayer()).thenReturn(player);
+            when(gameRepository.getGame()).thenReturn(game);
+            when(player.getId()).thenReturn(aiPlayerId);
+            when(player.getName()).thenReturn("Bot");
+            when(player.getCurrentPosition()).thenReturn(currentPos);
+
+            when(aiStrategySelector.calculateFullTurn(any(Game.class)))
+                    .thenReturn(bonusPushFixedTurn(4, Direction.UP, 2, moveTarget));
+
+            // WHEN
             aiPlayerService.executeFullTurn(game, aiPlayerId);
 
-            // THEN: Move command has valid parameters
-            ArgumentCaptor<MovePawnCommand> moveCaptor = ArgumentCaptor.forClass(MovePawnCommand.class);
-            verify(executeMovePawnUseCase).execute(eq(aiPlayerId), moveCaptor.capture());
+            // THEN: rotate called rotations times
+            verify(executeRotateTileUseCase, times(2)).execute(eq(aiPlayerId));
 
-            MovePawnCommand moveCmd = moveCaptor.getValue();
-            assertNotNull(moveCmd, "Move command should not be null");
-            assertNotNull(moveCmd.playerId(), "Player ID should not be null");
-            assertNotNull(moveCmd.targetCoordinates(), "Target coordinates should not be null");
-        }
+            // push fixed executed
+            verify(executeBonusUseCase, times(1))
+                    .executePushFixed(eq(aiPlayerId), any(UsePushFixedCommand.class));
 
-        /**
-         * Verifies AI uses correct player ID for commands
-         */
-        @Test
-        @DisplayName("AI uses correct player ID")
-        void testAiUsesCorrectPlayerId() {
-            // GIVEN: Game in progress
+            // move executed
+            verify(executeMovePawnUseCase, times(1))
+                    .execute(eq(aiPlayerId), any(MovePawnCommand.class));
 
-            // WHEN: AI executes full turn
-            aiPlayerService.executeFullTurn(game, aiPlayerId);
-
-            // THEN: Both commands use the same player ID
-            verify(executePushTileUseCase).execute(eq(aiPlayerId), any(PushTileCommand.class));
-            verify(executeMovePawnUseCase).execute(eq(aiPlayerId), any(MovePawnCommand.class));
+            // no normal push
+            verifyNoInteractions(executePushTileUseCase);
         }
     }
 
     @Nested
-    @DisplayName("Move-Only Execution")
+    @DisplayName("Move Only Execution")
     class MoveOnlyExecution {
 
         /**
-         * UT-AI-05: AI executes move-only action
-         * Verifies that AI can perform only move without push
+         * UT-AISERVER-04: AI executes move-only action
+         * Verifies that executeMove delegates only to move use case (no push/rotate/bonus).
          */
         @Test
-        @DisplayName("UT-AI-05: AI executes move only")
+        @DisplayName("UT-AISERVER-04: AI executes move only")
         void testAiExecutesMoveOnly() {
-            // GIVEN: Game in WAITING_FOR_MOVE state (already pushed)
-            game.executePush(aiPlayerId, 1,
-                    mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction.RIGHT);
+            // GIVEN
+            Game game = mock(Game.class);
+            String aiPlayerId = "AI-1";
+            Coordinates target = new Coordinates(1, 1);
 
-            // WHEN: AI executes move only
+            when(aiStrategySelector.calculateMove(any(Game.class)))
+                    .thenReturn(moveOnly(target));
+
+            // WHEN
             aiPlayerService.executeMove(game, aiPlayerId);
 
-            // THEN: Only move use case is executed, not push
+            // THEN
             verify(executeMovePawnUseCase, times(1))
                     .execute(eq(aiPlayerId), any(MovePawnCommand.class));
-            verify(executePushTileUseCase, never())
-                    .execute(any(), any());
-        }
 
-        /**
-         * UT-AI-06: Move-only command is valid
-         * Verifies move command has correct parameters
-         */
-        @Test
-        @DisplayName("UT-AI-06: Move-only command is valid")
-        void testMoveOnlyCommandIsValid() {
-            // GIVEN: Game ready for move
-
-            // WHEN: AI executes move only
-            aiPlayerService.executeMove(game, aiPlayerId);
-
-            // THEN: Move command is valid
-            ArgumentCaptor<MovePawnCommand> moveCaptor = ArgumentCaptor.forClass(MovePawnCommand.class);
-            verify(executeMovePawnUseCase).execute(eq(aiPlayerId), moveCaptor.capture());
-
-            MovePawnCommand moveCmd = moveCaptor.getValue();
-            assertNotNull(moveCmd, "Move command should not be null");
-            assertEquals(aiPlayerId, moveCmd.playerId(), "Player ID should match");
-            assertNotNull(moveCmd.targetCoordinates(), "Target should not be null");
+            verifyNoInteractions(executePushTileUseCase);
+            verifyNoInteractions(executeRotateTileUseCase);
+            verifyNoInteractions(executeBonusUseCase);
         }
     }
 
     @Nested
-    @DisplayName("AI Decision Making")
-    class AiDecisionMaking {
+    @DisplayName("Early Exit / No-Op Cases")
+    class EarlyExitCases {
 
         /**
-         * UT-AI-07: AI makes valid push decisions
-         * Verifies push index and direction are legal
+         * UT-AISERVER-05: Non-full turn and non-bonus turn does nothing
+         * Verifies that no use cases are executed when decision.isFullTurn() is false (and no bonus flags apply).
          */
         @Test
-        @DisplayName("UT-AI-07: AI makes valid push decisions")
-        void testAiMakesValidPushDecisions() {
-            // GIVEN: Game in progress
+        @DisplayName("UT-AISERVER-05: Non-full turn returns without executing any use cases")
+        void testNonFullTurnReturnsWithoutActions() {
+            // GIVEN
+            Game game = mock(Game.class);
+            String aiPlayerId = "AI-1";
 
-            // WHEN: AI executes full turn
+            // Any MOVE_ONLY decision is "not full turn" and not bonus/push-twice, and will trigger early return in executeFullTurn().
+            AiDecision moveOnlyDecision = moveOnly(new Coordinates(0, 0));
+            when(aiStrategySelector.calculateFullTurn(any(Game.class))).thenReturn(moveOnlyDecision);
+
+            // WHEN
             aiPlayerService.executeFullTurn(game, aiPlayerId);
 
-            // THEN: Push parameters are within valid ranges
-            ArgumentCaptor<PushTileCommand> pushCaptor = ArgumentCaptor.forClass(PushTileCommand.class);
-            verify(executePushTileUseCase).execute(eq(aiPlayerId), pushCaptor.capture());
-
-            PushTileCommand pushCmd = pushCaptor.getValue();
-            assertTrue(pushCmd.rowOrColIndex() >= 0, "Push index should be non-negative");
-            assertTrue(pushCmd.rowOrColIndex() < game.getBoard().getRows(),
-                    "Push index should be within board bounds");
+            // THEN: early return -> nothing executed
+            verifyNoInteractions(executeRotateTileUseCase);
+            verifyNoInteractions(executePushTileUseCase);
+            verifyNoInteractions(executeMovePawnUseCase);
+            verifyNoInteractions(executeBonusUseCase);
         }
-
-        /**
-         * UT-AI-08: AI makes valid move decisions
-         * Verifies target coordinates are within board bounds
-         */
-        @Test
-        @DisplayName("UT-AI-08: AI makes valid move decisions")
-        void testAiMakesValidMoveDecisions() {
-            // GIVEN: Game in progress
-
-            // WHEN: AI executes full turn
-            aiPlayerService.executeFullTurn(game, aiPlayerId);
-
-            // THEN: Move target is within board bounds
-            ArgumentCaptor<MovePawnCommand> moveCaptor = ArgumentCaptor.forClass(MovePawnCommand.class);
-            verify(executeMovePawnUseCase).execute(eq(aiPlayerId), moveCaptor.capture());
-
-            MovePawnCommand moveCmd = moveCaptor.getValue();
-            assertTrue(moveCmd.targetCoordinates().row() >= 0, "Row coordinate should be non-negative");
-            assertTrue(moveCmd.targetCoordinates().column() >= 0, "Column coordinate should be non-negative");
-            assertTrue(moveCmd.targetCoordinates().column() < game.getBoard().getCols(),
-                    "Column coordinate should be within board bounds");
-            assertTrue(moveCmd.targetCoordinates().row() < game.getBoard().getRows(),
-                    "Row coordinate should be within board bounds");
-        }
-    }
-
-    @Nested
-    @DisplayName("Integration with Use Cases")
-    class IntegrationWithUseCases {
-
-        /**
-         * Verifies AI service properly delegates to use cases
-         */
-        @Test
-        @DisplayName("AI delegates to use cases")
-        void testAiDelegatesToUseCases() {
-            // GIVEN: Game in progress
-
-            // WHEN: AI executes full turn
-            aiPlayerService.executeFullTurn(game, aiPlayerId);
-
-            // THEN: Use cases are invoked with commands
-            verify(executePushTileUseCase).execute(any(String.class), any(PushTileCommand.class));
-            verify(executeMovePawnUseCase).execute(any(String.class), any(MovePawnCommand.class));
-        }
-
-        /**
-         * Verifies commands contain correct player ID
-         */
-        @Test
-        @DisplayName("Commands contain correct player ID")
-        void testCommandsContainCorrectPlayerId() {
-            // GIVEN: Game in progress
-
-            // WHEN: AI executes full turn
-            aiPlayerService.executeFullTurn(game, aiPlayerId);
-
-            // THEN: Commands have matching player IDs
-            ArgumentCaptor<PushTileCommand> pushCaptor = ArgumentCaptor.forClass(PushTileCommand.class);
-            ArgumentCaptor<MovePawnCommand> moveCaptor = ArgumentCaptor.forClass(MovePawnCommand.class);
-
-            verify(executePushTileUseCase).execute(eq(aiPlayerId), pushCaptor.capture());
-            verify(executeMovePawnUseCase).execute(eq(aiPlayerId), moveCaptor.capture());
-
-            assertEquals(aiPlayerId, pushCaptor.getValue().playerId());
-            assertEquals(aiPlayerId, moveCaptor.getValue().playerId());
-        }
-
-        /**
-         * Verifies multiple AI turns work correctly
-         */
-        @Test
-        @DisplayName("Multiple AI turns work correctly")
-        void testMultipleAiTurnsWorkCorrectly() {
-            // GIVEN: Game in progress
-
-            // WHEN: AI executes multiple full turns
-            aiPlayerService.executeFullTurn(game, aiPlayerId);
-            aiPlayerService.executeFullTurn(game, aiPlayerId);
-
-            // THEN: Use cases called multiple times
-            verify(executePushTileUseCase, times(2))
-                    .execute(eq(aiPlayerId), any(PushTileCommand.class));
-            verify(executeMovePawnUseCase, times(2))
-                    .execute(eq(aiPlayerId), any(MovePawnCommand.class));
-        }
-    }
-
-    // Helper assertion methods
-    private void assertNotNull(Object obj, String message) {
-        org.junit.jupiter.api.Assertions.assertNotNull(obj, message);
-    }
-
-    private void assertFalse(boolean condition, String message) {
-        org.junit.jupiter.api.Assertions.assertFalse(condition, message);
-    }
-
-    private void assertTrue(boolean condition, String message) {
-        org.junit.jupiter.api.Assertions.assertTrue(condition, message);
-    }
-
-    private void assertEquals(Object expected, Object actual, String message) {
-        org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message);
-    }
-
-    private void assertEquals(Object expected, Object actual) {
-        org.junit.jupiter.api.Assertions.assertEquals(expected, actual);
     }
 }
