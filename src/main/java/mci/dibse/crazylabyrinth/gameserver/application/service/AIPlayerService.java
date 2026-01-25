@@ -1,23 +1,20 @@
 package mci.dibse.crazylabyrinth.gameserver.application.service;
 
 import mci.dibse.crazylabyrinth.gameserver.application.ai.AIStrategySelector;
+import mci.dibse.crazylabyrinth.gameserver.application.ai.OffensiveMoveCalculator;
+import mci.dibse.crazylabyrinth.gameserver.application.ai.BoardSimulationHelper;
 import mci.dibse.crazylabyrinth.gameserver.application.command.*;
 import mci.dibse.crazylabyrinth.gameserver.application.model.AiDecision;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteMovePawnUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecutePushTileUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteRotateTileUseCase;
 import mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay.ExecuteBonusUseCase;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Player;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.Treasure;
+import mci.dibse.crazylabyrinth.gameserver.domain.model.*;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.BonusType;
-import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.Direction;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
 
 /**
  * Service responsible for automating the actions of AI players in the game.
@@ -32,6 +29,8 @@ public class AIPlayerService {
     private final ExecuteMovePawnUseCase executeMovePawnUseCase;
     private final ExecuteRotateTileUseCase executeRotateTileUseCase;
     private final ExecuteBonusUseCase executeBonusUseCase;
+    private final OffensiveMoveCalculator offensiveMoveCalculator;
+    private final BoardSimulationHelper boardSimulationHelper;
 
     private static final Logger log = LoggerFactory.getLogger(AIPlayerService.class);
 
@@ -47,12 +46,16 @@ public class AIPlayerService {
             ExecutePushTileUseCase executePushTileUseCase,
             ExecuteMovePawnUseCase executeMovePawnUseCase,
             ExecuteRotateTileUseCase executeRotateTileUseCase,
-            ExecuteBonusUseCase executeBonusUseCase) {
+            ExecuteBonusUseCase executeBonusUseCase,
+            OffensiveMoveCalculator offensiveMoveCalculator,
+            BoardSimulationHelper boardSimulationHelper) {
         this.aiStrategySelector = aiStrategySelector;
         this.executePushTileUseCase = executePushTileUseCase;
         this.executeMovePawnUseCase = executeMovePawnUseCase;
         this.executeRotateTileUseCase = executeRotateTileUseCase;
         this.executeBonusUseCase = executeBonusUseCase;
+        this.offensiveMoveCalculator = offensiveMoveCalculator;
+        this.boardSimulationHelper = boardSimulationHelper;
     }
 
     /**
@@ -69,7 +72,7 @@ public class AIPlayerService {
             Player aiPlayer = game.getPlayer(playerId);
             String playerName = aiPlayer.getName();
 
-            log.warn("BONUS: Bot is executing a bonus turn!");
+            log.info("BONUS: Bot is executing a bonus turn!");
 
             // 1) Execute BONUS
             AiDecision.BonusDecision bonus = decision.getBonusDecision();
@@ -77,7 +80,7 @@ public class AIPlayerService {
             // BEAM
             if (bonus.getBonusType() == BonusType.BEAM) {
                 executeBonusUseCase.executeBeam(playerId, new UseBeamCommand(playerId, bonus.getBeamTarget()));
-                log.warn("BONUS: Bot used bonus beam to " + bonus.getBeamTarget());
+                log.info("BONUS: Bot used bonus beam to " + bonus.getBeamTarget());
             }
 
             // PUSH FIXED
@@ -85,14 +88,14 @@ public class AIPlayerService {
                 int r = (bonus.getRotations() == null) ? 0 : bonus.getRotations();
                 for (int i = 0; i < r; i++) {
                     executeRotateTileUseCase.execute(playerId);
-                    log.warn("ROTATION: Bot rotated Tile before push fixed with: " + bonus.getRotations() );
+                    log.debug("ROTATION: Bot rotated Tile before push fixed with: " + bonus.getRotations());
                 }
 
                 executeBonusUseCase.executePushFixed(
                         playerId,
                         new UsePushFixedCommand(playerId, bonus.getPushFixedIndex(), bonus.getPushFixedDirection())
                 );
-                log.warn("BONUS: Bot used bonus push fixed with index " + bonus.getPushFixedIndex() + " and direction " + bonus.getPushFixedDirection());
+                log.info("BONUS: Bot used bonus push fixed with index " + bonus.getPushFixedIndex() + " and direction " + bonus.getPushFixedDirection());
             }
 
             // SWAP
@@ -100,40 +103,68 @@ public class AIPlayerService {
                 executeBonusUseCase.executeSwap(
                         playerId,
                         bonus.getSwapTargetPlayerId());
-                log.warn("BONUS: Bot used bonus swap to " + bonus.getSwapTargetPlayerId());
+                log.info("BONUS: Bot used bonus swap to " + bonus.getSwapTargetPlayerId());
             }
 
             // 2) Execute MOVE
-            Coordinates targetPos = decision.getMoveDecision().getTarget();
-            executeMovePawnUseCase.execute(playerId, new MovePawnCommand(playerId, targetPos));
-            log.warn("MOVE: bot moved to " + targetPos);
+            Coordinates targetPos;
 
-            log.warn("BONUS: Turn complete for bot:" + playerName);
+            if (bonus.getBonusType() == BonusType.BEAM || bonus.getBonusType() == BonusType.SWAP) {
+
+                Player aiPlayerAfterBonus = game.getPlayer(playerId);
+                Board boardAfterBonus = game.getBoard();
+
+                Coordinates newPos = aiPlayerAfterBonus.getCurrentPosition();
+                Treasure newTargetTreasure = aiPlayerAfterBonus.getCurrentTarget();
+
+                if (newTargetTreasure == null) {
+                    // all treasures collected -> move towards home (move-only)
+                    targetPos = offensiveMoveCalculator.calculateBestMoveWithoutPush(
+                            game, boardAfterBonus, aiPlayerAfterBonus, newPos, aiPlayerAfterBonus.getHomePosition()
+                    );
+                    log.debug("MOVE (after " + bonus.getBonusType() + "): all treasures collected -> moving towards home " + targetPos);
+                } else {
+                    Coordinates newTreasurePos = boardSimulationHelper.findTreasurePosition(boardAfterBonus, newTargetTreasure);
+
+                    targetPos = offensiveMoveCalculator.calculateBestMoveWithoutPush(
+                            game, boardAfterBonus, aiPlayerAfterBonus, newPos, newTreasurePos
+                    );
+                    log.debug("MOVE (after " + bonus.getBonusType() + "): moving towards next treasure " + newTreasurePos + " via " + targetPos);
+                }
+
+            } else {
+                // PUSH_FIXED or other bonus flows: keep planned move
+                targetPos = decision.getMoveDecision().getTarget();
+            }
+
+            executeMovePawnUseCase.execute(playerId, new MovePawnCommand(playerId, targetPos));
+            log.debug("MOVE: bot moved to " + targetPos);
+
+            log.info("BONUS: Turn complete for bot:" + playerName);
             return;
         }
 
-        // PUSH TWICE BONUS
+            // PUSH TWICE BONUS
         if (decision.isPushTwiceTurn()) {
 
-            log.warn("BONUS DECISION IS PUSH TWICE TURN!");
+            log.debug("BONUS: Bot is using push twice!");
 
-            // === PREP PUSH #1 (rotations on current spare tile) ===
             AiDecision.PushDecision push1 = decision.getPushDecision();
             int rot1 = Math.floorMod(push1.getRotations(), 4);
             for (int i = 0; i < rot1; i++) {
                 executeRotateTileUseCase.execute(playerId);
             }
 
-            // === BONUS: PUSH_TWICE (MUST be before first push) ===
+            // Bonus
             executeBonusUseCase.executePushTwice(playerId);
-            log.warn("EXECUTED BONUS PUSH_TWICE (before first push)");
+            log.debug("EXECUTED BONUS PUSH_TWICE (before first push)");
 
-            // === PUSH #1 ===
+            // Push 1
             executePushTileUseCase.execute(playerId,
                     new PushTileCommand(playerId, push1.getPushIndex(), push1.getPushDirection()));
-            log.warn("EXECUTED FIRST PUSH!");
+            log.debug("EXECUTED FIRST PUSH!");
 
-            // === PREP PUSH #2 (rotations on new spare tile after push #1) ===
+            // Rotate Tile before Push 2
             AiDecision.PushDecision push2 = decision.getSecondPushDecision();
             int rot2 = Math.floorMod(push2.getRotations(), 4);
             for (int i = 0; i < rot2; i++) {
@@ -142,29 +173,21 @@ public class AIPlayerService {
 
 
 
-            // === PUSH #2 ===
+            // Push 2
             executePushTileUseCase.execute(playerId,
                     new PushTileCommand(playerId, push2.getPushIndex(), push2.getPushDirection()));
-            log.warn("EXECUTED SECOND PUSH!");
-
-            // TODO: entfernen sobald bug gefunden
-            // Safety net gegen Kollisionen
-           /* boolean occupied = game.getPlayers().stream()
-                    .anyMatch(p -> !p.getId().equals(playerId) && p.getCurrentPosition().equals(target));
-            if (occupied) {
-                target = currentPosAfterPushes;
-            }*/
+            log.debug("EXECUTED SECOND PUSH!");
 
             // === MOVE ===
             Coordinates target = decision.getMoveDecision().getTarget();
             executeMovePawnUseCase.execute(playerId, new MovePawnCommand(playerId, target));
-            log.warn("EXECUTED MOVE AFTER SECOND PUSH!");
+            log.debug("EXECUTED MOVE AFTER SECOND PUSH!");
             return;
         }
 
 
         if (!decision.isFullTurn()) {
-            log.warn("BOT DECISION: Bot turn is not a full turn, only move!");
+            log.info("BOT: Bot turn is not a full turn, only move!");
             return;
         }
 
@@ -173,12 +196,12 @@ public class AIPlayerService {
         Treasure currentTreasure = aiPlayer.getCurrentTarget();
         String playerName = aiPlayer.getName();
 
-        log.warn("Bot full turn started for player: " + playerName + "!");
+        log.info("Bot full turn started for player: " + playerName + "!");
 
         if (currentTreasure != null) {
-            log.warn("TARGET: Bots current target is treasure " + currentTreasure.name() + "!");
+            log.info("TARGET: Bots current target is treasure " + currentTreasure.name() + "!");
         } else {
-            log.warn("TARGET: Bots current target is HOME (all treasures collected)!");
+            log.info("TARGET: Bots current target is HOME (all treasures collected)!");
         }
 
         // PHASE 1: PUSH
@@ -188,7 +211,7 @@ public class AIPlayerService {
         int rotations = Math.floorMod(pushDecision.getRotations(), 4);
         for (int i = 0; i < rotations; i++) {
             executeRotateTileUseCase.execute(playerId);
-            log.warn("ROTATION: Rotated spare tile (step " + (i + 1) + "/" + rotations + ")");
+            log.info("ROTATION: Rotated spare tile (step " + (i + 1) + "/" + rotations + ")");
         }
 
         PushTileCommand pushCmd = new PushTileCommand(
@@ -198,10 +221,10 @@ public class AIPlayerService {
         );
         executePushTileUseCase.execute(playerId, pushCmd);
 
-        log.warn("PHASE 1: push executed");
-        log.warn("   → Index: " + pushDecision.getPushIndex());
-        log.warn("   → Direction: " + pushDecision.getPushDirection());
-        log.warn("   → Rotations: " + pushDecision.getRotations());
+        log.info("PHASE 1: push executed");
+        log.info("   → Index: " + pushDecision.getPushIndex());
+        log.info("   → Direction: " + pushDecision.getPushDirection());
+        log.info("   → Rotations: " + pushDecision.getRotations());
 
         // Todo: mit animation noch nötig?
         sleep(2000); // Pause for visual clarity
@@ -212,28 +235,22 @@ public class AIPlayerService {
         Coordinates targetPos = moveDecision.getTarget();
 
         if (currentPos.equals(targetPos)) {
-            log.warn("Current position = target position: Bot stays in place!");
+            log.info("Current position = target position: Bot stays in place!");
         }
 
-        // TODO: DELET LOG for player positions and move target
-        log.warn("📍 Player positions AFTER push:");
-        for (Player p : game.getPlayers()) {
-            Coordinates pos = p.getCurrentPosition();
-            log.warn("   - " + p.getName() + " (" + p.getId() + "): row=" + pos.row() + ", col=" + pos.column());
-        }
 
         Coordinates target = decision.getMoveDecision().getTarget();
-        log.warn("🎯 Planned move target: row=" + target.row() + ", col=" + target.column());
+
 
 
         MovePawnCommand moveCmd = new MovePawnCommand(playerId, targetPos);
         executeMovePawnUseCase.execute(playerId, moveCmd);
 
-        log.warn("PHASE 2: move executed");
-        log.warn("   → From: Column " + (currentPos.column() + 1) + ", Row " + (currentPos.row() + 1));
-        log.warn("   → To: Column " + (targetPos.column() + 1) + ", Row " + (targetPos.row() + 1));
+        log.info("PHASE 2: move executed");
+        log.info("   → From: Column " + (currentPos.column() + 1) + ", Row " + (currentPos.row() + 1));
+        log.info("   → To: Column " + (targetPos.column() + 1) + ", Row " + (targetPos.row() + 1));
 
-        log.warn("Full bot turn complete for " + playerName  );
+        log.info("Bot turn complete for " + playerName  );
     }
 
     /**

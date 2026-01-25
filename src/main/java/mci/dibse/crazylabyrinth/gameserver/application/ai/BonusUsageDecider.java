@@ -128,7 +128,7 @@ public class BonusUsageDecider {
             for (Direction dir : dirs) {
                 if (!board.canShift(idx, dir)) continue;
 
-
+                // avoid reverse
                 if (boardSimulationHelper.isReversePush(board, idx, dir)) continue;
 
                 for (int rot = 0; rot < 4; rot++) {
@@ -305,7 +305,7 @@ public class BonusUsageDecider {
         int rows = board.getRows();
         int cols = board.getCols();
 
-        // Positions after push #1 (player + goal)
+        // position and goal after push 1
         Coordinates aiAfter1 = boardSimulationHelper.calculatePositionAfterPush(
                 originalPlayerPos, push1Index, push1Direction, rows, cols
         );
@@ -326,21 +326,15 @@ public class BonusUsageDecider {
         for (int push2Index : validIndices) {
             for (Direction push2Direction : directions) {
 
-                // Must be a legal shift on the *current* board
+                // Must be a legal shift on the current board
                 if (!board.canShift(push2Index, push2Direction)) continue;
 
-                // Avoid "undo" of push #1 (internal constraint)
-                if (isUndoSecondPush(push1Index, push1Direction, push2Index, push2Direction)) continue;
 
-                // Optional: you can also reuse the existing helper against last real push,
-                // but note: after push1 is planned, the board's last push is still the real one.
-                // So this is NOT the right check for undo; keep it only if you want to ban
-                // pushing the reverse of the *last real push* again:
-                // if (boardSimulationHelper.isReversePush(board, push2Index, push2Direction)) continue;
+                if (isUndoSecondPush(push1Index, push1Direction, push2Index, push2Direction)) continue;
 
                 for (int rot2 = 0; rot2 < 4; rot2++) {
 
-                    // Positions after push #2 (apply to already shifted positions from push1)
+                    // Positions and goal after push 2
                     Coordinates aiAfter2 = boardSimulationHelper.calculatePositionAfterPush(
                             aiAfter1, push2Index, push2Direction, rows, cols
                     );
@@ -348,7 +342,6 @@ public class BonusUsageDecider {
                             goalAfter1, push2Index, push2Direction, rows, cols
                     );
 
-                    // Path after two pushes (uses your PathFindingService's built-in virtual 2-push logic)
                     List<Coordinates> path = pathFindingService.findPathAfterTwoPushes(
                             board,
                             push1Index, push1Direction, push1Rotations,
@@ -359,7 +352,7 @@ public class BonusUsageDecider {
                     boolean reachable = path != null && !path.isEmpty() && path.contains(goalAfter2);
                     if (!reachable) continue;
 
-                    // Conservative: don't attempt landing on a spot that will be occupied
+
                     if (isOccupiedAfterTwoPushes(
                             game, goalAfter2, player.getId(),
                             push1Index, push1Direction,
@@ -371,7 +364,6 @@ public class BonusUsageDecider {
                     int len = path.size() - 1;
                     int score = 1_000_000 - len * 100;
 
-                    // Tie-breaker: deterministic order (keep first found unless strictly better)
                     if (score > bestScore) {
                         bestScore = score;
                         bestPush2Index = push2Index;
@@ -386,8 +378,6 @@ public class BonusUsageDecider {
 
         if (bestPush2Index == -1) return null;
 
-        // Conservative V1 move: go directly to goalAfter2 (it's reachable).
-        // If you later want collision-avoiding "best unoccupied on path", do it here.
         AiDecision.PushDecision push1 = new AiDecision.PushDecision(push1Index, push1Direction, push1Rotations);
         AiDecision.PushDecision push2 = new AiDecision.PushDecision(bestPush2Index, bestPush2Direction, bestPush2Rotations);
 
