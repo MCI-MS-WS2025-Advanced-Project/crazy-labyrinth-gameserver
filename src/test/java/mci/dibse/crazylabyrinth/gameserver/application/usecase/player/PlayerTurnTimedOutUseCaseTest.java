@@ -5,10 +5,9 @@ import static org.mockito.Mockito.*;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.TurnInitializationService;
 import mci.dibse.crazylabyrinth.gameserver.domain.event.TurnAdvancedEvent;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.TurnState;
@@ -37,10 +36,10 @@ class PlayerTurnTimedOutUseCaseTest {
     private DomainEventPublisher domainEventPublisher;
 
     @Mock
-    private ApplicationEventPublisher applicationEventPublisher;
+    private GameLockService gameLockService;
 
     @Mock
-    private GameLockService gameLockService;
+    private TurnInitializationService turnInitializationService;
 
     private PlayerTurnTimedOutUseCase playerTurnTimedOutUseCase;
     private Game game;
@@ -59,8 +58,8 @@ class PlayerTurnTimedOutUseCaseTest {
         playerTurnTimedOutUseCase = new PlayerTurnTimedOutUseCase(
                 gameRepository,
                 domainEventPublisher,
-                applicationEventPublisher,
-                gameLockService);
+                gameLockService,
+                turnInitializationService);
 
         // Create game in progress with 3 players to test turn cycling
         game = TestDataBuilder.createGameInProgress(3, 0);
@@ -133,23 +132,21 @@ class PlayerTurnTimedOutUseCaseTest {
         }
 
         /**
-         * UT-TIMEOUT-04: GameSnapshot event is published for state update
-         * Verifies that a GameSnapshot UPDATE event is published to notify clients
+         * UT-TIMEOUT-04: TurnInitializationService orchestrates turn advance
+         * Verifies that turn initialization is properly orchestrated (starts timer, sends events)
          */
         @Test
-        @DisplayName("UT-TIMEOUT-04: GameSnapshot UPDATE event published")
-        void testGameSnapshotEventPublished() {
+        @DisplayName("UT-TIMEOUT-04: TurnInitializationService orchestrates turn advance")
+        void testTurnInitializationOrchestrated() {
             // GIVEN: Game in progress
             String currentPlayerId = game.getCurrentPlayer().getId();
 
             // WHEN: Turn times out
             playerTurnTimedOutUseCase.execute(currentPlayerId);
 
-            // THEN: GameSnapshot UPDATE event is published
-            verify(applicationEventPublisher, times(1))
-                    .publish(argThat(event ->
-                        event instanceof GameSnapshot &&
-                        ((GameSnapshot) event).getType() == GameSnapshot.Type.UPDATE));
+            // THEN: TurnInitializationService.orchestrateTurnAdvance is called
+            verify(turnInitializationService, times(1))
+                    .orchestrateTurnAdvance(eq(game), anyList());
         }
 
         /**
@@ -244,7 +241,7 @@ class PlayerTurnTimedOutUseCaseTest {
             // THEN: No repository save occurs
             verify(gameRepository, never()).save(any());
             verify(domainEventPublisher, never()).publishEventsFrom(any());
-            verify(applicationEventPublisher, never()).publish(any());
+            verify(turnInitializationService, never()).orchestrateTurnAdvance(any(), any());
         }
 
         /**
@@ -264,7 +261,7 @@ class PlayerTurnTimedOutUseCaseTest {
             // THEN: No actions taken
             verify(gameRepository, never()).save(any());
             verify(domainEventPublisher, never()).publishEventsFrom(any());
-            verify(applicationEventPublisher, never()).publish(any());
+            verify(turnInitializationService, never()).orchestrateTurnAdvance(any(), any());
         }
 
         /**
@@ -288,7 +285,7 @@ class PlayerTurnTimedOutUseCaseTest {
             // THEN: No actions taken (current player hasn't changed)
             verify(gameRepository, never()).save(any());
             verify(domainEventPublisher, never()).publishEventsFrom(any());
-            verify(applicationEventPublisher, never()).publish(any());
+            verify(turnInitializationService, never()).orchestrateTurnAdvance(any(), any());
             assertEquals(currentPlayerId, game.getCurrentPlayer().getId());
         }
     }

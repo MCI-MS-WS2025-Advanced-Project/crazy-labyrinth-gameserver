@@ -83,7 +83,7 @@ class ReconnectPlayerGameUseCaseTest {
 
         // Create game in progress
         game = TestDataBuilder.createGameInProgress(2, 0);
-        playerId = game.getPlayers().get(0).getId();
+        playerId = game.getPlayers().getFirst().getId();
         token = "reconnect-token-123";
     }
 

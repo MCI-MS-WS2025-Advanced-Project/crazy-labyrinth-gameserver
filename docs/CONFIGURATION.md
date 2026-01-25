@@ -73,6 +73,23 @@ server.port=${game.server.websocket.port:9000}
 - Can be overridden independently if needed
 - Default fallback: `9000`
 
+### Proxy and Load Balancer Configuration
+
+```properties
+server.forward-headers-strategy=native
+```
+
+- **Description**: Strategy for handling forwarded headers from proxies/load balancers
+- **Type**: String enum
+- **Default**: `native`
+- **Values**:
+  - `native`: Use native support (Spring Boot 3.x default)
+  - `framework`: Use Spring's ForwardedHeaderFilter
+  - `none`: Disable forwarded header processing
+- **Use Case**: Required when behind reverse proxy (Nginx, Apache) or load balancer to correctly detect client IP and protocol
+- **Headers Processed**: `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port`
+- **Security**: Only enable if server is actually behind a trusted proxy
+
 ## Game Rules Configuration
 
 ### Lobby Settings
@@ -140,18 +157,19 @@ The server can optionally register with an external management/monitoring server
 ### Management Server Settings
 
 ```properties
-management.server.url=http://localhost:8081
+management.server.url=https://mgmt.dvl.spalx.dev
 management.server.auto-register=true
-management.server.name=Amazing Labyrinth Game Server by Group 5
+management.server.name=Group 05 | LOCAL
 management.server.heartbeat.interval.seconds=5
 management.server.request.timeout.milliseconds=5000
 management.server.uri=
+management.server.use-public-ip=false
 ```
 
 #### `management.server.url`
 - **Description**: URL of the management server
-- **Type**: String (HTTP URL)
-- **Default**: `http://localhost:8081`
+- **Type**: String (HTTP/HTTPS URL)
+- **Default**: `https://mgmt.dvl.spalx.dev`
 - **To Disable**: Leave empty or omit
 - **Example**: `https://monitor.yourdomain.com`
 
@@ -165,7 +183,7 @@ management.server.uri=
 #### `management.server.name`
 - **Description**: Display name in management dashboard
 - **Type**: String
-- **Default**: `Amazing Labyrinth Game Server by Group 5`
+- **Default**: `Group 05 | LOCAL`
 - **Usage**: Identifies this instance in multi-server deployments
 
 #### `management.server.heartbeat.interval.seconds`
@@ -189,6 +207,16 @@ management.server.uri=
 - **Auto-Detection**: Server determines local IP and constructs `ws://<ip>:<port><endpoint>`
 - **Manual Override**: `ws://your-domain.com:9000/game` for public DNS
 - **Use Case**: Required when behind proxy or NAT
+
+#### `management.server.use-public-ip`
+- **Description**: IP detection strategy for auto-constructing server URI
+- **Type**: Boolean
+- **Default**: `false`
+- **Values**:
+  - `true`: Use public IP detection via external services (e.g., https://api.ipify.org)
+  - `false`: Use local network IP detection (recommended for LAN/internal networks)
+- **Behavior**: Only applies when `management.server.uri` is empty
+- **Note**: Falls back to local IP if public IP detection fails
 
 ## Logging Configuration
 
@@ -258,7 +286,10 @@ game.player-timeout.seconds=60
 game.connection.reconnect-timeout.seconds=120
 logging.level.mci.dibse.crazylabyrinth=DEBUG
 logging.level.org.springframework.web.socket=DEBUG
-management.server.url=
+management.server.url=https://mgmt.dvl.spalx.dev
+management.server.auto-register=true
+management.server.name=Group 05 | DEV
+management.server.use-public-ip=false
 ```
 
 ### Production Setup
@@ -272,9 +303,12 @@ game.connection.auth-timeout.seconds=10
 game.connection.reconnect-timeout.seconds=30
 logging.level.mci.dibse.crazylabyrinth=INFO
 logging.level.org.springframework.web.socket=WARN
-management.server.url=https://monitor.yourdomain.com
+management.server.url=https://mgmt.dvl.spalx.dev
 management.server.auto-register=true
+management.server.name=Group 05 | PROD
 management.server.uri=wss://game.yourdomain.com/game
+management.server.use-public-ip=true
+server.forward-headers-strategy=native
 ```
 
 ### Testing Setup
@@ -425,9 +459,14 @@ AI decision-making is code-based. To adjust AI difficulty or strategy, modify th
 | `game.player-timeout.seconds` | Integer | `30` | Turn time limit |
 | `game.connection.auth-timeout.seconds` | Integer | `10` | Connect timeout |
 | `game.connection.reconnect-timeout.seconds` | Integer | `30` | Reconnect window |
-| `management.server.url` | String | `http://localhost:8081` | Management server URL |
+| `management.server.url` | String | `https://mgmt.dvl.spalx.dev` | Management server URL |
 | `management.server.auto-register` | Boolean | `true` | Auto-register on start |
+| `management.server.name` | String | `Group 05 \| LOCAL` | Server display name |
 | `management.server.heartbeat.interval.seconds` | Integer | `5` | Heartbeat frequency |
+| `management.server.request.timeout.milliseconds` | Integer | `5000` | Request timeout |
+| `management.server.uri` | String | _(empty)_ | WebSocket URI override |
+| `management.server.use-public-ip` | Boolean | `false` | Use public IP detection |
+| `server.forward-headers-strategy` | String | `native` | Proxy header handling |
 | `logging.level.mci.dibse.crazylabyrinth` | String | `DEBUG` | Application log level |
 
 ## Further Reading

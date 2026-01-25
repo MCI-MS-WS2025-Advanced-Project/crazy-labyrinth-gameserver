@@ -96,6 +96,16 @@ public class ManagementServerLifecycleService {
     private final boolean autoRegister;
 
     /**
+     * Service for detecting the server's public IP address.
+     */
+    private final PublicIpDetectionService publicIpDetectionService;
+
+    /**
+     * Flag indicating whether to use public IP detection (true) or local IP detection (false).
+     */
+    private final boolean usePublicIp;
+
+    /**
      * ID of the server registered with the management server.
      */
     @Getter
@@ -121,6 +131,7 @@ public class ManagementServerLifecycleService {
      *
      * @param managementServerClient Client for interacting with the management server.
      * @param gameRepository Repository for accessing game data.
+     * @param publicIpDetectionService Service for detecting the server's public IP address.
      * @param serverName Name of the server.
      * @param serverUri URI of the server.
      * @param serverPort Port number for the server's WebSocket endpoint.
@@ -128,19 +139,23 @@ public class ManagementServerLifecycleService {
      * @param maxPlayers Maximum number of players allowed in the game lobby.
      * @param heartbeatIntervalSeconds Interval in seconds for sending heartbeat updates.
      * @param autoRegister Flag indicating whether the server should auto-register on startup.
+     * @param usePublicIp Flag indicating whether to use public IP detection or local IP detection.
      */
     public ManagementServerLifecycleService(
             ManagementServerClient managementServerClient,
             GameRepositoryPort gameRepository,
+            PublicIpDetectionService publicIpDetectionService,
             @Value("${management.server.name}") String serverName,
             @Value("${management.server.uri}") String serverUri,
             @Value("${game.server.websocket.port}") int serverPort,
             @Value("${game.server.websocket.endpoint}") String websocketEndpoint,
             @Value("${game.lobby.max-players}") int maxPlayers,
             @Value("${management.server.heartbeat.interval.seconds}") long heartbeatIntervalSeconds,
-            @Value("${management.server.auto-register}") boolean autoRegister) {
+            @Value("${management.server.auto-register}") boolean autoRegister,
+            @Value("${management.server.use-public-ip}") boolean usePublicIp) {
         this.managementServerClient = managementServerClient;
         this.gameRepository = gameRepository;
+        this.publicIpDetectionService = publicIpDetectionService;
         this.serverName = serverName;
         this.serverUri = serverUri;
         this.serverPort = serverPort;
@@ -148,6 +163,7 @@ public class ManagementServerLifecycleService {
         this.maxPlayers = maxPlayers;
         this.heartbeatIntervalSeconds = heartbeatIntervalSeconds;
         this.autoRegister = autoRegister;
+        this.usePublicIp = usePublicIp;
 
         this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "mgmt-lifecycle-worker");
@@ -316,15 +332,41 @@ public class ManagementServerLifecycleService {
         if (ipAddress == null)
             return null;
 
-        return String.format("ws://%s:%d", ipAddress, serverPort);
+        String endpoint = websocketEndpoint.startsWith("/") ? websocketEndpoint : "/" + websocketEndpoint;
+        return String.format("ws://%s:%d%s", ipAddress, serverPort, endpoint);
     }
 
     /**
      * Detects the IP address of the server for registration purposes.
+     * <p>
+     * If {@code usePublicIp} is enabled, attempts to detect the public IP using external services.
+     * Otherwise, detects the local network IP address.
+     * </p>
      *
      * @return The detected IP address, or {@code null} if it cannot be determined.
      */
     private String detectServerIpAddress() {
+        if (usePublicIp) {
+            log.debug("Public IP detection enabled. Attempting to detect public IP...");
+            String publicIp = publicIpDetectionService.detectPublicIp();
+            if (publicIp != null) {
+                log.info("Using public IP: {}", publicIp);
+                return publicIp;
+            } else {
+                log.warn("Failed to detect public IP. Falling back to local IP detection.");
+            }
+        }
+
+        // Fall back to local IP detection
+        return detectLocalIpAddress();
+    }
+
+    /**
+     * Detects the local network IP address of the server.
+     *
+     * @return The detected local IP address, or {@code null} if it cannot be determined.
+     */
+    private String detectLocalIpAddress() {
         try {
             InetAddress bestAddress = null;
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
@@ -352,7 +394,7 @@ public class ManagementServerLifecycleService {
 
             return InetAddress.getLocalHost().getHostAddress();
         } catch (SocketException | UnknownHostException e) {
-            log.warn("Failed to detect IP: {}", e.getMessage());
+            log.warn("Failed to detect local IP: {}", e.getMessage());
             return null;
         }
     }
