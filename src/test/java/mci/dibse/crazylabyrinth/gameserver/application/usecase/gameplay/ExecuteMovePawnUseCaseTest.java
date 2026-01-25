@@ -3,17 +3,17 @@ package mci.dibse.crazylabyrinth.gameserver.application.usecase.gameplay;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.exception.ApplicationException;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameEndOrchestrationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
+import mci.dibse.crazylabyrinth.gameserver.application.service.TurnInitializationService;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import mci.dibse.crazylabyrinth.gameserver.MockRepositoryHelper;
 import mci.dibse.crazylabyrinth.gameserver.TestDataBuilder;
 import mci.dibse.crazylabyrinth.gameserver.application.command.MovePawnCommand;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.domain.exception.GameException;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Coordinates;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
@@ -27,8 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
 
 /**
  * Unit tests for ExecuteMovePawnUseCase
@@ -46,10 +44,13 @@ class ExecuteMovePawnUseCaseTest {
     private DomainEventPublisher domainEventPublisher;
 
     @Mock
-    private ApplicationEventPublisher applicationEventPublisher;
+    private GameLockService gameLockService;
 
     @Mock
-    private GameLockService gameLockService;
+    private TurnInitializationService turnInitializationService;
+
+    @Mock
+    private GameEndOrchestrationService gameEndOrchestrationService;
 
     private ExecuteMovePawnUseCase executeMovePawnUseCase;
     private Game game;
@@ -67,8 +68,9 @@ class ExecuteMovePawnUseCaseTest {
         executeMovePawnUseCase = new ExecuteMovePawnUseCase(
                 gameRepository,
                 domainEventPublisher,
-                applicationEventPublisher,
-                gameLockService);
+                gameLockService,
+                turnInitializationService,
+                gameEndOrchestrationService);
 
         // Create game with fully connected board for easier path testing
         game = TestDataBuilder.createGameWithFullyConnectedBoard(2);

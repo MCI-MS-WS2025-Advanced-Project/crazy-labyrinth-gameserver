@@ -1,9 +1,7 @@
 package mci.dibse.crazylabyrinth.gameserver.application.usecase.game;
 
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameFinalizationEvent;
-import mci.dibse.crazylabyrinth.gameserver.application.event.GameSnapshot;
-import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.ApplicationEventPublisher;
 import mci.dibse.crazylabyrinth.gameserver.application.event.publisher.DomainEventPublisher;
+import mci.dibse.crazylabyrinth.gameserver.application.service.GameEndOrchestrationService;
 import mci.dibse.crazylabyrinth.gameserver.application.service.GameLockService;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.Game;
 import mci.dibse.crazylabyrinth.gameserver.domain.model.enums.GameStatus;
@@ -22,7 +20,7 @@ public class GameTimerExpiredUseCase {
 
     private final GameRepositoryPort gameRepository;
     private final DomainEventPublisher domainEventPublisher;
-    private final ApplicationEventPublisher applicationEventPublisher;
+    private final GameEndOrchestrationService gameEndOrchestrationService;
     private final GameLockService gameLockService;
 
     /**
@@ -30,17 +28,17 @@ public class GameTimerExpiredUseCase {
      *
      * @param gameRepository Repository for accessing and saving game state.
      * @param domainEventPublisher Publisher for domain events.
-     * @param applicationEventPublisher Publisher for application events.
+     * @param gameEndOrchestrationService Orchestrator for game end sequence.
      * @param gameLockService Service for game-level locking to prevent race conditions.
      */
     public GameTimerExpiredUseCase(
             GameRepositoryPort gameRepository,
             DomainEventPublisher domainEventPublisher,
-            ApplicationEventPublisher applicationEventPublisher,
+            GameEndOrchestrationService gameEndOrchestrationService,
             GameLockService gameLockService) {
         this.gameRepository = gameRepository;
         this.domainEventPublisher = domainEventPublisher;
-        this.applicationEventPublisher = applicationEventPublisher;
+        this.gameEndOrchestrationService = gameEndOrchestrationService;
         this.gameLockService = gameLockService;
     }
 
@@ -68,8 +66,7 @@ public class GameTimerExpiredUseCase {
             gameRepository.save(game);
 
             domainEventPublisher.publishEventsFrom(game);
-            applicationEventPublisher.publish(new GameSnapshot(game, GameSnapshot.Type.UPDATE));
-            applicationEventPublisher.publish(new GameFinalizationEvent(game.getId()));
+            gameEndOrchestrationService.orchestrateGameEnd(game);
 
             log.info("Game finished early: gameId={}, winnerId={}",
                     game.getId(), game.getWinner() != null ? game.getWinner().getId() : "none");
