@@ -88,6 +88,12 @@ game.lobby.max-players=4
 game.player-timeout.seconds=30
 ```
 
+### AI Player Settings
+```properties
+game.ai.push-delay-ms=1000
+game.ai.move-delay-ms=2000
+```
+
 ### Connection Management
 ```properties
 game.connection.auth-timeout.seconds=10
