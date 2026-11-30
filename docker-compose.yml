@@ -1,12 +1,29 @@
 services:
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      gameserver:
+        condition: service_healthy
+    networks:
+      - app_net
+    restart: unless-stopped
+
   gameserver:
     build:
       context: .
       dockerfile: Dockerfile
     image: crazy-labyrinth-gameserver:latest
     container_name: crazy-labyrinth-gameserver
-    ports:
-      - "${GAME_SERVER_WEBSOCKET_PORT:-9000}:${GAME_SERVER_WEBSOCKET_PORT:-9000}"
+    expose:
+      - "9000"
+    volumes:
+      - game_data:/app/data
     environment:
       GAME_SERVER_WEBSOCKET_PORT: ${GAME_SERVER_WEBSOCKET_PORT:-9000}
       GAME_SERVER_WEBSOCKET_ENDPOINT: ${GAME_SERVER_WEBSOCKET_ENDPOINT:-/game}
@@ -27,15 +44,19 @@ services:
       MANAGEMENT_SERVER_URI: ${MANAGEMENT_SERVER_URI:-ws://172.16.20.19:9000/game}
       MANAGEMENT_SERVER_USE_PUBLIC_IP: ${MANAGEMENT_SERVER_USE_PUBLIC_IP:-false}
     healthcheck:
-      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:$${GAME_SERVER_WEBSOCKET_PORT:-9000}/actuator/health || exit 1"]
-      interval: 30s
+      test: ["CMD-SHELL", "wget -qO- http://localhost:$${GAME_SERVER_WEBSOCKET_PORT:-9000}/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
       timeout: 3s
       retries: 3
       start_period: 20s
     restart: unless-stopped
     networks:
-      - gameserver-network
+      - app_net
 
 networks:
-  gameserver-network:
+  app_net:
     driver: bridge
+
+volumes:
+  caddy_data:
+  game_data:
