@@ -1,0 +1,4 @@
+# Spring Framework 6.2.x has reached OSS EOL; fixes are only published for 7.0.9+ (Spring Boot 4.x).
+# Our gameserver only uses WebSockets and Actuator (neither XsltView nor Server-Sent Events with views).
+CVE-2026-47884
+CVE-2026-47890
