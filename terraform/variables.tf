@@ -49,7 +49,7 @@ variable "instance_ip_address" {
 variable "service_offering" {
   description = "CloudStack compute service offering"
   type        = string
-  default     = "s2.1c512m"
+  default     = "s2.2c2g"
 }
 
 variable "template_name" {
