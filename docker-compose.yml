@@ -1,0 +1,62 @@
+services:
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      gameserver:
+        condition: service_healthy
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  gameserver:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: crazy-labyrinth-gameserver:latest
+    container_name: crazy-labyrinth-gameserver
+    expose:
+      - "9000"
+    volumes:
+      - game_data:/app/data
+    environment:
+      GAME_SERVER_WEBSOCKET_PORT: ${GAME_SERVER_WEBSOCKET_PORT:-9000}
+      GAME_SERVER_WEBSOCKET_ENDPOINT: ${GAME_SERVER_WEBSOCKET_ENDPOINT:-/game}
+      GAME_SERVER_WEBSOCKET_ALLOWED_ORIGINS: ${GAME_SERVER_WEBSOCKET_ALLOWED_ORIGINS:-*}
+      GAME_LOBBY_MAX_PLAYERS: ${GAME_LOBBY_MAX_PLAYERS:-4}
+      GAME_PLAYER_TIMEOUT_SECONDS: ${GAME_PLAYER_TIMEOUT_SECONDS:-30}
+      GAME_AI_PUSH_DELAY_MS: ${GAME_AI_PUSH_DELAY_MS:-1000}
+      GAME_AI_MOVE_DELAY_MS: ${GAME_AI_MOVE_DELAY_MS:-2000}
+      GAME_CONNECTION_AUTH_TIMEOUT_SECONDS: ${GAME_CONNECTION_AUTH_TIMEOUT_SECONDS:-10}
+      GAME_CONNECTION_RECONNECT_TIMEOUT_SECONDS: ${GAME_CONNECTION_RECONNECT_TIMEOUT_SECONDS:-30}
+      LOGGING_LEVEL_MCI_DIBSE_CRAZYLABYRINTH: ${LOGGING_LEVEL_MCI_DIBSE_CRAZYLABYRINTH:-INFO}
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB_SOCKET: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB_SOCKET:-INFO}
+      MANAGEMENT_SERVER_URL: ${MANAGEMENT_SERVER_URL:-https://mgmt.dvl.spalx.dev}
+      MANAGEMENT_SERVER_AUTO_REGISTER: ${MANAGEMENT_SERVER_AUTO_REGISTER:-true}
+      MANAGEMENT_SERVER_NAME: ${MANAGEMENT_SERVER_NAME:-Group 06 | Cloud}
+      MANAGEMENT_SERVER_HEARTBEAT_INTERVAL_SECONDS: ${MANAGEMENT_SERVER_HEARTBEAT_INTERVAL_SECONDS:-5}
+      MANAGEMENT_SERVER_REQUEST_TIMEOUT_MILLISECONDS: ${MANAGEMENT_SERVER_REQUEST_TIMEOUT_MILLISECONDS:-5000}
+      MANAGEMENT_SERVER_URI: ${MANAGEMENT_SERVER_URI:-ws://172.16.20.19:9000/game}
+      MANAGEMENT_SERVER_USE_PUBLIC_IP: ${MANAGEMENT_SERVER_USE_PUBLIC_IP:-false}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:$${GAME_SERVER_WEBSOCKET_PORT:-9000}/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  game_data:

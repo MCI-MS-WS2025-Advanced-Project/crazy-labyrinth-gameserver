@@ -36,3 +36,9 @@ replay_pid*
 # AI files
 .claude/
 .cursor/
+
+# Environment & local secrets
+.env
+.env.*
+*.key
+*.pem
