@@ -1,0 +1,64 @@
+# CloudStack Infrastructure (Terraform)
+
+This directory defines the CloudStack production infrastructure for **Crazy Labyrinth Gameserver** (`team06`, `zone1`) using the official [`cloudstack/cloudstack`](https://registry.terraform.io/providers/cloudstack/cloudstack/latest) Terraform provider and an S3-compatible remote state backend hosted on CloudStack Object Storage (`https://s3.cloud.dibse.at`).
+
+## Managed Resources
+
+- **Isolated Network** (`cloudstack_network.main`): `team06-net` (`10.1.6.0/24`)
+- **Public IP** (`cloudstack_ipaddress.public`): Source NAT public IP (`172.16.20.19`)
+- **Production VM** (`cloudstack_instance.gameserver`): `gameserver-0` (`Ubuntu 24.04 LTS`, `s2.1c512m`, `10.1.6.48`, `prevent_destroy = true`)
+- **Ingress Firewall** (`cloudstack_firewall.ingress`): TCP `22` (team IPs only), TCP `80`, `443`, `9000` (`0.0.0.0/0`)
+- **Egress Firewall** (`cloudstack_egress_firewall.egress`): TCP `53`, `80`, `443` and UDP `53` for `10.1.6.0/24`
+- **Port Forwarding** (`cloudstack_port_forward.gameserver`): TCP `22`, `80`, `443`, `9000` → `gameserver-0`
+
+## Remote State Backend
+
+The Terraform state is stored remotely in the CloudStack Object Storage bucket `team06-terraform-state` (`https://s3.cloud.dibse.at`, versioning enabled, native S3 state locking via `use_lockfile = true`).
+
+### One-Time Bucket Bootstrap
+
+Because the CloudStack Terraform provider does not manage Object Storage buckets (and Terraform requires the state bucket to exist before `terraform init`), the bucket is created once via `cmk`:
+
+```bash
+cmk create bucket \
+  name=team06-terraform-state \
+  objectstorageid=a702c0ce-667a-44d5-839b-76ec1d45175e \
+  projectid=c46684ab-4b6b-470c-97b2-0a2940340a4f \
+  quota=1 \
+  versioning=true \
+  policy=private
+```
+
+## Usage
+
+No credentials, SSH keypair names, or team IP addresses are committed to Git.
+
+1. Create your local git-ignored `terraform/terraform.tfvars` from the example:
+
+    ```bash
+    cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+    ```
+
+    Fill in `ssh_keypairs` and `ssh_allowed_cidrs`.
+
+2. Use the `tf` recipe from the repository root [justfile](../justfile) — it automatically loads the active `cmk` profile credentials (`~/.cmk/config`) and S3 state bucket keys via `cmk`:
+    ```bash
+    just tf init
+    just tf plan
+    just tf apply
+    just tf output
+    ```
+
+## CI Checks
+
+The workflow [.github/workflows/terraform.yml](../.github/workflows/terraform.yml) automatically runs on changes under `terraform/`:
+
+1. `terraform fmt -check`, `terraform validate`, and Trivy IaC misconfiguration scan (always).
+2. Read-only `terraform plan` (never `apply`) when the following GitHub Actions repository secrets are configured:
+    - `CLOUDSTACK_API_KEY`
+    - `CLOUDSTACK_SECRET_KEY`
+    - `AWS_ACCESS_KEY_ID` (S3 state bucket access key)
+    - `AWS_SECRET_ACCESS_KEY` (S3 state bucket secret key)
+    - `TF_VAR_SSH_KEYPAIRS` (JSON list, e.g. `["key1","key2"]`)
+    - `TF_VAR_SSH_ALLOWED_CIDRS` (JSON list, e.g. `["10.0.0.1/32"]`)
+    - `CLOUDSTACK_API_URL` (optional, defaults to `https://cloud.dibse.at/client/api`)
