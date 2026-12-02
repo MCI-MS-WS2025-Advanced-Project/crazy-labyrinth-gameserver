@@ -33,15 +33,20 @@ cmk create bucket \
 
 No credentials, SSH keypair names, or team IP addresses are committed to Git.
 
-1. Create your local git-ignored `terraform/terraform.tfvars` from the example:
+1. Create your local git-ignored `.env` in the repository root from the example and fill in your CloudStack API & S3 bucket credentials:
+
+    ```bash
+    cp .env.example .env
+    chmod 600 .env
+    ```
+
+2. Create your local git-ignored `terraform/terraform.tfvars` from the example and fill in `ssh_keypairs` and `ssh_allowed_cidrs`:
 
     ```bash
     cp terraform/terraform.tfvars.example terraform/terraform.tfvars
     ```
 
-    Fill in `ssh_keypairs` and `ssh_allowed_cidrs`.
-
-2. Use the `tf` recipe from the repository root [justfile](../justfile) — it automatically loads the active `cmk` profile credentials (`~/.cmk/config`) and S3 state bucket keys via `cmk`:
+3. Run Terraform via the `tf` recipe in [justfile](../justfile) (`just` loads `.env` automatically via `set dotenv-load`):
     ```bash
     just tf init
     just tf plan
