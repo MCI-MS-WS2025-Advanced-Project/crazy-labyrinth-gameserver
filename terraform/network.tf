@@ -25,14 +25,12 @@ resource "cloudstack_firewall" "ingress" {
   project       = var.project_name
   managed       = true
 
-  # SSH access restricted to team member IPs
   rule {
     cidr_list = var.ssh_allowed_cidrs
     protocol  = "tcp"
     ports     = ["22"]
   }
 
-  # Public HTTP/HTTPS (Caddy Reverse Proxy) and Gameserver WebSocket port
   rule {
     cidr_list = ["0.0.0.0/0"]
     protocol  = "tcp"
@@ -43,10 +41,9 @@ resource "cloudstack_firewall" "ingress" {
 resource "cloudstack_egress_firewall" "egress" {
   network_id = cloudstack_network.main.id
   project    = var.project_name
-  # managed = false avoids a panic in cloudstack provider v0.6.0 when unknown egress rules exist
+  # Provider v0.6.0 panics on unknown egress rules when managed.
   managed = false
 
-  # DNS, HTTP, HTTPS outbound
   rule {
     cidr_list = [var.network_cidr]
     protocol  = "tcp"

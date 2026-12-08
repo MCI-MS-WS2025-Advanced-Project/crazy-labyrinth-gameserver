@@ -9,7 +9,7 @@ This directory defines the CloudStack production infrastructure for **Crazy Laby
 - **Production VM** (`cloudstack_instance.gameserver`): `gameserver-0` (`Ubuntu 24.04 LTS`, `s2.2c2g`, `10.1.6.48`), provisioned by cloud-init ([cloud-init.yaml.tftpl](cloud-init.yaml.tftpl))
 - **Ingress Firewall** (`cloudstack_firewall.ingress`): TCP `22` (team IPs only), TCP `80`, `443`, `9000` (`0.0.0.0/0`)
 - **Egress Firewall** (`cloudstack_egress_firewall.egress`): TCP `53`, `80`, `443` and UDP `53` for `10.1.6.0/24`
-- **Port Forwarding** (`cloudstack_port_forward.gameserver`): TCP `22`, `80`, `443`, `9000` → `gameserver-0`
+- **Port Forwarding** (`cloudstack_port_forward.gameserver_public`, recreated whenever the VM is replaced): TCP `22`, `80`, `443`, `9000` → `gameserver-0`
 
 ## Immutable Deployments
 
@@ -37,8 +37,6 @@ The VM pulls the image anonymously, so the GHCR package must be **public**. CI f
 ### Replacing the VM Without a Release
 
 Run the workflow manually on `main` with **replace_gameserver** ticked (Actions → Terraform CI/CD → Run workflow, or `gh workflow run terraform.yml --ref main -f replace_gameserver=true`). This plans and applies `-replace=cloudstack_instance.gameserver`, e.g. to get a VM with fresh OS patches.
-
-It is also needed once for the first rollout of cloud-init: `replace_triggered_by` only fires when `terraform_data.gameserver_release` changes, not when it is first created, so that first apply only updates the existing VM in place (which also records `expunge = true`, needed for the destroy to free the name and IP).
 
 ## Remote State Backend
 

@@ -13,7 +13,7 @@ locals {
   })
 }
 
-# cloud-init only runs on first boot, so any change to the rendered user data must produce a fresh VM.
+# cloud-init only runs on first boot.
 resource "terraform_data" "gameserver_release" {
   input = sha256(local.gameserver_user_data)
 }
@@ -31,7 +31,7 @@ resource "cloudstack_instance" "gameserver" {
   keypairs         = var.ssh_keypairs
   user_data        = local.gameserver_user_data
   start_vm         = true
-  # Without expunge the destroyed VM keeps its name and IP reserved, which blocks the replacement.
+  # Without expunge CloudStack keeps the name and IP reserved after destroy.
   expunge = true
 
   lifecycle {
@@ -40,10 +40,23 @@ resource "cloudstack_instance" "gameserver" {
   }
 }
 
-resource "cloudstack_port_forward" "gameserver" {
+removed {
+  from = cloudstack_port_forward.gameserver
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+resource "cloudstack_port_forward" "gameserver_public" {
   ip_address_id = cloudstack_ipaddress.public.id
   project       = var.project_name
   managed       = true
+
+  # CloudStack deletes a VM's rules on expunge, so they must be removed before the VM is.
+  lifecycle {
+    replace_triggered_by = [cloudstack_instance.gameserver.id]
+  }
 
   forward {
     protocol           = "tcp"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the digest that <tag> resolves to, fetched anonymously as the VM would pull it.
+# Anonymous on purpose: the VM pulls without credentials.
 set -euo pipefail
 
 tag="${1:?usage: image-digest.sh <tag>}"

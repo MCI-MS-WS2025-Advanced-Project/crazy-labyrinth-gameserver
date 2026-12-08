@@ -1,7 +1,5 @@
 name: Run Tests
 
-
-# Trigger: push, PR and manually
 on:
   push:
     branches:
