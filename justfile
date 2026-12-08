@@ -22,9 +22,9 @@ check:
 format:
     ./mvnw spotless:apply
 
-# Run any Terraform command in terraform/ (loads credentials from .env via dotenv-load)
-tf *args:
-    terraform -chdir=terraform {{ args }}
+# Run any Terraform command for an environment (production|staging), with credentials from .env
+tf env *args:
+    terraform -chdir=terraform/environments/{{ env }} {{ args }}
 
 # Open a PR that deploys the image built from <sha> (default: origin/main) to production
 release sha="":
@@ -36,7 +36,7 @@ release sha="":
     digest="$(deploy/image-digest.sh "${sha}")"
     branch="release/${sha:0:7}"
     git switch -c "${branch}" origin/main
-    sed -i.bak -E -e "s/^(image_tag *= *)\".*\"/\1\"${sha}\"/" -e "s/^(image_digest *= *)\".*\"/\1\"${digest}\"/" terraform/release.auto.tfvars && rm terraform/release.auto.tfvars.bak
-    git commit -m "release: deploy ${sha:0:7} to production" terraform/release.auto.tfvars
+    sed -i.bak -E -e "s/^(image_tag *= *)\".*\"/\1\"${sha}\"/" -e "s/^(image_digest *= *)\".*\"/\1\"${digest}\"/" terraform/environments/production/release.auto.tfvars && rm terraform/environments/production/release.auto.tfvars.bak
+    git commit -m "release: deploy ${sha:0:7} to production" terraform/environments/production/release.auto.tfvars
     git push -u origin "${branch}"
     gh pr create --base main --head "${branch}" --title "Release ${sha:0:7} to production" --body "Deploys \`ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:${sha}@${digest}\`. Terraform replaces the gameserver VM on merge."

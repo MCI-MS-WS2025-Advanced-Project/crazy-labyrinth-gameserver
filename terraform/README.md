@@ -1,50 +1,88 @@
 # CloudStack Infrastructure (Terraform)
 
-This directory defines the CloudStack production infrastructure for **Crazy Labyrinth Gameserver** (`team06`, `zone1`) using the official [`cloudstack/cloudstack`](https://registry.terraform.io/providers/cloudstack/cloudstack/latest) Terraform provider and an S3-compatible remote state backend hosted on CloudStack Object Storage (`https://s3.cloud.dibse.at`).
+Infrastructure for **Crazy Labyrinth Gameserver** on CloudStack (`team06`, `zone1`), using the [`cloudstack/cloudstack`](https://registry.terraform.io/providers/cloudstack/cloudstack/latest) provider and an S3 remote state backend on CloudStack Object Storage (`https://s3.cloud.dibse.at`).
 
-## Managed Resources
+## Layout
 
-- **Isolated Network** (`cloudstack_network.main`): `team06-net` (`10.1.6.0/24`)
-- **Public IP** (`cloudstack_ipaddress.public`): Source NAT public IP (`172.16.20.19`)
-- **Production VM** (`cloudstack_instance.gameserver`): `gameserver-0` (`Ubuntu 24.04 LTS`, `s2.2c2g`, `10.1.6.48`), provisioned by cloud-init ([cloud-init.yaml.tftpl](cloud-init.yaml.tftpl))
-- **Ingress Firewall** (`cloudstack_firewall.ingress`): TCP `22` (team IPs only), TCP `80`, `443`, `9000` (`0.0.0.0/0`)
-- **Egress Firewall** (`cloudstack_egress_firewall.egress`): TCP `53`, `80`, `443` and UDP `53` for `10.1.6.0/24`
-- **Port Forwarding** (`cloudstack_port_forward.gameserver_public`, recreated whenever the VM is replaced): TCP `22`, `80`, `443`, `9000` → `gameserver-0`
-
-## Immutable Deployments
-
-The production VM is never changed in place. Its whole setup lives in Git:
-
-- [cloud-init.yaml.tftpl](cloud-init.yaml.tftpl) installs Docker and writes the stack from [deploy/](../deploy) to `/opt/gameserver`, started by the `gameserver.service` systemd unit.
-- [deploy/compose.yaml](../deploy/compose.yaml) runs the gameserver image behind Caddy. Caddy listens on `80` and `9000` (the WebSocket URL clients already use) and blocks `/actuator/*` from outside.
-- [release.auto.tfvars](release.auto.tfvars) pins the production image to a full commit SHA built by the CI pipeline, plus its digest. The VM pulls by digest, so re-pushing a tag cannot change what runs.
-
-cloud-init only runs on first boot, so any change to the rendered user data (image tag, compose file, Caddyfile, cloud-init) **replaces the VM** (`replace_triggered_by`). The gameserver keeps no state on disk, so nothing is lost; expect about 2–3 minutes of downtime per release while there is a single VM.
-
-### Releasing to Production
-
-Every image pushed from `main` is tagged `ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:<commit-sha>`. To deploy one, open a PR that changes `image_tag` and `image_digest` in `release.auto.tfvars` ([deploy/image-digest.sh](../deploy/image-digest.sh) resolves the digest):
-
-```bash
-just release          # latest origin/main
-just release <sha>    # a specific commit
+```
+terraform/
+├── modules/environment/        one complete environment
+└── environments/
+    ├── production/             state: production/terraform.tfstate
+    └── staging/                state: staging/terraform.tfstate
 ```
 
-The PR shows the Terraform plan (VM replacement). Merging it deploys. Rolling back is a release PR with the previous SHA.
+Each environment is self-contained and has its own state, so a staging change can never touch production.
 
-The VM pulls the image anonymously, so the GHCR package must be **public**. CI fails the plan if the pinned image cannot be pulled without credentials or its digest does not match the tag.
+| | Production | Staging |
+|---|---|---|
+| Network | `team06-net` (`10.1.6.0/24`) | `team06-staging-net` (`10.2.6.0/24`) |
+| VM | `gameserver-0` (`10.1.6.48`) | `gameserver-staging-0` |
+| Lobby name | `Group 06 \| Cloud` | `Group 06 \| Staging` |
+| Image | pinned in [release.auto.tfvars](environments/production/release.auto.tfvars), changed by PR | every commit on `main` |
 
-### Replacing the VM Without a Release
+## The Environment Module
 
-Run the workflow manually on `main` with **replace_gameserver** ticked (Actions → Terraform CI/CD → Run workflow, or `gh workflow run terraform.yml --ref main -f replace_gameserver=true`). This plans and applies `-replace=cloudstack_instance.gameserver`, e.g. to get a VM with fresh OS patches.
+[modules/environment](modules/environment) creates:
+
+- **Isolated network** and **public IP**. The first IP associated with the network becomes its source NAT IP.
+- **Ingress firewall**: TCP `22` from `ssh_allowed_cidrs` only, TCP `80` and `9000` from anywhere.
+- **Egress firewall**: TCP `53`, `80`, `443` and UDP `53`.
+- **Load balancer rules** for `80` and `9000` with the `source` algorithm, so a player's WebSocket stays on the same instance.
+- **SSH port forwarding** (`22`) to the VM.
+- **Gameserver VM** provisioned by [cloud-init](modules/environment/cloud-init.yaml.tftpl): installs Docker, writes the stack from [deploy/](../deploy) to `/opt/gameserver` and starts it via the `gameserver.service` systemd unit. Caddy serves `80` and `9000` and blocks `/actuator/*` from outside.
+
+The VM is immutable: any change to the rendered user data (image, compose file, Caddyfile, cloud-init) replaces it, and the port forwarding and load balancer rules are recreated with it. The gameserver keeps no state on disk, so nothing is lost; expect a few minutes of downtime per replacement while each environment has a single VM.
+
+## Delivery: Staging, then Production
+
+1. **Merge to `main`.** The CI pipeline tests, scans and pushes `ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:<commit-sha>`, then the `Deploy to Staging` job applies `environments/staging` with that image. GitHub records it as a deployment of the commit to the `staging` environment.
+2. **Test on staging** (`ws://<staging-ip>:9000/game`, see `just tf staging output`).
+3. **Release by PR.** `just release <sha>` opens a PR that pins the commit and its digest in `release.auto.tfvars`. The plan fails unless that commit has a successful `staging` deployment. Merging applies production.
+
+Rolling back is a release PR with the previous SHA. The VM pulls by digest, so re-pushing a tag cannot change what runs. Images are pulled anonymously, so the GHCR package must stay public.
+
+### Replacing the Production VM Without a Release
+
+Run the `Terraform CI/CD` workflow manually on `main` with **replace_gameserver** (`gh workflow run terraform.yml --ref main -f replace_gameserver=true`), e.g. for a VM with fresh OS patches.
+
+## CI/CD
+
+[.github/workflows/terraform.yml](../.github/workflows/terraform.yml) runs on changes to `terraform/**`, `deploy/**` and the workflow:
+
+- **Pull requests:** `fmt`, `validate` and Trivy IaC scan; a plan per environment, posted as PR comments. The staging plan reuses the image staging currently runs, so it only shows infrastructure changes.
+- **Merge to `main`:** production is planned and, if it changed, applied in the `production` GitHub Environment.
+
+Staging is applied by the `Deploy to Staging` job in [.github/workflows/ci.yml](../.github/workflows/ci.yml) after every push to `main`.
+
+### Required GitHub Actions Secrets
+
+- `CLOUDSTACK_API_KEY`, `CLOUDSTACK_SECRET_KEY`
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (S3 state bucket)
+- `TF_VAR_SSH_KEYPAIRS` (JSON list, e.g. `["key1","key2"]`)
+- `TF_VAR_SSH_ALLOWED_CIDRS` (JSON list, e.g. `["10.0.0.1/32"]`)
+- `CLOUDSTACK_API_URL` (optional, defaults to `https://cloud.dibse.at/client/api`)
+
+## Local Usage
+
+No credentials, SSH keypair names, or team IP addresses are committed to Git.
+
+```bash
+cp .env.example .env && chmod 600 .env    # CloudStack API and S3 credentials
+cp terraform/environments/production/terraform.tfvars.example terraform/environments/production/terraform.tfvars
+just tf production init
+just tf production plan
+```
+
+Staging needs the image on the command line, because CI sets it per commit:
+
+```bash
+just tf staging plan -var image_tag=<sha> -var image_digest=$(deploy/image-digest.sh <sha>)
+```
 
 ## Remote State Backend
 
-The Terraform state is stored remotely in the CloudStack Object Storage bucket `team06-terraform-state` (`https://s3.cloud.dibse.at`, versioning enabled, native S3 state locking via `use_lockfile = true`).
-
-### One-Time Bucket Bootstrap
-
-Because the CloudStack Terraform provider does not manage Object Storage buckets (and Terraform requires the state bucket to exist before `terraform init`), the bucket is created once via `cmk`:
+State lives in the CloudStack Object Storage bucket `team06-terraform-state` (versioning enabled, native S3 locking via `use_lockfile = true`). The provider cannot manage buckets, so it was created once via `cmk`:
 
 ```bash
 cmk create bucket \
@@ -55,51 +93,3 @@ cmk create bucket \
   versioning=true \
   policy=private
 ```
-
-## Usage
-
-No credentials, SSH keypair names, or team IP addresses are committed to Git.
-
-1. Create your local git-ignored `.env` in the repository root from the example and fill in your CloudStack API & S3 bucket credentials:
-
-    ```bash
-    cp .env.example .env
-    chmod 600 .env
-    ```
-
-2. Create your local git-ignored `terraform/terraform.tfvars` from the example and fill in `ssh_keypairs` and `ssh_allowed_cidrs`:
-
-    ```bash
-    cp terraform/terraform.tfvars.example terraform/terraform.tfvars
-    ```
-
-3. Run Terraform via the `tf` recipe in [justfile](../justfile) (`just` loads `.env` automatically via `set dotenv-load`):
-
-    ```bash
-    just tf init
-    just tf plan
-    just tf apply
-    just tf output
-    ```
-
-## CI/CD (GitOps Workflow)
-
-The workflow [.github/workflows/terraform.yml](../.github/workflows/terraform.yml) automates Terraform checks and production applies. It runs on changes to `terraform/**`, `deploy/**` and the workflow itself.
-
-1. **On Pull Requests to `main`:**
-    - Runs `terraform fmt -check`, `terraform validate`, and Trivy IaC misconfiguration scan.
-    - Checks that the pinned release image is publicly pullable and matches the pinned digest.
-    - Runs read-only `terraform plan` and posts the diff as a PR comment for review.
-2. **On Merge to `main` (after PR approval via branch protection):**
-    - Runs `validate` + `plan` (`-detailed-exitcode`).
-    - Only when actual infrastructure changes are detected, runs `terraform apply` inside the `production` GitHub Environment (serialized via `concurrency: terraform-production`, `cancel-in-progress: false`).
-
-### Required GitHub Actions Secrets
-
-- `CLOUDSTACK_API_KEY`
-- `CLOUDSTACK_SECRET_KEY`
-- `AWS_ACCESS_KEY_ID` (S3 state bucket access key)
-- `AWS_SECRET_ACCESS_KEY` (S3 state bucket secret key)
-- `TF_VAR_SSH_KEYPAIRS` (JSON list, e.g. `["key1","key2"]`)
-- `TF_VAR_SSH_ALLOWED_CIDRS` (JSON list, e.g. `["10.0.0.1/32"]`)
-- `CLOUDSTACK_API_URL` (optional, defaults to `https://cloud.dibse.at/client/api`)

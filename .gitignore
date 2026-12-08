@@ -53,7 +53,7 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 !*.tfvars.example
-!terraform/release.auto.tfvars
+!terraform/environments/production/release.auto.tfvars
 override.tf
 override.tf.json
 *_override.tf

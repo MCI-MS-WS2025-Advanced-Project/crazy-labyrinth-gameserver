@@ -1,10 +1,12 @@
 locals {
+  gameserver_ports = [80, 9000]
+
   gameserver_image = "${var.image_repository}:${var.image_tag}@${var.image_digest}"
 
   gameserver_user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     image         = local.gameserver_image
-    compose_b64   = base64encode(file("${path.module}/../deploy/compose.yaml"))
-    caddyfile_b64 = base64encode(file("${path.module}/../deploy/Caddyfile"))
+    compose_b64   = base64encode(var.compose_yaml)
+    caddyfile_b64 = base64encode(var.caddyfile)
     gameserver_env = {
       GAME_SERVER_VERSION    = substr(var.image_tag, 0, 7)
       MANAGEMENT_SERVER_NAME = var.management_server_name
@@ -24,7 +26,7 @@ resource "cloudstack_instance" "gameserver" {
   service_offering = var.service_offering
   template         = var.template_name
   zone             = var.zone_name
-  network_id       = cloudstack_network.main.id
+  network_id       = cloudstack_network.this.id
   ip_address       = var.instance_ip_address
   group            = var.instance_group
   project          = var.project_name
@@ -40,15 +42,7 @@ resource "cloudstack_instance" "gameserver" {
   }
 }
 
-removed {
-  from = cloudstack_port_forward.gameserver
-
-  lifecycle {
-    destroy = false
-  }
-}
-
-resource "cloudstack_port_forward" "gameserver_public" {
+resource "cloudstack_port_forward" "ssh" {
   ip_address_id = cloudstack_ipaddress.public.id
   project       = var.project_name
   managed       = true
@@ -62,27 +56,6 @@ resource "cloudstack_port_forward" "gameserver_public" {
     protocol           = "tcp"
     private_port       = 22
     public_port        = 22
-    virtual_machine_id = cloudstack_instance.gameserver.id
-  }
-
-  forward {
-    protocol           = "tcp"
-    private_port       = 80
-    public_port        = 80
-    virtual_machine_id = cloudstack_instance.gameserver.id
-  }
-
-  forward {
-    protocol           = "tcp"
-    private_port       = 443
-    public_port        = 443
-    virtual_machine_id = cloudstack_instance.gameserver.id
-  }
-
-  forward {
-    protocol           = "tcp"
-    private_port       = 9000
-    public_port        = 9000
     virtual_machine_id = cloudstack_instance.gameserver.id
   }
 }
