@@ -1,4 +1,4 @@
-resource "cloudstack_network" "main" {
+resource "cloudstack_network" "this" {
   name             = var.network_name
   display_text     = var.network_name
   cidr             = var.network_cidr
@@ -11,8 +11,9 @@ resource "cloudstack_network" "main" {
   }
 }
 
+# The first IP associated with an isolated network becomes its source NAT IP.
 resource "cloudstack_ipaddress" "public" {
-  network_id = cloudstack_network.main.id
+  network_id = cloudstack_network.this.id
   project    = var.project_name
 
   lifecycle {
@@ -34,12 +35,12 @@ resource "cloudstack_firewall" "ingress" {
   rule {
     cidr_list = ["0.0.0.0/0"]
     protocol  = "tcp"
-    ports     = ["80", "443", "9000"]
+    ports     = [for port in local.gameserver_ports : tostring(port)]
   }
 }
 
 resource "cloudstack_egress_firewall" "egress" {
-  network_id = cloudstack_network.main.id
+  network_id = cloudstack_network.this.id
   project    = var.project_name
   # Provider v0.6.0 panics on unknown egress rules when managed.
   managed = false

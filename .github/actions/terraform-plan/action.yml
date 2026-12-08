@@ -1,0 +1,136 @@
+name: Terraform Plan
+description: Init and plan one environment, publish the plan to the job summary and, on pull requests, as a PR comment.
+
+inputs:
+    environment:
+        description: Directory name under terraform/environments
+        required: true
+    args:
+        description: Extra arguments for terraform plan
+        required: false
+        default: ""
+
+outputs:
+    available:
+        description: "'false' when credentials are missing (e.g. pull requests from forks) and the plan was skipped"
+        value: ${{ steps.creds.outputs.available }}
+    has_changes:
+        description: "'true' when the plan contains changes"
+        value: ${{ steps.plan.outputs.has_changes }}
+
+runs:
+    using: composite
+    steps:
+        - name: Check credentials availability
+          id: creds
+          shell: bash
+          run: |
+              if [[ -n "${CLOUDSTACK_API_KEY:-}" && -n "${CLOUDSTACK_SECRET_KEY:-}" && -n "${AWS_ACCESS_KEY_ID:-}" && -n "${AWS_SECRET_ACCESS_KEY:-}" && -n "${TF_VAR_ssh_keypairs:-}" && -n "${TF_VAR_ssh_allowed_cidrs:-}" ]]; then
+                echo "available=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "available=false" >> "$GITHUB_OUTPUT"
+                {
+                  echo "### Terraform Plan skipped"
+                  echo ""
+                  echo "Configure the following repository secrets to enable automated \`terraform plan\` / \`apply\` runs:"
+                  echo "- \`CLOUDSTACK_API_KEY\`"
+                  echo "- \`CLOUDSTACK_SECRET_KEY\`"
+                  echo "- \`AWS_ACCESS_KEY_ID\` (S3 state bucket access key)"
+                  echo "- \`AWS_SECRET_ACCESS_KEY\` (S3 state bucket secret key)"
+                  echo "- \`TF_VAR_SSH_KEYPAIRS\` (JSON list of CloudStack SSH keypair names)"
+                  echo "- \`TF_VAR_SSH_ALLOWED_CIDRS\` (JSON list of allowed SSH CIDRs)"
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+
+        - name: Set up Terraform
+          if: steps.creds.outputs.available == 'true'
+          uses: hashicorp/setup-terraform@v3
+          with:
+              terraform_version: "1.17.3"
+              terraform_wrapper: false
+
+        - name: Terraform Init
+          if: steps.creds.outputs.available == 'true'
+          shell: bash
+          run: terraform -chdir="terraform/environments/${{ inputs.environment }}" init -input=false
+
+        - name: Terraform Plan
+          id: plan
+          if: steps.creds.outputs.available == 'true'
+          shell: bash
+          env:
+              TF_DIR: terraform/environments/${{ inputs.environment }}
+              PLAN_ARGS: ${{ inputs.args }}
+          run: |
+              set +e
+              # shellcheck disable=SC2086
+              terraform -chdir="${TF_DIR}" plan -input=false -no-color -detailed-exitcode ${PLAN_ARGS} > plan.txt 2>&1
+              exit_code=$?
+              set -e
+              cat plan.txt
+
+              case "${exit_code}" in
+                0) echo "has_changes=false" >> "$GITHUB_OUTPUT"; echo "status=No changes" >> "$GITHUB_OUTPUT" ;;
+                2) echo "has_changes=true" >> "$GITHUB_OUTPUT"; echo "status=Changes detected" >> "$GITHUB_OUTPUT" ;;
+                *) exit "${exit_code}" ;;
+              esac
+
+              {
+                echo "### Terraform Plan (${{ inputs.environment }})"
+                echo ""
+                echo '```hcl'
+                cat plan.txt
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+
+        - name: Comment plan on PR
+          if: github.event_name == 'pull_request' && steps.creds.outputs.available == 'true'
+          uses: actions/github-script@v7
+          env:
+              ENVIRONMENT: ${{ inputs.environment }}
+              STATUS: ${{ steps.plan.outputs.status }}
+          with:
+              script: |
+                  const fs = require('fs');
+                  const environment = process.env.ENVIRONMENT;
+                  const marker = `<!-- terraform-plan-comment:${environment} -->`;
+                  let plan = fs.readFileSync('plan.txt', 'utf8');
+                  if (plan.length > 60000) {
+                    plan = plan.slice(0, 60000) + '\n... (output truncated)';
+                  }
+                  const body = [
+                    marker,
+                    `### Terraform Plan (${environment}): ${process.env.STATUS}`,
+                    '',
+                    '<details><summary>Show Plan Output</summary>',
+                    '',
+                    '```hcl',
+                    plan,
+                    '```',
+                    '',
+                    '</details>',
+                    '',
+                    `_Triggered by \`${context.actor}\` on commit \`${context.sha.slice(0, 7)}\`._`
+                  ].join('\n');
+
+                  const { data: comments } = await github.rest.issues.listComments({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: context.issue.number,
+                  });
+                  const existing = comments.find(c => c.body && c.body.includes(marker));
+                  if (existing) {
+                    await github.rest.issues.updateComment({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      comment_id: existing.id,
+                      body,
+                    });
+                  } else {
+                    await github.rest.issues.createComment({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      issue_number: context.issue.number,
+                      body,
+                    });
+                  }

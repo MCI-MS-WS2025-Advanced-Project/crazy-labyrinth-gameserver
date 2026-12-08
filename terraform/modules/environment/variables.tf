@@ -13,13 +13,11 @@ variable "zone_name" {
 variable "network_name" {
   description = "Isolated guest network name"
   type        = string
-  default     = "team06-net"
 }
 
 variable "network_cidr" {
   description = "CIDR block of the isolated guest network"
   type        = string
-  default     = "10.1.6.0/24"
 }
 
 variable "network_offering" {
@@ -29,9 +27,8 @@ variable "network_offering" {
 }
 
 variable "instance_name" {
-  description = "Production gameserver VM name"
+  description = "Gameserver VM name"
   type        = string
-  default     = "gameserver-0"
 }
 
 variable "instance_group" {
@@ -41,9 +38,9 @@ variable "instance_group" {
 }
 
 variable "instance_ip_address" {
-  description = "Private IP address assigned to the gameserver VM"
+  description = "Fixed private IP of the gameserver VM; null lets CloudStack pick one"
   type        = string
-  default     = "10.1.6.48"
+  default     = null
 }
 
 variable "service_offering" {
@@ -65,7 +62,7 @@ variable "image_repository" {
 }
 
 variable "image_tag" {
-  description = "Gameserver image tag (full commit SHA) deployed to production; bumped via PR in release.auto.tfvars"
+  description = "Gameserver image tag (full commit SHA)"
   type        = string
 
   validation {
@@ -84,18 +81,27 @@ variable "image_digest" {
   }
 }
 
+variable "compose_yaml" {
+  description = "Content of the docker compose file deployed to the VM"
+  type        = string
+}
+
+variable "caddyfile" {
+  description = "Content of the Caddyfile deployed to the VM"
+  type        = string
+}
+
 variable "management_server_name" {
   description = "Display name of this server in the management server lobby"
   type        = string
-  default     = "Group 06 | Cloud"
 }
 
 variable "ssh_keypairs" {
-  description = "SSH keypair names registered in CloudStack for the gameserver VM (set via terraform.tfvars)"
+  description = "SSH keypair names registered in CloudStack for the gameserver VM"
   type        = list(string)
 }
 
 variable "ssh_allowed_cidrs" {
-  description = "Source CIDRs allowed to access SSH TCP/22 (set via terraform.tfvars)"
+  description = "Source CIDRs allowed to access SSH TCP/22"
   type        = list(string)
 }

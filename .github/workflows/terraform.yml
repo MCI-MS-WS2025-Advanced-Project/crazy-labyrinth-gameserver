@@ -9,6 +9,7 @@ on:
             - "terraform/**"
             - "deploy/**"
             - ".github/workflows/terraform.yml"
+            - ".github/actions/terraform-plan/**"
     pull_request:
         branches:
             - main
@@ -16,16 +17,18 @@ on:
             - "terraform/**"
             - "deploy/**"
             - ".github/workflows/terraform.yml"
+            - ".github/actions/terraform-plan/**"
     workflow_dispatch:
         inputs:
             replace_gameserver:
-                description: "Replace the gameserver VM with a fresh one (e.g. first rollout, OS patches). Only applies on main."
+                description: "Replace the production gameserver VM with a fresh one (e.g. OS patches). Only applies on main."
                 type: boolean
                 default: false
 
 permissions:
     contents: read
     pull-requests: write
+    deployments: read
 
 jobs:
     validate:
@@ -43,11 +46,12 @@ jobs:
             - name: Terraform Format Check
               run: terraform -chdir=terraform fmt -check -recursive -diff
 
-            - name: Terraform Init (without backend)
-              run: terraform -chdir=terraform init -backend=false -input=false
-
             - name: Terraform Validate
-              run: terraform -chdir=terraform validate
+              run: |
+                  for dir in terraform/environments/*/; do
+                    terraform -chdir="${dir}" init -backend=false -input=false
+                    terraform -chdir="${dir}" validate
+                  done
 
             - name: Trivy IaC Misconfiguration Scan
               uses: aquasecurity/trivy-action@master
@@ -58,13 +62,13 @@ jobs:
                   exit-code: "1"
                   severity: "CRITICAL,HIGH"
 
-    plan:
-        name: Terraform Plan
+    plan-production:
+        name: Terraform Plan (Production)
         runs-on: ubuntu-latest
         needs: [validate]
         outputs:
-            has_changes: ${{ steps.tf_plan.outputs.has_changes }}
-            creds_available: ${{ steps.creds.outputs.available }}
+            available: ${{ steps.plan.outputs.available }}
+            has_changes: ${{ steps.plan.outputs.has_changes }}
         env:
             CLOUDSTACK_API_URL: ${{ secrets.CLOUDSTACK_API_URL || 'https://cloud.dibse.at/client/api' }}
             CLOUDSTACK_API_KEY: ${{ secrets.CLOUDSTACK_API_KEY }}
@@ -73,144 +77,109 @@ jobs:
             AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
             TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
-            REPLACE_ARGS: ${{ inputs.replace_gameserver && '-replace=cloudstack_instance.gameserver' || '' }}
+            RELEASE_FILE: terraform/environments/production/release.auto.tfvars
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Check release image is publicly pullable and matches the pinned digest
+              id: release
+              run: |
+                  tag="$(sed -nE 's/^image_tag *= *"([0-9a-f]{40})"/\1/p' "${RELEASE_FILE}")"
+                  pinned="$(sed -nE 's/^image_digest *= *"(sha256:[0-9a-f]{64})"/\1/p' "${RELEASE_FILE}")"
+                  if ! actual="$(deploy/image-digest.sh "${tag}")"; then
+                    echo "::error file=${RELEASE_FILE}::Image ${tag} not found or not public. The VM pulls anonymously."
+                    exit 1
+                  fi
+                  if [[ "${actual}" != "${pinned}" ]]; then
+                    echo "::error file=${RELEASE_FILE}::image_digest ${pinned} does not match ${tag} (${actual})."
+                    exit 1
+                  fi
+                  echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+            - name: Check release was deployed to staging
+              if: github.event_name != 'workflow_dispatch'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ steps.release.outputs.tag }}
+                  BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+              run: |
+                  if ! git diff -M "${BASE_SHA}" "${GITHUB_SHA}" -- terraform | grep -qE '^\+image_tag *= *"'; then
+                    echo "This change does not release a new image."
+                    exit 0
+                  fi
+                  deployment="$(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=staging&sha=${TAG}" --jq '.[0].id // empty')"
+                  state="$([[ -n "${deployment}" ]] && gh api "repos/${GITHUB_REPOSITORY}/deployments/${deployment}/statuses" --jq '.[0].state // empty' || true)"
+                  if [[ "${state}" != "success" ]]; then
+                    echo "::error file=${RELEASE_FILE}::${TAG} has no successful staging deployment. Merge it to main and let it reach staging first."
+                    exit 1
+                  fi
+                  echo "Release ${TAG} was deployed to staging successfully."
+
+            - name: Terraform Plan
+              id: plan
+              uses: ./.github/actions/terraform-plan
+              with:
+                  environment: production
+                  args: ${{ inputs.replace_gameserver && '-replace=module.environment.cloudstack_instance.gameserver' || '' }}
+
+    plan-staging:
+        name: Terraform Plan (Staging)
+        runs-on: ubuntu-latest
+        needs: [validate]
+        if: github.event_name == 'pull_request'
+        env:
+            CLOUDSTACK_API_URL: ${{ secrets.CLOUDSTACK_API_URL || 'https://cloud.dibse.at/client/api' }}
+            CLOUDSTACK_API_KEY: ${{ secrets.CLOUDSTACK_API_KEY }}
+            CLOUDSTACK_SECRET_KEY: ${{ secrets.CLOUDSTACK_SECRET_KEY }}
+            AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+            AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+            TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
+            TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
 
-            - name: Check credentials availability
-              id: creds
-              run: |
-                  if [[ -n "${CLOUDSTACK_API_KEY:-}" && -n "${CLOUDSTACK_SECRET_KEY:-}" && -n "${AWS_ACCESS_KEY_ID:-}" && -n "${AWS_SECRET_ACCESS_KEY:-}" && -n "${TF_VAR_ssh_keypairs:-}" && -n "${TF_VAR_ssh_allowed_cidrs:-}" ]]; then
-                    echo "available=true" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "available=false" >> "$GITHUB_OUTPUT"
-                    {
-                      echo "### Terraform Plan skipped"
-                      echo ""
-                      echo "Configure the following repository secrets to enable automated \`terraform plan\` / \`apply\` runs:"
-                      echo "- \`CLOUDSTACK_API_KEY\`"
-                      echo "- \`CLOUDSTACK_SECRET_KEY\`"
-                      echo "- \`AWS_ACCESS_KEY_ID\` (S3 state bucket access key)"
-                      echo "- \`AWS_SECRET_ACCESS_KEY\` (S3 state bucket secret key)"
-                      echo "- \`TF_VAR_SSH_KEYPAIRS\` (JSON list of CloudStack SSH keypair names)"
-                      echo "- \`TF_VAR_SSH_ALLOWED_CIDRS\` (JSON list of allowed SSH CIDRs)"
-                    } >> "$GITHUB_STEP_SUMMARY"
-                  fi
-
             - name: Set up Terraform
-              if: steps.creds.outputs.available == 'true'
               uses: hashicorp/setup-terraform@v3
               with:
                   terraform_version: "1.17.3"
                   terraform_wrapper: false
 
-            - name: Check release image is publicly pullable and matches the pinned digest
+            # Reusing the image staging already runs keeps the PR plan to infrastructure changes.
+            - name: Plan against the image currently on staging
+              id: image
               run: |
-                  tag="$(sed -nE 's/^image_tag *= *"([0-9a-f]{40})"/\1/p' terraform/release.auto.tfvars)"
-                  pinned="$(sed -nE 's/^image_digest *= *"(sha256:[0-9a-f]{64})"/\1/p' terraform/release.auto.tfvars)"
-                  if ! actual="$(deploy/image-digest.sh "${tag}")"; then
-                    echo "::error file=terraform/release.auto.tfvars::Image ${tag} not found or not public. The VM pulls anonymously."
-                    exit 1
+                  dir=terraform/environments/staging
+                  tag="" digest=""
+                  if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]] && terraform -chdir="${dir}" init -input=false > /dev/null 2>&1; then
+                    tag="$(terraform -chdir="${dir}" output -raw image_tag 2>/dev/null || true)"
+                    digest="$(terraform -chdir="${dir}" output -raw image_digest 2>/dev/null || true)"
                   fi
-                  if [[ "${actual}" != "${pinned}" ]]; then
-                    echo "::error file=terraform/release.auto.tfvars::image_digest ${pinned} does not match ${tag} (${actual})."
-                    exit 1
+                  if [[ -z "${tag}" ]]; then
+                    release=terraform/environments/production/release.auto.tfvars
+                    tag="$(sed -nE 's/^image_tag *= *"([0-9a-f]{40})"/\1/p' "${release}")"
+                    digest="$(sed -nE 's/^image_digest *= *"(sha256:[0-9a-f]{64})"/\1/p' "${release}")"
                   fi
-
-            - name: Terraform Init (Remote S3 Backend)
-              if: steps.creds.outputs.available == 'true'
-              run: terraform -chdir=terraform init -input=false
+                  echo "args=-var=image_tag=${tag} -var=image_digest=${digest}" >> "$GITHUB_OUTPUT"
 
             - name: Terraform Plan
-              id: tf_plan
-              if: steps.creds.outputs.available == 'true'
-              run: |
-                  set +e
-                  terraform -chdir=terraform plan -input=false -no-color -detailed-exitcode ${REPLACE_ARGS:+"$REPLACE_ARGS"} > plan.txt 2>&1
-                  EXIT_CODE=$?
-                  set -e
-
-                  cat plan.txt
-
-                  if [[ "$EXIT_CODE" -eq 0 ]]; then
-                    echo "has_changes=false" >> "$GITHUB_OUTPUT"
-                    echo "status=No changes" >> "$GITHUB_OUTPUT"
-                  elif [[ "$EXIT_CODE" -eq 2 ]]; then
-                    echo "has_changes=true" >> "$GITHUB_OUTPUT"
-                    echo "status=Changes detected" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "has_changes=false" >> "$GITHUB_OUTPUT"
-                    echo "status=Failed" >> "$GITHUB_OUTPUT"
-                    exit "$EXIT_CODE"
-                  fi
-
-                  {
-                    echo "### Terraform Plan Output"
-                    echo ""
-                    echo '```hcl'
-                    cat plan.txt
-                    echo '```'
-                  } >> "$GITHUB_STEP_SUMMARY"
-
-            - name: Comment Terraform Plan on PR
-              if: github.event_name == 'pull_request' && steps.creds.outputs.available == 'true'
-              uses: actions/github-script@v7
+              uses: ./.github/actions/terraform-plan
               with:
-                  script: |
-                      const fs = require('fs');
-                      const marker = '<!-- terraform-plan-comment -->';
-                      let plan = fs.readFileSync('plan.txt', 'utf8');
-                      if (plan.length > 60000) {
-                        plan = plan.slice(0, 60000) + '\n... (output truncated)';
-                      }
-                      const status = '${{ steps.tf_plan.outputs.status }}';
-                      const body = [
-                        marker,
-                        `### Terraform Plan: ${status}`,
-                        '',
-                        '<details><summary>Show Plan Output</summary>',
-                        '',
-                        '```hcl',
-                        plan,
-                        '```',
-                        '',
-                        '</details>',
-                        '',
-                        `_Triggered by \`${context.actor}\` on commit \`${context.sha.slice(0, 7)}\`. Changes will be applied automatically after PR approval and merge to \`main\`._`
-                      ].join('\n');
+                  environment: staging
+                  args: ${{ steps.image.outputs.args }}
 
-                      const { data: comments } = await github.rest.issues.listComments({
-                        owner: context.repo.owner,
-                        repo: context.repo.repo,
-                        issue_number: context.issue.number,
-                      });
-                      const existing = comments.find(c => c.body && c.body.includes(marker));
-                      if (existing) {
-                        await github.rest.issues.updateComment({
-                          owner: context.repo.owner,
-                          repo: context.repo.repo,
-                          comment_id: existing.id,
-                          body,
-                        });
-                      } else {
-                        await github.rest.issues.createComment({
-                          owner: context.repo.owner,
-                          repo: context.repo.repo,
-                          issue_number: context.issue.number,
-                          body,
-                        });
-                      }
-
-    apply:
+    apply-production:
         name: Terraform Apply (Production)
         runs-on: ubuntu-latest
-        needs: [plan]
+        needs: [plan-production]
         if: >-
             (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
             github.ref == 'refs/heads/main' &&
-            needs.plan.outputs.creds_available == 'true' &&
-            needs.plan.outputs.has_changes == 'true'
+            needs.plan-production.outputs.available == 'true' &&
+            needs.plan-production.outputs.has_changes == 'true'
         environment: production
         concurrency:
             group: terraform-production
@@ -223,7 +192,7 @@ jobs:
             AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
             TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
-            REPLACE_ARGS: ${{ inputs.replace_gameserver && '-replace=cloudstack_instance.gameserver' || '' }}
+            REPLACE_ARGS: ${{ inputs.replace_gameserver && '-replace=module.environment.cloudstack_instance.gameserver' || '' }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
@@ -234,13 +203,13 @@ jobs:
                   terraform_version: "1.17.3"
                   terraform_wrapper: false
 
-            - name: Terraform Init (Remote S3 Backend)
-              run: terraform -chdir=terraform init -input=false
+            - name: Terraform Init
+              run: terraform -chdir=terraform/environments/production init -input=false
 
             - name: Terraform Apply
               run: |
                   set -o pipefail
-                  terraform -chdir=terraform apply -input=false -no-color -auto-approve ${REPLACE_ARGS:+"$REPLACE_ARGS"} | tee apply.txt
+                  terraform -chdir=terraform/environments/production apply -input=false -no-color -auto-approve ${REPLACE_ARGS:+"$REPLACE_ARGS"} | tee apply.txt
                   {
                     echo "### Terraform Apply Output (Production)"
                     echo ""
