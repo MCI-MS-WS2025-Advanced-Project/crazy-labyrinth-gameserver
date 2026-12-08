@@ -81,6 +81,8 @@ jobs:
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
 
             - name: Check release image is publicly pullable and matches the pinned digest
               id: release
@@ -97,22 +99,15 @@ jobs:
                   fi
                   echo "tag=${tag}" >> "$GITHUB_OUTPUT"
 
-            - name: Terraform Plan
-              id: plan
-              uses: ./.github/actions/terraform-plan
-              with:
-                  environment: production
-                  args: ${{ inputs.replace_gameserver && '-replace=module.environment.cloudstack_instance.gameserver' || '' }}
-
             - name: Check release was deployed to staging
-              if: steps.plan.outputs.available == 'true'
+              if: github.event_name != 'workflow_dispatch'
               env:
                   GH_TOKEN: ${{ github.token }}
                   TAG: ${{ steps.release.outputs.tag }}
+                  BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
               run: |
-                  running="$(terraform -chdir=terraform/environments/production output -raw image_tag 2>/dev/null || true)"
-                  if [[ "${TAG}" == "${running}" ]]; then
-                    echo "Release ${TAG} is already running in production."
+                  if ! git diff -M "${BASE_SHA}" "${GITHUB_SHA}" -- terraform | grep -qE '^\+image_tag *= *"'; then
+                    echo "This change does not release a new image."
                     exit 0
                   fi
                   deployment="$(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=staging&sha=${TAG}" --jq '.[0].id // empty')"
@@ -122,6 +117,13 @@ jobs:
                     exit 1
                   fi
                   echo "Release ${TAG} was deployed to staging successfully."
+
+            - name: Terraform Plan
+              id: plan
+              uses: ./.github/actions/terraform-plan
+              with:
+                  environment: production
+                  args: ${{ inputs.replace_gameserver && '-replace=module.environment.cloudstack_instance.gameserver' || '' }}
 
     plan-staging:
         name: Terraform Plan (Staging)
