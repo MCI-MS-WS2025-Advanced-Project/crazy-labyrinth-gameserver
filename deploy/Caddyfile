@@ -1,0 +1,7 @@
+# Port 9000 stays public because game clients and the management server connect to ws://<public-ip>:9000/game.
+:80, :9000 {
+	@actuator path /actuator /actuator/*
+	respond @actuator 404
+
+	reverse_proxy gameserver:9000
+}

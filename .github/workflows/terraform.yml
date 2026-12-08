@@ -7,12 +7,14 @@ on:
             - develop
         paths:
             - "terraform/**"
+            - "deploy/**"
             - ".github/workflows/terraform.yml"
     pull_request:
         branches:
             - main
         paths:
             - "terraform/**"
+            - "deploy/**"
             - ".github/workflows/terraform.yml"
     workflow_dispatch:
 
@@ -96,6 +98,15 @@ jobs:
               with:
                   terraform_version: "1.17.3"
                   terraform_wrapper: false
+
+            - name: Check release image is publicly pullable
+              run: |
+                  tag="$(sed -nE 's/^image_tag *= *"([0-9a-f]{40})"/\1/p' terraform/release.auto.tfvars)"
+                  image="ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:${tag}"
+                  if ! docker manifest inspect "${image}" > /dev/null; then
+                    echo "::error file=terraform/release.auto.tfvars::${image} not found or not public. The VM pulls anonymously."
+                    exit 1
+                  fi
 
             - name: Terraform Init (Remote S3 Backend)
               if: steps.creds.outputs.available == 'true'

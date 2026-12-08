@@ -58,6 +58,28 @@ variable "template_name" {
   default     = "Ubuntu 24.04 LTS"
 }
 
+variable "image_repository" {
+  description = "Container image repository of the gameserver"
+  type        = string
+  default     = "ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver"
+}
+
+variable "image_tag" {
+  description = "Gameserver image tag (full commit SHA) deployed to production; bumped via PR in release.auto.tfvars"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{40}$", var.image_tag))
+    error_message = "image_tag must be a full 40-character commit SHA, not a moving tag like latest or staging."
+  }
+}
+
+variable "management_server_name" {
+  description = "Display name of this server in the management server lobby"
+  type        = string
+  default     = "Group 06 | Cloud"
+}
+
 variable "ssh_keypairs" {
   description = "SSH keypair names registered in CloudStack for the gameserver VM (set via terraform.tfvars)"
   type        = list(string)
