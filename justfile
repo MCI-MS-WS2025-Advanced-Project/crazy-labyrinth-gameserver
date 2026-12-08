@@ -33,10 +33,10 @@ release sha="":
     git fetch -q origin main
     sha="{{ sha }}"
     sha="$(git rev-parse "${sha:-origin/main}^{commit}")"
-    docker manifest inspect "ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:${sha}" > /dev/null
+    digest="$(deploy/image-digest.sh "${sha}")"
     branch="release/${sha:0:7}"
     git switch -c "${branch}" origin/main
-    sed -i.bak -E "s/^image_tag = \".*\"/image_tag = \"${sha}\"/" terraform/release.auto.tfvars && rm terraform/release.auto.tfvars.bak
+    sed -i.bak -E -e "s/^(image_tag *= *)\".*\"/\1\"${sha}\"/" -e "s/^(image_digest *= *)\".*\"/\1\"${digest}\"/" terraform/release.auto.tfvars && rm terraform/release.auto.tfvars.bak
     git commit -m "release: deploy ${sha:0:7} to production" terraform/release.auto.tfvars
     git push -u origin "${branch}"
-    gh pr create --base main --head "${branch}" --title "Release ${sha:0:7} to production" --body "Deploys \`ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:${sha}\`. Terraform replaces the gameserver VM on merge."
+    gh pr create --base main --head "${branch}" --title "Release ${sha:0:7} to production" --body "Deploys \`ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:${sha}@${digest}\`. Terraform replaces the gameserver VM on merge."

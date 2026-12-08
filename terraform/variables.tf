@@ -74,6 +74,16 @@ variable "image_tag" {
   }
 }
 
+variable "image_digest" {
+  description = "Digest of image_tag; the VM pulls by digest, so an overwritten tag cannot change what runs"
+  type        = string
+
+  validation {
+    condition     = can(regex("^sha256:[0-9a-f]{64}$", var.image_digest))
+    error_message = "image_digest must look like sha256:<64 hex chars>."
+  }
+}
+
 variable "management_server_name" {
   description = "Display name of this server in the management server lobby"
   type        = string

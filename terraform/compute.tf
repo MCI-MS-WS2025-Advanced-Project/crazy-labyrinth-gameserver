@@ -1,5 +1,5 @@
 locals {
-  gameserver_image = "${var.image_repository}:${var.image_tag}"
+  gameserver_image = "${var.image_repository}:${var.image_tag}@${var.image_digest}"
 
   gameserver_user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     image         = local.gameserver_image

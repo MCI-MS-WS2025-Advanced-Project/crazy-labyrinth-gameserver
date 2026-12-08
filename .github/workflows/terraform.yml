@@ -99,12 +99,16 @@ jobs:
                   terraform_version: "1.17.3"
                   terraform_wrapper: false
 
-            - name: Check release image is publicly pullable
+            - name: Check release image is publicly pullable and matches the pinned digest
               run: |
                   tag="$(sed -nE 's/^image_tag *= *"([0-9a-f]{40})"/\1/p' terraform/release.auto.tfvars)"
-                  image="ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:${tag}"
-                  if ! docker manifest inspect "${image}" > /dev/null; then
-                    echo "::error file=terraform/release.auto.tfvars::${image} not found or not public. The VM pulls anonymously."
+                  pinned="$(sed -nE 's/^image_digest *= *"(sha256:[0-9a-f]{64})"/\1/p' terraform/release.auto.tfvars)"
+                  if ! actual="$(deploy/image-digest.sh "${tag}")"; then
+                    echo "::error file=terraform/release.auto.tfvars::Image ${tag} not found or not public. The VM pulls anonymously."
+                    exit 1
+                  fi
+                  if [[ "${actual}" != "${pinned}" ]]; then
+                    echo "::error file=terraform/release.auto.tfvars::image_digest ${pinned} does not match ${tag} (${actual})."
                     exit 1
                   fi
 

@@ -17,13 +17,13 @@ The production VM is never changed in place. Its whole setup lives in Git:
 
 - [cloud-init.yaml.tftpl](cloud-init.yaml.tftpl) installs Docker and writes the stack from [deploy/](../deploy) to `/opt/gameserver`, started by the `gameserver.service` systemd unit.
 - [deploy/compose.yaml](../deploy/compose.yaml) runs the gameserver image behind Caddy. Caddy listens on `80` and `9000` (the WebSocket URL clients already use) and blocks `/actuator/*` from outside.
-- [release.auto.tfvars](release.auto.tfvars) pins the production image to a full commit SHA built by the CI pipeline.
+- [release.auto.tfvars](release.auto.tfvars) pins the production image to a full commit SHA built by the CI pipeline, plus its digest. The VM pulls by digest, so re-pushing a tag cannot change what runs.
 
 cloud-init only runs on first boot, so any change to the rendered user data (image tag, compose file, Caddyfile, cloud-init) **replaces the VM** (`replace_triggered_by`). The gameserver keeps no state on disk, so nothing is lost; expect about 2–3 minutes of downtime per release while there is a single VM.
 
 ### Releasing to Production
 
-Every image pushed from `main` is tagged `ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:<commit-sha>`. To deploy one, open a PR that changes `image_tag` in `release.auto.tfvars`:
+Every image pushed from `main` is tagged `ghcr.io/mci-ms-ws2025-advanced-project/crazy-labyrinth-gameserver:<commit-sha>`. To deploy one, open a PR that changes `image_tag` and `image_digest` in `release.auto.tfvars` ([deploy/image-digest.sh](../deploy/image-digest.sh) resolves the digest):
 
 ```bash
 just release          # latest origin/main
@@ -32,7 +32,7 @@ just release <sha>    # a specific commit
 
 The PR shows the Terraform plan (VM replacement). Merging it deploys. Rolling back is a release PR with the previous SHA.
 
-The VM pulls the image anonymously, so the GHCR package must be **public**. CI fails the plan if the pinned image cannot be pulled without credentials.
+The VM pulls the image anonymously, so the GHCR package must be **public**. CI fails the plan if the pinned image cannot be pulled without credentials or its digest does not match the tag.
 
 ## Remote State Backend
 
@@ -84,7 +84,7 @@ The workflow [.github/workflows/terraform.yml](../.github/workflows/terraform.ym
 
 1. **On Pull Requests to `main`:**
     - Runs `terraform fmt -check`, `terraform validate`, and Trivy IaC misconfiguration scan.
-    - Checks that the pinned release image is publicly pullable.
+    - Checks that the pinned release image is publicly pullable and matches the pinned digest.
     - Runs read-only `terraform plan` and posts the diff as a PR comment for review.
 2. **On Merge to `main` (after PR approval via branch protection):**
     - Runs `validate` + `plan` (`-detailed-exitcode`).
