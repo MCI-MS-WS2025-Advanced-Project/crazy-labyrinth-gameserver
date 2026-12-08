@@ -40,10 +40,26 @@ resource "cloudstack_instance" "gameserver" {
   }
 }
 
-resource "cloudstack_port_forward" "gameserver" {
+# The old address still held rule IDs that CloudStack deleted together with the replaced VM;
+# deleting them fails with API error 530, so Terraform forgets them instead.
+removed {
+  from = cloudstack_port_forward.gameserver
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+resource "cloudstack_port_forward" "gameserver_public" {
   ip_address_id = cloudstack_ipaddress.public.id
   project       = var.project_name
   managed       = true
+
+  # CloudStack drops a VM's port forwarding rules when it expunges the VM. Replacing this resource
+  # together with the VM deletes the rules while they still exist and recreates them afterwards.
+  lifecycle {
+    replace_triggered_by = [cloudstack_instance.gameserver.id]
+  }
 
   forward {
     protocol           = "tcp"

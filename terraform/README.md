@@ -9,7 +9,7 @@ This directory defines the CloudStack production infrastructure for **Crazy Laby
 - **Production VM** (`cloudstack_instance.gameserver`): `gameserver-0` (`Ubuntu 24.04 LTS`, `s2.2c2g`, `10.1.6.48`), provisioned by cloud-init ([cloud-init.yaml.tftpl](cloud-init.yaml.tftpl))
 - **Ingress Firewall** (`cloudstack_firewall.ingress`): TCP `22` (team IPs only), TCP `80`, `443`, `9000` (`0.0.0.0/0`)
 - **Egress Firewall** (`cloudstack_egress_firewall.egress`): TCP `53`, `80`, `443` and UDP `53` for `10.1.6.0/24`
-- **Port Forwarding** (`cloudstack_port_forward.gameserver`): TCP `22`, `80`, `443`, `9000` → `gameserver-0`
+- **Port Forwarding** (`cloudstack_port_forward.gameserver_public`, recreated whenever the VM is replaced): TCP `22`, `80`, `443`, `9000` → `gameserver-0`
 
 ## Immutable Deployments
 
