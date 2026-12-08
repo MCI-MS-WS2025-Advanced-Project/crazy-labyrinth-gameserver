@@ -1,3 +1,5 @@
+set dotenv-load := true
+
 [private]
 default:
     just --list --unsorted
@@ -19,3 +21,7 @@ check:
 
 format:
     ./mvnw spotless:apply
+
+# Run any Terraform command in terraform/ (loads credentials from .env via dotenv-load)
+tf *args:
+    terraform -chdir=terraform {{ args }}
