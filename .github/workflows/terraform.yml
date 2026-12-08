@@ -7,14 +7,21 @@ on:
             - develop
         paths:
             - "terraform/**"
+            - "deploy/**"
             - ".github/workflows/terraform.yml"
     pull_request:
         branches:
             - main
         paths:
             - "terraform/**"
+            - "deploy/**"
             - ".github/workflows/terraform.yml"
     workflow_dispatch:
+        inputs:
+            replace_gameserver:
+                description: "Replace the gameserver VM with a fresh one (e.g. first rollout, OS patches). Only applies on main."
+                type: boolean
+                default: false
 
 permissions:
     contents: read
@@ -66,6 +73,7 @@ jobs:
             AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
             TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
+            REPLACE_ARGS: ${{ inputs.replace_gameserver && '-replace=cloudstack_instance.gameserver' || '' }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
@@ -97,6 +105,19 @@ jobs:
                   terraform_version: "1.17.3"
                   terraform_wrapper: false
 
+            - name: Check release image is publicly pullable and matches the pinned digest
+              run: |
+                  tag="$(sed -nE 's/^image_tag *= *"([0-9a-f]{40})"/\1/p' terraform/release.auto.tfvars)"
+                  pinned="$(sed -nE 's/^image_digest *= *"(sha256:[0-9a-f]{64})"/\1/p' terraform/release.auto.tfvars)"
+                  if ! actual="$(deploy/image-digest.sh "${tag}")"; then
+                    echo "::error file=terraform/release.auto.tfvars::Image ${tag} not found or not public. The VM pulls anonymously."
+                    exit 1
+                  fi
+                  if [[ "${actual}" != "${pinned}" ]]; then
+                    echo "::error file=terraform/release.auto.tfvars::image_digest ${pinned} does not match ${tag} (${actual})."
+                    exit 1
+                  fi
+
             - name: Terraform Init (Remote S3 Backend)
               if: steps.creds.outputs.available == 'true'
               run: terraform -chdir=terraform init -input=false
@@ -106,7 +127,7 @@ jobs:
               if: steps.creds.outputs.available == 'true'
               run: |
                   set +e
-                  terraform -chdir=terraform plan -input=false -no-color -detailed-exitcode > plan.txt 2>&1
+                  terraform -chdir=terraform plan -input=false -no-color -detailed-exitcode ${REPLACE_ARGS:+"$REPLACE_ARGS"} > plan.txt 2>&1
                   EXIT_CODE=$?
                   set -e
 
@@ -186,7 +207,7 @@ jobs:
         runs-on: ubuntu-latest
         needs: [plan]
         if: >-
-            github.event_name == 'push' &&
+            (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
             github.ref == 'refs/heads/main' &&
             needs.plan.outputs.creds_available == 'true' &&
             needs.plan.outputs.has_changes == 'true'
@@ -202,6 +223,7 @@ jobs:
             AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
             TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
+            REPLACE_ARGS: ${{ inputs.replace_gameserver && '-replace=cloudstack_instance.gameserver' || '' }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
@@ -218,7 +240,7 @@ jobs:
             - name: Terraform Apply
               run: |
                   set -o pipefail
-                  terraform -chdir=terraform apply -input=false -no-color -auto-approve | tee apply.txt
+                  terraform -chdir=terraform apply -input=false -no-color -auto-approve ${REPLACE_ARGS:+"$REPLACE_ARGS"} | tee apply.txt
                   {
                     echo "### Terraform Apply Output (Production)"
                     echo ""

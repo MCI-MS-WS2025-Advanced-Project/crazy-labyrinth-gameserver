@@ -1,0 +1,29 @@
+services:
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "9000:9000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      gameserver:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gameserver:
+    image: ${GAMESERVER_IMAGE}
+    expose:
+      - "9000"
+    env_file: gameserver.env
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9000/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

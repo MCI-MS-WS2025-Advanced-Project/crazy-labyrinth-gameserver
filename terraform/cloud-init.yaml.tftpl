@@ -1,0 +1,51 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - unattended-upgrades
+
+write_files:
+  - path: /opt/gameserver/compose.yaml
+    permissions: "0644"
+    encoding: b64
+    content: ${compose_b64}
+  - path: /opt/gameserver/Caddyfile
+    permissions: "0644"
+    encoding: b64
+    content: ${caddyfile_b64}
+  - path: /opt/gameserver/.env
+    permissions: "0644"
+    content: |
+      GAMESERVER_IMAGE=${image}
+  - path: /opt/gameserver/gameserver.env
+    permissions: "0644"
+    content: |
+%{ for key, value in gameserver_env ~}
+      ${key}=${value}
+%{ endfor ~}
+  - path: /etc/systemd/system/gameserver.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Crazy Labyrinth Game Server (docker compose)
+      Requires=docker.service
+      After=docker.service network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      WorkingDirectory=/opt/gameserver
+      ExecStart=/usr/bin/docker compose up -d --pull missing --wait
+      ExecStop=/usr/bin/docker compose down
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - systemctl enable --now docker
+  - systemctl daemon-reload
+  - systemctl enable --now gameserver.service
