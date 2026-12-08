@@ -13,7 +13,7 @@ locals {
   })
 }
 
-# cloud-init only runs on first boot, so any change to the rendered user data must produce a fresh VM.
+# cloud-init only runs on first boot.
 resource "terraform_data" "gameserver_release" {
   input = sha256(local.gameserver_user_data)
 }
@@ -31,7 +31,7 @@ resource "cloudstack_instance" "gameserver" {
   keypairs         = var.ssh_keypairs
   user_data        = local.gameserver_user_data
   start_vm         = true
-  # Without expunge the destroyed VM keeps its name and IP reserved, which blocks the replacement.
+  # Without expunge CloudStack keeps the name and IP reserved after destroy.
   expunge = true
 
   lifecycle {
@@ -40,8 +40,6 @@ resource "cloudstack_instance" "gameserver" {
   }
 }
 
-# The old address still held rule IDs that CloudStack deleted together with the replaced VM;
-# deleting them fails with API error 530, so Terraform forgets them instead.
 removed {
   from = cloudstack_port_forward.gameserver
 
@@ -55,8 +53,7 @@ resource "cloudstack_port_forward" "gameserver_public" {
   project       = var.project_name
   managed       = true
 
-  # CloudStack drops a VM's port forwarding rules when it expunges the VM. Replacing this resource
-  # together with the VM deletes the rules while they still exist and recreates them afterwards.
+  # CloudStack deletes a VM's rules on expunge, so they must be removed before the VM is.
   lifecycle {
     replace_triggered_by = [cloudstack_instance.gameserver.id]
   }

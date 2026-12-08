@@ -38,8 +38,6 @@ The VM pulls the image anonymously, so the GHCR package must be **public**. CI f
 
 Run the workflow manually on `main` with **replace_gameserver** ticked (Actions → Terraform CI/CD → Run workflow, or `gh workflow run terraform.yml --ref main -f replace_gameserver=true`). This plans and applies `-replace=cloudstack_instance.gameserver`, e.g. to get a VM with fresh OS patches.
 
-It is also needed once for the first rollout of cloud-init: `replace_triggered_by` only fires when `terraform_data.gameserver_release` changes, not when it is first created, so that first apply only updates the existing VM in place (which also records `expunge = true`, needed for the destroy to free the name and IP).
-
 ## Remote State Backend
 
 The Terraform state is stored remotely in the CloudStack Object Storage bucket `team06-terraform-state` (`https://s3.cloud.dibse.at`, versioning enabled, native S3 state locking via `use_lockfile = true`).
