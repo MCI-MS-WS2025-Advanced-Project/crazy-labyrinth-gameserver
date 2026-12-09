@@ -8,3 +8,9 @@ ssh_keypairs = [
 ssh_allowed_cidrs = [
   "203.0.113.10/32",
 ]
+
+# Optional: enable Prometheus Agent remote_write to the central monitoring VM
+# (see `just tf monitoring output remote_write_url`)
+# monitoring_remote_write_url         = "https://198.51.100.20/api/v1/write"
+# monitoring_remote_write_token       = "replace-with-monitoring-remote-write-token"
+# monitoring_tls_insecure_skip_verify = true

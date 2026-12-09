@@ -1,0 +1,106 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - openssl
+  - unattended-upgrades
+
+write_files:
+  - path: /opt/monitoring/compose.yaml
+    permissions: "0644"
+    encoding: b64
+    content: ${compose_b64}
+  - path: /opt/monitoring/Caddyfile
+    permissions: "0644"
+    encoding: b64
+    content: ${caddyfile_b64}
+  - path: /opt/monitoring/prometheus.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${prometheus_yml_b64}
+  - path: /opt/monitoring/grafana/provisioning/datasources/prometheus.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${grafana_datasource_b64}
+  - path: /opt/monitoring/grafana/provisioning/dashboards/dashboards.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${grafana_dashboards_b64}
+  - path: /opt/monitoring/grafana/dashboards/gameserver-overview.json
+    permissions: "0644"
+    encoding: b64
+    content: ${grafana_overview_dashboard_b64}
+  - path: /opt/monitoring/secrets/grafana_admin_password
+    permissions: "0600"
+    encoding: b64
+    content: ${grafana_admin_password_b64}
+  - path: /opt/monitoring/.env
+    permissions: "0644"
+    content: |
+      MONITORING_HOST=${monitoring_host}
+      GRAFANA_ADMIN_USER=${grafana_admin_user}
+      PROMETHEUS_RETENTION_TIME=${prometheus_retention_time}
+      PROMETHEUS_RETENTION_SIZE=${prometheus_retention_size}
+  - path: /opt/monitoring/monitoring.env
+    permissions: "0600"
+    content: |
+      REMOTE_WRITE_TOKEN=${remote_write_token_trimmed}
+  - path: /etc/systemd/system/monitoring.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Crazy Labyrinth Central Monitoring Stack (docker compose)
+      Requires=docker.service
+      After=docker.service network-online.target
+      Wants=network-online.target
+      RequiresMountsFor=/var/lib/monitoring
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      WorkingDirectory=/opt/monitoring
+      ExecStart=/usr/bin/docker compose up -d --pull missing --wait
+      ExecStop=/usr/bin/docker compose down
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - |
+    set -euo pipefail
+    DEV=""
+    for _ in $(seq 1 60); do
+      DEV="$(blkid -L monitoring-data 2>/dev/null || true)"
+      if [ -z "$${DEV}" ]; then
+        for d in /dev/vd[b-z] /dev/sd[b-z]; do
+          if [ -b "$${d}" ] && [ -z "$(lsblk -no MOUNTPOINT "$${d}" | tr -d '[:space:]')" ] && ! blkid "$${d}"* 2>/dev/null | grep -q 'iso9660'; then
+            DEV="$${d}"
+            break
+          fi
+        done
+      fi
+      [ -n "$${DEV}" ] && break
+      sleep 2
+    done
+    [ -n "$${DEV}" ]
+    blkid -p "$${DEV}" >/dev/null 2>&1 || mkfs.ext4 -m 1 -L monitoring-data "$${DEV}"
+    mkdir -p /var/lib/monitoring
+    grep -q 'LABEL=monitoring-data' /etc/fstab || echo 'LABEL=monitoring-data /var/lib/monitoring ext4 defaults,nofail,x-systemd.before=docker.service 0 2' >> /etc/fstab
+    mountpoint -q /var/lib/monitoring || mount /var/lib/monitoring
+    install -d -m 0750 -o 65534 -g 65534 /var/lib/monitoring/prometheus
+    install -d -m 0750 -o 472 -g 472 /var/lib/monitoring/grafana
+    install -d -m 0700 -o 0 -g 0 /var/lib/monitoring/caddy
+    if [ ! -f /var/lib/monitoring/caddy/selfsigned.crt ]; then
+      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+        -subj "/CN=${monitoring_host}" -addext "subjectAltName=IP:${monitoring_host}" \
+        -keyout /var/lib/monitoring/caddy/selfsigned.key -out /var/lib/monitoring/caddy/selfsigned.crt
+      chmod 0600 /var/lib/monitoring/caddy/selfsigned.key
+    fi
+    chown 472:472 /opt/monitoring/secrets/grafana_admin_password
+    chmod 0400 /opt/monitoring/secrets/grafana_admin_password
+    systemctl daemon-reload
+    systemctl enable --now docker
+    systemctl enable --now monitoring.service
