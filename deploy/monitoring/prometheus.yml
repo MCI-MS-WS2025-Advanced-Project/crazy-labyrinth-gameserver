@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Staging and production gameserver metrics arrive via Prometheus remote_write (/api/v1/write).
+# Local scrapes below monitor the central monitoring VM itself (including /var/lib/monitoring disk usage).
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          environment: "monitoring"
+          instance_name: "monitoring-0"
+
+  - job_name: "monitoring-node"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          environment: "monitoring"
+          instance_name: "monitoring-0"

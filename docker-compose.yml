@@ -22,9 +22,12 @@ services:
     container_name: crazy-labyrinth-gameserver
     expose:
       - "9000"
+      - "9001"
     volumes:
       - game_data:/app/data
     environment:
+      GAME_ENVIRONMENT: ${GAME_ENVIRONMENT:-local}
+      MANAGEMENT_SERVER_PORT: ${MANAGEMENT_SERVER_PORT:-9001}
       GAME_SERVER_WEBSOCKET_PORT: ${GAME_SERVER_WEBSOCKET_PORT:-9000}
       GAME_SERVER_WEBSOCKET_ENDPOINT: ${GAME_SERVER_WEBSOCKET_ENDPOINT:-/game}
       GAME_SERVER_WEBSOCKET_ALLOWED_ORIGINS: ${GAME_SERVER_WEBSOCKET_ALLOWED_ORIGINS:-*}
@@ -44,7 +47,7 @@ services:
       MANAGEMENT_SERVER_URI: ${MANAGEMENT_SERVER_URI:-ws://172.16.20.19:9000/game}
       MANAGEMENT_SERVER_USE_PUBLIC_IP: ${MANAGEMENT_SERVER_USE_PUBLIC_IP:-false}
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:$${GAME_SERVER_WEBSOCKET_PORT:-9000}/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:$${MANAGEMENT_SERVER_PORT:-9001}/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -53,6 +56,64 @@ services:
     networks:
       - app_net
 
+  node-exporter:
+    image: prom/node-exporter:v1.9.0
+    profiles: ["monitoring"]
+    expose:
+      - "9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    profiles: ["monitoring"]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./deploy/monitoring/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+    depends_on:
+      gameserver:
+        condition: service_healthy
+      node-exporter:
+        condition: service_started
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana-oss:11.5.2
+    profiles: ["monitoring"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - app_net
+    restart: unless-stopped
+
 networks:
   app_net:
     driver: bridge
@@ -60,3 +121,5 @@ networks:
 volumes:
   caddy_data:
   game_data:
+  prometheus_data:
+  grafana_data:

@@ -1,3 +1,6 @@
 :80 {
-    reverse_proxy gameserver:9000
+	@actuator path /actuator /actuator/*
+	respond @actuator 404
+
+	reverse_proxy gameserver:9000
 }

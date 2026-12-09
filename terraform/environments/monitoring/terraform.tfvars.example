@@ -1,0 +1,27 @@
+# Copy this file to terraform.tfvars (git-ignored) and fill in your team values.
+
+ssh_keypairs = [
+  "your-cloudstack-keypair-1",
+  "your-cloudstack-keypair-2",
+]
+
+ssh_allowed_cidrs = [
+  "10.98.120.63/32",
+]
+
+# Optional: separate CIDR allowlist for Grafana UI on TCP/8443
+# (defaults to ssh_allowed_cidrs when left empty)
+# monitoring_allowed_cidrs = [
+#   "10.98.0.0/16",
+# ]
+
+# CloudStack disk offering for /var/lib/monitoring:
+# - "custom" with data_disk_size_gb = 20, or
+# - fixed offerings "d1.10" / "d1.20" / "d1.50" with data_disk_size_gb = null
+data_disk_offering = "custom"
+data_disk_size_gb  = 20
+
+# Generate with e.g. `openssl rand -base64 36 | tr '+/' '-_'`
+remote_write_token     = "replace-with-random-remote-write-bearer-token-min-32-chars"
+grafana_admin_user     = "admin"
+grafana_admin_password = "replace-with-strong-grafana-admin-password"

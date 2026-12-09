@@ -77,6 +77,9 @@ jobs:
             AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
             TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
+            TF_VAR_monitoring_remote_write_url: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_URL }}
+            TF_VAR_monitoring_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
+            TF_VAR_monitoring_tls_insecure_skip_verify: ${{ secrets.TF_VAR_MONITORING_TLS_INSECURE_SKIP_VERIFY || 'true' }}
             RELEASE_FILE: terraform/environments/production/release.auto.tfvars
         steps:
             - name: Checkout repository
@@ -138,6 +141,9 @@ jobs:
             AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
             TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
+            TF_VAR_monitoring_remote_write_url: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_URL }}
+            TF_VAR_monitoring_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
+            TF_VAR_monitoring_tls_insecure_skip_verify: ${{ secrets.TF_VAR_MONITORING_TLS_INSECURE_SKIP_VERIFY || 'true' }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
@@ -171,6 +177,49 @@ jobs:
                   environment: staging
                   args: ${{ steps.image.outputs.args }}
 
+    plan-monitoring:
+        name: Terraform Plan (Monitoring)
+        runs-on: ubuntu-latest
+        needs: [validate]
+        outputs:
+            available: ${{ steps.monitoring_creds.outputs.available == 'true' && steps.plan.outputs.available == 'true' && 'true' || 'false' }}
+            has_changes: ${{ steps.plan.outputs.has_changes }}
+        env:
+            CLOUDSTACK_API_URL: ${{ secrets.CLOUDSTACK_API_URL || 'https://cloud.dibse.at/client/api' }}
+            CLOUDSTACK_API_KEY: ${{ secrets.CLOUDSTACK_API_KEY }}
+            CLOUDSTACK_SECRET_KEY: ${{ secrets.CLOUDSTACK_SECRET_KEY }}
+            AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+            AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+            TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
+            TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
+            TF_VAR_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
+            TF_VAR_grafana_admin_password: ${{ secrets.TF_VAR_GRAFANA_ADMIN_PASSWORD }}
+            TF_VAR_data_disk_offering: ${{ secrets.TF_VAR_MONITORING_DATA_DISK_OFFERING || 'custom' }}
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Check monitoring secrets availability
+              id: monitoring_creds
+              run: |
+                  if [[ -n "${TF_VAR_remote_write_token:-}" && -n "${TF_VAR_grafana_admin_password:-}" ]]; then
+                    echo "available=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "available=false" >> "$GITHUB_OUTPUT"
+                    {
+                      echo "### Terraform Plan (monitoring) skipped"
+                      echo ""
+                      echo "Configure \`TF_VAR_MONITORING_REMOTE_WRITE_TOKEN\` and \`TF_VAR_GRAFANA_ADMIN_PASSWORD\` in repository secrets to enable automated \`monitoring\` plans."
+                    } >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
+            - name: Terraform Plan
+              id: plan
+              if: steps.monitoring_creds.outputs.available == 'true'
+              uses: ./.github/actions/terraform-plan
+              with:
+                  environment: monitoring
+
     apply-production:
         name: Terraform Apply (Production)
         runs-on: ubuntu-latest
@@ -192,6 +241,9 @@ jobs:
             AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
             TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
+            TF_VAR_monitoring_remote_write_url: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_URL }}
+            TF_VAR_monitoring_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
+            TF_VAR_monitoring_tls_insecure_skip_verify: ${{ secrets.TF_VAR_MONITORING_TLS_INSECURE_SKIP_VERIFY || 'true' }}
             REPLACE_ARGS: ${{ inputs.replace_gameserver && '-replace=module.environment.cloudstack_instance.gameserver' || '' }}
         steps:
             - name: Checkout repository
@@ -212,6 +264,55 @@ jobs:
                   terraform -chdir=terraform/environments/production apply -input=false -no-color -auto-approve ${REPLACE_ARGS:+"$REPLACE_ARGS"} | tee apply.txt
                   {
                     echo "### Terraform Apply Output (Production)"
+                    echo ""
+                    echo '```hcl'
+                    cat apply.txt
+                    echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+    apply-monitoring:
+        name: Terraform Apply (Monitoring)
+        runs-on: ubuntu-latest
+        needs: [plan-monitoring]
+        if: >-
+            (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+            github.ref == 'refs/heads/main' &&
+            needs.plan-monitoring.outputs.available == 'true' &&
+            needs.plan-monitoring.outputs.has_changes == 'true'
+        environment: monitoring
+        concurrency:
+            group: terraform-monitoring
+            cancel-in-progress: false
+        env:
+            CLOUDSTACK_API_URL: ${{ secrets.CLOUDSTACK_API_URL || 'https://cloud.dibse.at/client/api' }}
+            CLOUDSTACK_API_KEY: ${{ secrets.CLOUDSTACK_API_KEY }}
+            CLOUDSTACK_SECRET_KEY: ${{ secrets.CLOUDSTACK_SECRET_KEY }}
+            AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+            AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+            TF_VAR_ssh_keypairs: ${{ secrets.TF_VAR_SSH_KEYPAIRS }}
+            TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
+            TF_VAR_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
+            TF_VAR_grafana_admin_password: ${{ secrets.TF_VAR_GRAFANA_ADMIN_PASSWORD }}
+            TF_VAR_data_disk_offering: ${{ secrets.TF_VAR_MONITORING_DATA_DISK_OFFERING || 'custom' }}
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Terraform
+              uses: hashicorp/setup-terraform@v3
+              with:
+                  terraform_version: "1.17.3"
+                  terraform_wrapper: false
+
+            - name: Terraform Init
+              run: terraform -chdir=terraform/environments/monitoring init -input=false
+
+            - name: Terraform Apply
+              run: |
+                  set -o pipefail
+                  terraform -chdir=terraform/environments/monitoring apply -input=false -no-color -auto-approve | tee apply.txt
+                  {
+                    echo "### Terraform Apply Output (Monitoring)"
                     echo ""
                     echo '```hcl'
                     cat apply.txt

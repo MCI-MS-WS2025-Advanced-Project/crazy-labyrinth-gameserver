@@ -16,10 +16,19 @@ write_files:
     permissions: "0644"
     encoding: b64
     content: ${caddyfile_b64}
+  - path: /opt/gameserver/prometheus-agent.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${prometheus_agent_b64}
+  - path: /opt/gameserver/secrets/remote_write_token
+    permissions: "0600"
+    encoding: b64
+    content: ${remote_write_token_b64}
   - path: /opt/gameserver/.env
     permissions: "0644"
     content: |
       GAMESERVER_IMAGE=${image}
+      COMPOSE_PROFILES=${compose_profiles}
   - path: /opt/gameserver/gameserver.env
     permissions: "0644"
     content: |
@@ -46,6 +55,8 @@ write_files:
       WantedBy=multi-user.target
 
 runcmd:
+  - chown 65534:65534 /opt/gameserver/secrets/remote_write_token
+  - chmod 0400 /opt/gameserver/secrets/remote_write_token
   - systemctl enable --now docker
   - systemctl daemon-reload
   - systemctl enable --now gameserver.service

@@ -26,11 +26,12 @@ USER gameserver
 
 ENV GAME_SERVER_WEBSOCKET_PORT=9000 \
     GAME_SERVER_WEBSOCKET_ENDPOINT=/game \
+    MANAGEMENT_SERVER_PORT=9001 \
     JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Djava.awt.headless=true -Dfile.encoding=UTF-8"
 
-EXPOSE 9000
+EXPOSE 9000 9001
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
-    CMD wget -qO- http://localhost:${GAME_SERVER_WEBSOCKET_PORT}/actuator/health | grep -q '"status":"UP"' || exit 1
+    CMD wget -qO- http://localhost:${MANAGEMENT_SERVER_PORT}/actuator/health | grep -q '"status":"UP"' || exit 1
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar \"$@\"", "--"]
