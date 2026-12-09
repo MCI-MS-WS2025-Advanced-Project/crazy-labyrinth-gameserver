@@ -22,7 +22,7 @@ check:
 format:
     ./mvnw spotless:apply
 
-# Run any Terraform command for an environment (production|staging), with credentials from .env
+# Run any Terraform command for an environment (production|staging|monitoring), with credentials from .env
 tf env *args:
     terraform -chdir=terraform/environments/{{ env }} {{ args }}
 

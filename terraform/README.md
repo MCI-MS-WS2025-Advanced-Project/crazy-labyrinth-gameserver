@@ -6,22 +6,25 @@ Infrastructure for **Crazy Labyrinth Gameserver** on CloudStack (`team06`, `zone
 
 ```
 terraform/
-├── modules/environment/        one complete environment
+├── modules/
+│   ├── environment/                one immutable gameserver environment (+ optional Prometheus Agent)
+│   └── monitoring/                 central Prometheus + Grafana VM with persistent CloudStack data volume
 └── environments/
-    ├── production/             state: production/terraform.tfstate
-    └── staging/                state: staging/terraform.tfstate
+    ├── production/                 state: production/terraform.tfstate
+    ├── staging/                    state: staging/terraform.tfstate
+    └── monitoring/                 state: monitoring/terraform.tfstate
 ```
 
-Each environment is self-contained and has its own state, so a staging change can never touch production.
+Each environment is self-contained and has its own state, so a staging change can never touch production or monitoring.
 
-| | Production | Staging |
-|---|---|---|
-| Network | `team06-net` (`10.1.6.0/24`) | `team06-staging-net` (`10.2.6.0/24`) |
-| VM | `gameserver-0` (`10.1.6.48`) | `gameserver-staging-0` |
-| Lobby name | `Group 06 \| Cloud` | `Group 06 \| Staging` |
-| Image | pinned in [release.auto.tfvars](environments/production/release.auto.tfvars), changed by PR | every commit on `main` |
+|               | Production                                                                                  | Staging                              | Monitoring                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Network       | `team06-net` (`10.1.6.0/24`)                                                                | `team06-staging-net` (`10.2.6.0/24`) | `team06-monitoring-net` (`10.3.6.0/24`)                                                           |
+| VM            | `gameserver-0` (`10.1.6.48`)                                                                | `gameserver-staging-0`               | `monitoring-0` (`10.3.6.10`)                                                                      |
+| Lobby name    | `Group 06 \| Cloud`                                                                         | `Group 06 \| Staging`                | —                                                                                                 |
+| Image / Stack | pinned in [release.auto.tfvars](environments/production/release.auto.tfvars), changed by PR | every commit on `main`               | [deploy/monitoring/](../deploy/monitoring) + persistent `cloudstack_disk` (`/var/lib/monitoring`) |
 
-## The Environment Module
+## The Environment Module (`staging` & `production`)
 
 [modules/environment](modules/environment) creates:
 
@@ -30,9 +33,24 @@ Each environment is self-contained and has its own state, so a staging change ca
 - **Egress firewall**: TCP `53`, `80`, `443` and UDP `53`.
 - **Load balancer rules** for `80` and `9000` with the `source` algorithm, so a player's WebSocket stays on the same instance.
 - **SSH port forwarding** (`22`) to the VM.
-- **Gameserver VM** provisioned by [cloud-init](modules/environment/cloud-init.yaml.tftpl): installs Docker, writes the stack from [deploy/](../deploy) to `/opt/gameserver` and starts it via the `gameserver.service` systemd unit. Caddy serves `80` and `9000` and blocks `/actuator/*` from outside.
+- **Gameserver VM** provisioned by [cloud-init](modules/environment/cloud-init.yaml.tftpl): installs Docker, writes the stack from [deploy/](../deploy) to `/opt/gameserver` and starts it via the `gameserver.service` systemd unit.
+    - Spring Boot Actuator (`/actuator/health`, `/actuator/prometheus`) listens on internal port `9001` via `MANAGEMENT_SERVER_PORT=9001`, completely separated from the public WebSocket port `9000` (and Caddy additionally blocks `/actuator/*` on `80`/`9000`).
+    - When `monitoring_remote_write_url` and `monitoring_remote_write_token` are set, Docker Compose enables the `monitoring` profile (`prometheus-agent` in `--enable-feature=agent` mode + `node-exporter`), scraping `gameserver:9001/actuator/prometheus` and `node-exporter:9100` locally and pushing metrics via HTTPS (`TCP 443`) `remote_write` to the central Monitoring VM.
 
-The VM is immutable: any change to the rendered user data (image, compose file, Caddyfile, cloud-init) replaces it, and the port forwarding and load balancer rules are recreated with it. The gameserver keeps no state on disk, so nothing is lost; expect a few minutes of downtime per replacement while each environment has a single VM.
+The gameserver VM is immutable: any change to the rendered user data (image, compose file, Caddyfile, agent config, cloud-init) replaces it, and the port forwarding and load balancer rules are recreated with it. Because metrics are pushed immediately to the central Monitoring VM, replacing gameserver VMs never loses historical telemetry.
+
+## The Central Monitoring Module (`monitoring`)
+
+[modules/monitoring](modules/monitoring) creates:
+
+- **Isolated network** (`10.3.6.0/24`) and **public IP** (`prevent_destroy = true`).
+- **Persistent CloudStack data volume** (`cloudstack_disk.monitoring_data`, offering `custom` 20 GB by default, `prevent_destroy = true`, `reattach_on_change = true`): formatted once with `LABEL=monitoring-data` (`ext4`) and mounted at `/var/lib/monitoring` via `/etc/fstab` (`x-systemd.before=docker.service`). Stores Prometheus TSDB, Grafana state, and TLS certificates across reboots. _(Note: CloudStack disk offerings in `zone1` use `storagetype = local`, so `monitoring-0` is kept in-place via `ignore_changes = [keypairs, user_data]` rather than replaced across hypervisor hosts.)_
+- **TLS behind CloudStack NAT**: `cloud-init` generates a persistent ECDSA P-256 self-signed X.509 certificate (`subjectAltName = IP:<public-ip>`) once on `/var/lib/monitoring/caddy/`, served by the static [deploy/monitoring/Caddyfile](../deploy/monitoring/Caddyfile).
+- **Ingress firewall**:
+    - TCP `22` (SSH): `ssh_allowed_cidrs` only.
+    - TCP `8443` (Grafana UI over HTTPS): `monitoring_allowed_cidrs` (defaults to `ssh_allowed_cidrs`).
+    - TCP `443` (Prometheus `POST /api/v1/write` Remote-Write Receiver over HTTPS + Bearer token): automatically allows `production` and `staging` public source-NAT IPs from remote state plus `monitoring_allowed_cidrs`.
+- **Pre-provisioned Grafana**: automatically configures the Prometheus datasource and loads the **Crazy Labyrinth Gameserver Overview** dashboard ([gameserver-overview.json](../deploy/monitoring/grafana/dashboards/gameserver-overview.json)) filtered by `environment` (`production`, `staging`, `monitoring`). Ad-hoc PromQL queries can be run directly in Grafana's _Explore_ view.
 
 ## Delivery: Staging, then Production
 
@@ -42,26 +60,38 @@ The VM is immutable: any change to the rendered user data (image, compose file, 
 
 Rolling back is a release PR with the previous SHA. The VM pulls by digest, so re-pushing a tag cannot change what runs. Images are pulled anonymously, so the GHCR package must stay public.
 
-### Replacing the Production VM Without a Release
+### Replacing VMs Without a Release
 
-Run the `Terraform CI/CD` workflow manually on `main` with **replace_gameserver** (`gh workflow run terraform.yml --ref main -f replace_gameserver=true`), e.g. for a VM with fresh OS patches.
+Run the `Terraform CI/CD` workflow manually on `main`:
+
+- **replace_gameserver**: `gh workflow run terraform.yml --ref main -f replace_gameserver=true`
 
 ## CI/CD
 
 [.github/workflows/terraform.yml](../.github/workflows/terraform.yml) runs on changes to `terraform/**`, `deploy/**` and the workflow:
 
-- **Pull requests:** `fmt`, `validate` and Trivy IaC scan; a plan per environment, posted as PR comments. The staging plan reuses the image staging currently runs, so it only shows infrastructure changes.
-- **Merge to `main`:** production is planned and, if it changed, applied in the `production` GitHub Environment.
+- **Pull requests:** `fmt`, `validate` and Trivy IaC scan across all environments (`production`, `staging`, `monitoring`); a plan per environment, posted as PR comments.
+- **Merge to `main`:** `production` and `monitoring` are planned and, if changed, applied in their respective GitHub Environments.
 
 Staging is applied by the `Deploy to Staging` job in [.github/workflows/ci.yml](../.github/workflows/ci.yml) after every push to `main`.
 
-### Required GitHub Actions Secrets
+### GitHub Actions Secrets
+
+Core CloudStack & state secrets:
 
 - `CLOUDSTACK_API_KEY`, `CLOUDSTACK_SECRET_KEY`
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (S3 state bucket)
 - `TF_VAR_SSH_KEYPAIRS` (JSON list, e.g. `["key1","key2"]`)
-- `TF_VAR_SSH_ALLOWED_CIDRS` (JSON list, e.g. `["10.0.0.1/32"]`)
+- `TF_VAR_SSH_ALLOWED_CIDRS` (JSON list, e.g. `["10.98.120.63/32"]`)
 - `CLOUDSTACK_API_URL` (optional, defaults to `https://cloud.dibse.at/client/api`)
+
+Monitoring secrets (enable central Monitoring VM & Remote-Write agents):
+
+- `TF_VAR_MONITORING_REMOTE_WRITE_TOKEN` (random URL-safe Bearer token, >= 32 chars, e.g. `openssl rand -base64 36 | tr '+/' '-_'`)
+- `TF_VAR_GRAFANA_ADMIN_PASSWORD` (admin password for Grafana, >= 12 chars)
+- `TF_VAR_MONITORING_REMOTE_WRITE_URL` (output `remote_write_url` from `monitoring`, e.g. `https://<monitoring-public-ip>/api/v1/write`)
+- `TF_VAR_MONITORING_TLS_INSECURE_SKIP_VERIFY` (optional, defaults to `true`)
+- `TF_VAR_MONITORING_DATA_DISK_OFFERING` (optional, defaults to `custom`)
 
 ## Local Usage
 
@@ -69,6 +99,14 @@ No credentials, SSH keypair names, or team IP addresses are committed to Git.
 
 ```bash
 cp .env.example .env && chmod 600 .env    # CloudStack API and S3 credentials
+
+# 1. Deploy the central monitoring VM first (requires active NetBird VPN)
+cp terraform/environments/monitoring/terraform.tfvars.example terraform/environments/monitoring/terraform.tfvars
+just tf monitoring init
+just tf monitoring apply
+just tf monitoring output                 # prints remote_write_url and grafana_url
+
+# 2. Configure remote_write_url + token in production/staging tfvars (or GitHub Secrets)
 cp terraform/environments/production/terraform.tfvars.example terraform/environments/production/terraform.tfvars
 just tf production init
 just tf production plan

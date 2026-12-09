@@ -10,6 +10,11 @@ variable "zone_name" {
   default     = "zone1"
 }
 
+variable "environment_name" {
+  description = "Logical environment label attached to exported Prometheus metrics (e.g. production, staging)"
+  type        = string
+}
+
 variable "network_name" {
   description = "Isolated guest network name"
   type        = string
@@ -89,6 +94,30 @@ variable "compose_yaml" {
 variable "caddyfile" {
   description = "Content of the Caddyfile deployed to the VM"
   type        = string
+}
+
+variable "prometheus_agent_yml_tftpl" {
+  description = "Template content of deploy/prometheus-agent.yml.tftpl"
+  type        = string
+}
+
+variable "monitoring_remote_write_url" {
+  description = "HTTPS Prometheus remote_write endpoint URL on the central monitoring VM (leave empty to disable the agent sidecar)"
+  type        = string
+  default     = ""
+}
+
+variable "monitoring_remote_write_token" {
+  description = "Bearer token authenticating Prometheus remote_write pushes to the central monitoring VM"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "monitoring_tls_insecure_skip_verify" {
+  description = "Skip TLS certificate verification for remote_write when the central monitoring VM uses Caddy internal self-signed certificates"
+  type        = bool
+  default     = true
 }
 
 variable "management_server_name" {
