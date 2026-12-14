@@ -1,6 +1,7 @@
 locals {
   monitoring_user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     monitoring_host                = local.monitoring_host
+    host_files                     = var.host_files
     grafana_admin_user             = var.grafana_admin_user
     prometheus_retention_time      = var.prometheus_retention_time
     prometheus_retention_size      = var.prometheus_retention_size

@@ -134,3 +134,8 @@ variable "ssh_allowed_cidrs" {
   description = "Source CIDRs allowed to access SSH TCP/22"
   type        = list(string)
 }
+
+variable "host_files" {
+  description = "Host configuration files written by cloud-init, keyed by destination path"
+  type        = map(string)
+}

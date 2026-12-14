@@ -37,6 +37,12 @@ Each environment is self-contained and has its own state, so a staging change ca
     - Spring Boot Actuator (`/actuator/health`, `/actuator/prometheus`) listens on internal port `9001` via `MANAGEMENT_SERVER_PORT=9001`, completely separated from the public WebSocket port `9000` (and Caddy additionally blocks `/actuator/*` on `80`/`9000`).
     - When `monitoring_remote_write_url`, `monitoring_remote_write_token` and `monitoring_ca_certificate` are set, Docker Compose enables the `monitoring` profile (`prometheus-agent` in `--agent` mode + `node-exporter`), scraping `gameserver:9001/actuator/prometheus` and `node-exporter:9100` locally and pushing metrics via HTTPS (`TCP 443`) `remote_write` to the central Monitoring VM. The agent verifies the server against the pinned `monitoring_ca_certificate`.
 
+Every VM (gameserver and monitoring) gets the host baseline from [deploy/host/](../deploy/host) via cloud-init:
+
+- **SSH hardening** ([sshd-hardening.conf](../deploy/host/sshd-hardening.conf)): key-only login (public key as `ubuntu`), no root, password or keyboard-interactive login.
+- **Log retention** ([journald-retention.conf](../deploy/host/journald-retention.conf)): persistent journal, at most 200 MB and 14 days.
+- **Container logs** ([docker-daemon.json](../deploy/host/docker-daemon.json)): Docker logs to journald tagged with the container name, so they fall under the same retention: `journalctl -t gameserver-gameserver-1`.
+
 The gameserver VM is immutable: any change to the rendered user data (image, compose file, Caddyfile, agent config, cloud-init) replaces it, and the port forwarding and load balancer rules are recreated with it. Because metrics are pushed immediately to the central Monitoring VM, replacing gameserver VMs never loses historical telemetry.
 
 ## The Central Monitoring Module (`monitoring`)
@@ -45,7 +51,7 @@ The gameserver VM is immutable: any change to the rendered user data (image, com
 
 - **Isolated network** (`10.3.6.0/24`) and **public IP** (`prevent_destroy = true`).
 - **Persistent CloudStack data volume** (`cloudstack_disk.monitoring_data`, offering `custom` 20 GB by default, `prevent_destroy = true`, `reattach_on_change = true`): formatted once with `LABEL=monitoring-data` (`ext4`) and mounted at `/var/lib/monitoring` by the `monitoring-data.service` unit, which waits for CloudStack to attach the disk and runs before Docker. Stores Prometheus TSDB and Grafana state across reboots.
-- **Long-lived VM**: all disk offerings in `zone1` use `storagetype = local`, so a replacement VM could land on a host that cannot attach the data disk. `monitoring-0` therefore ignores `user_data` changes; cloud-init changes only take effect on a newly created VM.
+- **Long-lived VM**: all disk offerings in `zone1` use `storagetype = local`, so a replacement VM could land on a host that cannot attach the data disk. `monitoring-0` therefore ignores `user_data` changes; cloud-init changes only take effect on a newly created VM. This includes the host baseline above.
 - **TLS behind CloudStack NAT**: Terraform generates an ECDSA P-256 self-signed certificate (`subjectAltName = IP:<public-ip>`, [tls.tf](modules/monitoring/tls.tf)) that Caddy serves. The gameserver agents pin it as their CA (output `ca_certificate`), so `remote_write` is verified without a public CA. The private key is stored in the Terraform state.
 - **Ingress firewall**:
     - TCP `22` (SSH): `ssh_allowed_cidrs` only.
