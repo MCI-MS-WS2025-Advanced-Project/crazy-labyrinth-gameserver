@@ -66,4 +66,10 @@ module "monitoring" {
   grafana_dashboards_yml          = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/dashboards/dashboards.yml")
   grafana_overview_dashboard_json = file("${path.root}/../../../deploy/monitoring/grafana/dashboards/gameserver-overview.json")
   grafana_alerting_yml            = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/alerting/gameserver.yml")
+
+  host_files = {
+    "/etc/ssh/sshd_config.d/00-hardening.conf"    = file("${path.root}/../../../deploy/host/sshd-hardening.conf")
+    "/etc/systemd/journald.conf.d/retention.conf" = file("${path.root}/../../../deploy/host/journald-retention.conf")
+    "/etc/docker/daemon.json"                     = file("${path.root}/../../../deploy/host/docker-daemon.json")
+  }
 }

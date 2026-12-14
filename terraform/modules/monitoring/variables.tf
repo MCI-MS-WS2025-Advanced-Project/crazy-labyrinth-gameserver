@@ -167,3 +167,8 @@ variable "grafana_alerting_yml" {
   description = "Content of deploy/monitoring/grafana/provisioning/alerting/gameserver.yml"
   type        = string
 }
+
+variable "host_files" {
+  description = "Host configuration files written by cloud-init, keyed by destination path"
+  type        = map(string)
+}

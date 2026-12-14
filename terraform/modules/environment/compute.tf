@@ -15,6 +15,7 @@ locals {
 
   gameserver_user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     image                         = local.gameserver_image
+    host_files                    = var.host_files
     compose_profiles              = local.monitoring_enabled ? "monitoring" : ""
     compose_b64                   = base64encode(var.compose_yaml)
     caddyfile_b64                 = base64encode(var.caddyfile)
