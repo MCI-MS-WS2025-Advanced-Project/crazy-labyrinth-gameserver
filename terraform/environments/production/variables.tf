@@ -31,8 +31,8 @@ variable "monitoring_remote_write_token" {
   sensitive   = true
 }
 
-variable "monitoring_tls_insecure_skip_verify" {
-  description = "Skip TLS certificate verification when the central monitoring VM uses Caddy internal self-signed certificates"
-  type        = bool
-  default     = true
+variable "monitoring_ca_certificate" {
+  description = "PEM certificate of the central monitoring VM (output ca_certificate of the monitoring environment)"
+  type        = string
+  default     = ""
 }

@@ -21,7 +21,7 @@ remote_write:
       type: Bearer
       credentials_file: /etc/prometheus/secrets/remote_write_token
     tls_config:
-      insecure_skip_verify: ${tls_insecure_skip_verify}
+      ca_file: /etc/prometheus/secrets/monitoring_ca.crt
     queue_config:
       capacity: 2500
       max_shards: 4

@@ -24,6 +24,10 @@ write_files:
     permissions: "0600"
     encoding: b64
     content: ${remote_write_token_b64}
+  - path: /opt/gameserver/secrets/monitoring_ca.crt
+    permissions: "0644"
+    encoding: b64
+    content: ${monitoring_ca_certificate_b64}
   - path: /opt/gameserver/.env
     permissions: "0644"
     content: |

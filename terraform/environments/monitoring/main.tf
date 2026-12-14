@@ -65,4 +65,5 @@ module "monitoring" {
   grafana_datasource_yml          = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/datasources/prometheus.yml")
   grafana_dashboards_yml          = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/dashboards/dashboards.yml")
   grafana_overview_dashboard_json = file("${path.root}/../../../deploy/monitoring/grafana/dashboards/gameserver-overview.json")
+  grafana_alerting_yml            = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/alerting/gameserver.yml")
 }

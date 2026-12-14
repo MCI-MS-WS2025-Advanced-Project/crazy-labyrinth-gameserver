@@ -4,7 +4,7 @@
 
 # Prometheus Remote-Write Receiver (gameserver agents push over outbound TCP 443)
 https://:443 {
-	tls /data/selfsigned.crt /data/selfsigned.key
+	tls /etc/caddy/tls/server.crt /etc/caddy/tls/server.key
 
 	@remote_write {
 		method POST
@@ -23,7 +23,7 @@ https://:443 {
 
 # Grafana UI (restricted at the CloudStack firewall to monitoring_allowed_cidrs)
 https://:8443 {
-	tls /data/selfsigned.crt /data/selfsigned.key
+	tls /etc/caddy/tls/server.crt /etc/caddy/tls/server.key
 
 	reverse_proxy grafana:3000
 }

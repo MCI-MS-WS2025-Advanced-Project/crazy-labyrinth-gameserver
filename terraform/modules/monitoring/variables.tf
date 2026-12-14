@@ -162,3 +162,8 @@ variable "grafana_overview_dashboard_json" {
   description = "Content of deploy/monitoring/grafana/dashboards/gameserver-overview.json"
   type        = string
 }
+
+variable "grafana_alerting_yml" {
+  description = "Content of deploy/monitoring/grafana/provisioning/alerting/gameserver.yml"
+  type        = string
+}

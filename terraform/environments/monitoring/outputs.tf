@@ -22,3 +22,8 @@ output "grafana_url" {
   description = "HTTPS Grafana UI URL (restricted to monitoring_allowed_cidrs)"
   value       = module.monitoring.grafana_url
 }
+
+output "ca_certificate" {
+  description = "Value for the MONITORING_CA_CERTIFICATE repository variable"
+  value       = module.monitoring.ca_certificate
+}
