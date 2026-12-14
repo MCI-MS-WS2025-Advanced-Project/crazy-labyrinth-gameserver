@@ -50,6 +50,7 @@ services:
     volumes:
       - ./prometheus-agent.yml:/etc/prometheus/prometheus.yml:ro
       - ./secrets/remote_write_token:/etc/prometheus/secrets/remote_write_token:ro
+      - ./secrets/monitoring_ca.crt:/etc/prometheus/secrets/monitoring_ca.crt:ro
       - prometheus_agent_wal:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"

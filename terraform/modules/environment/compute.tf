@@ -3,31 +3,30 @@ locals {
 
   gameserver_image = "${var.image_repository}:${var.image_tag}@${var.image_digest}"
 
-  monitoring_enabled = trimspace(var.monitoring_remote_write_url) != "" && trimspace(var.monitoring_remote_write_token) != ""
+  monitoring_enabled = alltrue([
+    for value in [var.monitoring_remote_write_url, var.monitoring_remote_write_token, var.monitoring_ca_certificate] : trimspace(value) != ""
+  ])
 
   prometheus_agent_yml = templatestring(var.prometheus_agent_yml_tftpl, {
-    environment              = var.environment_name
-    instance_name            = var.instance_name
-    remote_write_url         = local.monitoring_enabled ? trimspace(var.monitoring_remote_write_url) : ""
-    tls_insecure_skip_verify = var.monitoring_tls_insecure_skip_verify
+    environment      = var.environment_name
+    instance_name    = var.instance_name
+    remote_write_url = local.monitoring_enabled ? trimspace(var.monitoring_remote_write_url) : ""
   })
 
   gameserver_user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
-    image                  = local.gameserver_image
-    compose_profiles       = local.monitoring_enabled ? "monitoring" : ""
-    compose_b64            = base64encode(var.compose_yaml)
-    caddyfile_b64          = base64encode(var.caddyfile)
-    prometheus_agent_b64   = base64encode(local.prometheus_agent_yml)
-    remote_write_token_b64 = base64encode(trimspace(var.monitoring_remote_write_token))
+    image                         = local.gameserver_image
+    compose_profiles              = local.monitoring_enabled ? "monitoring" : ""
+    compose_b64                   = base64encode(var.compose_yaml)
+    caddyfile_b64                 = base64encode(var.caddyfile)
+    prometheus_agent_b64          = base64encode(local.prometheus_agent_yml)
+    remote_write_token_b64        = base64encode(trimspace(var.monitoring_remote_write_token))
+    monitoring_ca_certificate_b64 = base64encode(var.monitoring_ca_certificate)
     gameserver_env = {
-      GAME_ENVIRONMENT                    = var.environment_name
-      GAME_SERVER_VERSION                 = substr(var.image_tag, 0, 7)
-      MANAGEMENT_SERVER_PORT              = "9001"
-      MANAGEMENT_METRICS_TAGS_APPLICATION = "amazing-labyrinth-gameserver"
-      MANAGEMENT_METRICS_TAGS_ENVIRONMENT = var.environment_name
-      MANAGEMENT_METRICS_TAGS_VERSION     = substr(var.image_tag, 0, 7)
-      MANAGEMENT_SERVER_NAME              = var.management_server_name
-      MANAGEMENT_SERVER_URI               = "ws://${cloudstack_ipaddress.public.ip_address}:9000/game"
+      GAME_ENVIRONMENT       = var.environment_name
+      GAME_SERVER_VERSION    = substr(var.image_tag, 0, 7)
+      MANAGEMENT_SERVER_PORT = "9001"
+      MANAGEMENT_SERVER_NAME = var.management_server_name
+      MANAGEMENT_SERVER_URI  = "ws://${cloudstack_ipaddress.public.ip_address}:9000/game"
     }
   })
 }

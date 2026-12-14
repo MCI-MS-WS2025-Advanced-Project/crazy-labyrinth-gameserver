@@ -79,7 +79,7 @@ jobs:
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
             TF_VAR_monitoring_remote_write_url: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_URL }}
             TF_VAR_monitoring_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
-            TF_VAR_monitoring_tls_insecure_skip_verify: ${{ secrets.TF_VAR_MONITORING_TLS_INSECURE_SKIP_VERIFY || 'true' }}
+            TF_VAR_monitoring_ca_certificate: ${{ vars.MONITORING_CA_CERTIFICATE }}
             RELEASE_FILE: terraform/environments/production/release.auto.tfvars
         steps:
             - name: Checkout repository
@@ -143,7 +143,7 @@ jobs:
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
             TF_VAR_monitoring_remote_write_url: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_URL }}
             TF_VAR_monitoring_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
-            TF_VAR_monitoring_tls_insecure_skip_verify: ${{ secrets.TF_VAR_MONITORING_TLS_INSECURE_SKIP_VERIFY || 'true' }}
+            TF_VAR_monitoring_ca_certificate: ${{ vars.MONITORING_CA_CERTIFICATE }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
@@ -243,7 +243,7 @@ jobs:
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
             TF_VAR_monitoring_remote_write_url: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_URL }}
             TF_VAR_monitoring_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
-            TF_VAR_monitoring_tls_insecure_skip_verify: ${{ secrets.TF_VAR_MONITORING_TLS_INSECURE_SKIP_VERIFY || 'true' }}
+            TF_VAR_monitoring_ca_certificate: ${{ vars.MONITORING_CA_CERTIFICATE }}
             REPLACE_ARGS: ${{ inputs.replace_gameserver && '-replace=module.environment.cloudstack_instance.gameserver' || '' }}
         steps:
             - name: Checkout repository

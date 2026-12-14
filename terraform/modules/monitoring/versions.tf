@@ -3,5 +3,8 @@ terraform {
     cloudstack = {
       source = "cloudstack/cloudstack"
     }
+    tls = {
+      source = "hashicorp/tls"
+    }
   }
 }

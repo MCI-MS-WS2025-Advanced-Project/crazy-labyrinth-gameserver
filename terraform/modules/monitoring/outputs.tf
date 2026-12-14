@@ -27,3 +27,8 @@ output "grafana_url" {
   description = "HTTPS Grafana UI URL (restricted to monitoring_allowed_cidrs)"
   value       = "https://${local.monitoring_host}:8443/"
 }
+
+output "ca_certificate" {
+  description = "Self-signed certificate of the monitoring VM, pinned by the remote_write agents"
+  value       = tls_self_signed_cert.monitoring.cert_pem
+}

@@ -1,0 +1,42 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: gameserver
+    folder: Crazy Labyrinth
+    interval: 1m
+    rules:
+      - uid: gameserver-down
+        title: Gameserver down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # An agent that stops pushing leaves no series, so fall back to 0 for environments seen in the last hour.
+              expr: >-
+                max by (environment) (up{job="crazy-labyrinth-gameserver"})
+                or on (environment)
+                0 * max by (environment) (max_over_time(up{job="crazy-labyrinth-gameserver"}[1h]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+        noDataState: Alerting
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Gameserver in {{ $labels.environment }} is down or not reporting metrics.

@@ -8,6 +8,10 @@ terraform {
       # cloudstack_port_forward VMs (apache/cloudstack-terraform-provider#355).
       version = "= 0.6.0"
     }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
   }
 
   backend "s3" {
