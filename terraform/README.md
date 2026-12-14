@@ -39,7 +39,7 @@ Each environment is self-contained and has its own state, so a staging change ca
 
 Every VM (gameserver and monitoring) gets the host baseline from [deploy/host/](../deploy/host) via cloud-init:
 
-- **SSH hardening** ([sshd-hardening.conf](../deploy/host/sshd-hardening.conf)): key-only login, no root login, `MaxAuthTries 3`. Use `IdentitiesOnly yes` in your SSH config if your agent holds several keys.
+- **SSH hardening** ([sshd-hardening.conf](../deploy/host/sshd-hardening.conf)): key-only login (public key as `ubuntu`), no root, password or keyboard-interactive login.
 - **Log retention** ([journald-retention.conf](../deploy/host/journald-retention.conf)): persistent journal, at most 200 MB and 14 days.
 - **Container logs** ([docker-daemon.json](../deploy/host/docker-daemon.json)): Docker logs to journald tagged with the container name, so they fall under the same retention: `journalctl -t gameserver-gameserver-1`.
 
