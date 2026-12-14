@@ -1,3 +1,3 @@
 # Production release. Change via PR only: `just release <commit-sha>` opens one.
-image_tag    = "4fdcfb922a27a2b2ceb30ff7978b2c0876204b65"
-image_digest = "sha256:79bd6c3b0d46c1b6b8edc55d9b84796435b072965720b615f9b637bdb6cff0d4"
+image_tag    = "19b0325eade86156affb36ba731355dd727b6cf2"
+image_digest = "sha256:f2e7ea98bb3526b8e9789ed918019fdf14223d2cfcc7f7770eecf89ee67e8390"
