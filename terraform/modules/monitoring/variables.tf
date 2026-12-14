@@ -180,12 +180,6 @@ variable "grafana_discord_webhook_url" {
   sensitive   = true
 }
 
-variable "data_snapshot_max" {
-  description = "Number of daily snapshots of the monitoring data volume to keep"
-  type        = number
-  default     = 7
-}
-
 variable "host_files" {
   description = "Host configuration files written by cloud-init, keyed by destination path"
   type        = map(string)
