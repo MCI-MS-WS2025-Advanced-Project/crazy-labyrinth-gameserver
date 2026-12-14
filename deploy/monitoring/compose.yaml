@@ -49,7 +49,7 @@ services:
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
-      - ./secrets/grafana_admin_password:/run/secrets/grafana_admin_password:ro
+      - ./secrets:/run/secrets:ro
       - /var/lib/monitoring/grafana:/var/lib/grafana
     depends_on:
       prometheus:

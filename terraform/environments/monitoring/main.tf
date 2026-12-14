@@ -59,6 +59,8 @@ module "monitoring" {
   grafana_admin_user     = var.grafana_admin_user
   grafana_admin_password = var.grafana_admin_password
 
+  grafana_discord_webhook_url = var.grafana_discord_webhook_url
+
   compose_yaml                    = file("${path.root}/../../../deploy/monitoring/compose.yaml")
   caddyfile                       = file("${path.root}/../../../deploy/monitoring/Caddyfile")
   prometheus_yml                  = file("${path.root}/../../../deploy/monitoring/prometheus.yml")
@@ -66,6 +68,7 @@ module "monitoring" {
   grafana_dashboards_yml          = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/dashboards/dashboards.yml")
   grafana_overview_dashboard_json = file("${path.root}/../../../deploy/monitoring/grafana/dashboards/gameserver-overview.json")
   grafana_alerting_yml            = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/alerting/gameserver.yml")
+  grafana_contact_points_yml      = file("${path.root}/../../../deploy/monitoring/grafana/provisioning/alerting/contact-points.yml")
 
   host_files = {
     "/etc/ssh/sshd_config.d/00-hardening.conf"    = file("${path.root}/../../../deploy/host/sshd-hardening.conf")

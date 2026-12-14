@@ -194,6 +194,7 @@ jobs:
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
             TF_VAR_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
             TF_VAR_grafana_admin_password: ${{ secrets.TF_VAR_GRAFANA_ADMIN_PASSWORD }}
+            TF_VAR_grafana_discord_webhook_url: ${{ secrets.TF_VAR_GRAFANA_DISCORD_WEBHOOK_URL }}
             TF_VAR_data_disk_offering: ${{ secrets.TF_VAR_MONITORING_DATA_DISK_OFFERING || 'custom' }}
         steps:
             - name: Checkout repository
@@ -293,6 +294,7 @@ jobs:
             TF_VAR_ssh_allowed_cidrs: ${{ secrets.TF_VAR_SSH_ALLOWED_CIDRS }}
             TF_VAR_remote_write_token: ${{ secrets.TF_VAR_MONITORING_REMOTE_WRITE_TOKEN }}
             TF_VAR_grafana_admin_password: ${{ secrets.TF_VAR_GRAFANA_ADMIN_PASSWORD }}
+            TF_VAR_grafana_discord_webhook_url: ${{ secrets.TF_VAR_GRAFANA_DISCORD_WEBHOOK_URL }}
             TF_VAR_data_disk_offering: ${{ secrets.TF_VAR_MONITORING_DATA_DISK_OFFERING || 'custom' }}
         steps:
             - name: Checkout repository

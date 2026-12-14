@@ -56,3 +56,10 @@ variable "grafana_admin_password" {
   type        = string
   sensitive   = true
 }
+
+variable "grafana_discord_webhook_url" {
+  description = "Discord webhook for alert notifications; alerts are not delivered while empty"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
