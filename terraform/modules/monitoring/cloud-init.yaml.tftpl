@@ -120,6 +120,13 @@ write_files:
       install -d -m 0750 -o 65534 -g 65534 "$target/prometheus"
       install -d -m 0750 -o 472 -g 472 "$target/grafana"
       install -d -m 0700 -o 0 -g 0 "$target/caddy"
+  - path: /usr/local/sbin/monitoring-prestart
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      # write_files resets owners on every boot; Grafana runs as uid 472.
+      find /opt/monitoring/secrets -type f -exec chown 472:472 {} + -exec chmod 0400 {} +
   - path: /etc/systemd/system/monitoring-data.service
     permissions: "0644"
     content: |
@@ -148,7 +155,7 @@ write_files:
       Type=oneshot
       RemainAfterExit=yes
       WorkingDirectory=/opt/monitoring
-      ExecStartPre=/usr/bin/find /opt/monitoring/secrets -type f -exec chown 472:472 {} + -exec chmod 0400 {} +
+      ExecStartPre=/usr/local/sbin/monitoring-prestart
       ExecStart=/usr/bin/docker compose up -d --pull missing --wait
       ExecStop=/usr/bin/docker compose down
 

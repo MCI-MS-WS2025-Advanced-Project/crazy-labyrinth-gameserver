@@ -14,11 +14,3 @@ resource "cloudstack_disk" "monitoring_data" {
     prevent_destroy = true
   }
 }
-
-resource "cloudstack_snapshot_policy" "monitoring_data" {
-  volume_id     = cloudstack_disk.monitoring_data.id
-  interval_type = "DAILY"
-  schedule      = "00:03"
-  timezone      = "UTC"
-  max_snaps     = var.data_snapshot_max
-}
