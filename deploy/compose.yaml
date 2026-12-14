@@ -54,7 +54,7 @@ services:
       - prometheus_agent_wal:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--enable-feature=agent"
+      - "--agent"
       - "--storage.agent.path=/prometheus"
     depends_on:
       gameserver:
