@@ -1,5 +1,5 @@
 locals {
-  monitoring_user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
+  monitoring_user_data = base64gzip(templatefile("${path.module}/cloud-init.yaml.tftpl", {
     monitoring_host                = local.monitoring_host
     host_files                     = var.host_files
     grafana_admin_user             = var.grafana_admin_user
@@ -16,7 +16,9 @@ locals {
     tls_private_key_b64            = base64encode(tls_private_key.monitoring.private_key_pem)
     remote_write_token_trimmed     = trimspace(var.remote_write_token)
     grafana_admin_password_b64     = base64encode(trimspace(var.grafana_admin_password))
-  })
+    grafana_contact_points_b64     = base64encode(var.grafana_contact_points_yml)
+    grafana_discord_webhook_b64    = base64encode(trimspace(var.grafana_discord_webhook_url))
+  }))
 }
 
 resource "cloudstack_instance" "monitoring" {
@@ -36,8 +38,9 @@ resource "cloudstack_instance" "monitoring" {
 
   # Kept in place: all disk offerings use host-local storage, so a replacement VM
   # could land on a host that cannot attach cloudstack_disk.monitoring_data.
+  # user_data changes restart the VM, and cloud-init rewrites its files on every boot.
   lifecycle {
-    ignore_changes = [keypairs, user_data]
+    ignore_changes = [keypairs]
   }
 }
 

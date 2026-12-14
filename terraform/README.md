@@ -51,15 +51,16 @@ The gameserver VM is immutable: any change to the rendered user data (image, com
 
 - **Isolated network** (`10.3.6.0/24`) and **public IP** (`prevent_destroy = true`).
 - **Persistent CloudStack data volume** (`cloudstack_disk.monitoring_data`, offering `custom` 20 GB by default, `prevent_destroy = true`, `reattach_on_change = true`): formatted once with `LABEL=monitoring-data` (`ext4`) and mounted at `/var/lib/monitoring` by the `monitoring-data.service` unit, which waits for CloudStack to attach the disk and runs before Docker. Stores Prometheus TSDB and Grafana state across reboots.
-- **Long-lived VM**: all disk offerings in `zone1` use `storagetype = local`, so a replacement VM could land on a host that cannot attach the data disk. `monitoring-0` therefore ignores `user_data` changes; cloud-init changes only take effect on a newly created VM. This includes the host baseline above.
+- **Daily snapshots** (`cloudstack_snapshot_policy.monitoring_data`): CloudStack snapshots the data volume every day at 03:00 UTC to secondary storage and keeps the last `data_snapshot_max` (7). Restore: create a volume from a snapshot (`cmk create volume snapshotid=<id> zoneid=<zone>`), stop `monitoring.service`, swap the data disk, start it again.
+- **Long-lived VM, updated in place**: all disk offerings in `zone1` use `storagetype = local`, so a replacement VM could land on a host that cannot attach the data disk. `monitoring-0` is therefore never replaced. A `user_data` change stops the VM, updates the user data and starts it again (about 2 minutes without monitoring; the agents buffer and resend). cloud-init fetches the user data on every boot and this VM runs `write_files` on every boot, so all configuration files, including the host baseline, are rewritten from the current user data. The user data is gzip-compressed to stay below CloudStack's 32 KB limit.
 - **TLS behind CloudStack NAT**: Terraform generates an ECDSA P-256 self-signed certificate (`subjectAltName = IP:<public-ip>`, [tls.tf](modules/monitoring/tls.tf)) that Caddy serves. The gameserver agents pin it as their CA (output `ca_certificate`), so `remote_write` is verified without a public CA. The private key is stored in the Terraform state.
 - **Ingress firewall**:
     - TCP `22` (SSH): `ssh_allowed_cidrs` only.
     - TCP `8443` (Grafana UI over HTTPS): `monitoring_allowed_cidrs` (defaults to `ssh_allowed_cidrs`).
     - TCP `443` (Prometheus `POST /api/v1/write` Remote-Write Receiver over HTTPS + Bearer token): automatically allows `production` and `staging` public source-NAT IPs from remote state plus `monitoring_allowed_cidrs`.
 - **Pre-provisioned Grafana**: automatically configures the Prometheus datasource and loads the **Crazy Labyrinth Gameserver Overview** dashboard ([gameserver-overview.json](../deploy/monitoring/grafana/dashboards/gameserver-overview.json)) filtered by `environment` (`production`, `staging`, `monitoring`). Ad-hoc PromQL queries can be run directly in Grafana's _Explore_ view.
-- **Alerting**: the provisioned rule [Gameserver down](../deploy/monitoring/grafana/provisioning/alerting/gameserver.yml) fires per environment when the gameserver is unreachable or its agent stops pushing for 2 minutes. No contact point is configured yet, so alerts show in Grafana's _Alerting_ view.
-- **Credentials in user data**: the remote_write token and Grafana password are part of the VM user data, which every member of the CloudStack project can read.
+- **Alerting**: the provisioned rule [Gameserver down](../deploy/monitoring/grafana/provisioning/alerting/gameserver.yml) fires per environment when the gameserver is unreachable or its agent stops pushing for 2 minutes. With `grafana_discord_webhook_url` set, [contact-points.yml](../deploy/monitoring/grafana/provisioning/alerting/contact-points.yml) sends all alerts to the team Discord channel; Grafana reads the URL from a file secret. Without it, alerts only show in Grafana's _Alerting_ view.
+- **Credentials in user data**: the remote_write token, the Grafana password and the Discord webhook are part of the VM user data, which every member of the CloudStack project can read. The Grafana password only applies when Grafana's database is created; later changes happen in Grafana.
 
 ## Delivery: Staging, then Production
 
@@ -98,6 +99,7 @@ Monitoring secrets (enable central Monitoring VM & Remote-Write agents):
 
 - `TF_VAR_MONITORING_REMOTE_WRITE_TOKEN` (random URL-safe Bearer token, >= 32 chars, e.g. `openssl rand -base64 36 | tr '+/' '-_'`)
 - `TF_VAR_GRAFANA_ADMIN_PASSWORD` (admin password for Grafana, >= 12 chars)
+- `TF_VAR_GRAFANA_DISCORD_WEBHOOK_URL` (optional, Discord channel → Integrations → Webhooks)
 - `TF_VAR_MONITORING_REMOTE_WRITE_URL` (output `remote_write_url` from `monitoring`, e.g. `https://<monitoring-public-ip>/api/v1/write`)
 - `TF_VAR_MONITORING_DATA_DISK_OFFERING` (optional, defaults to `custom`)
 

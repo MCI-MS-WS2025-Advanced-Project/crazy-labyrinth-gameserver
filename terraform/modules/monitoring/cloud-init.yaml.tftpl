@@ -1,4 +1,23 @@
 #cloud-config
+# Ubuntu 24.04 defaults, except write_files runs on every boot so that in-place
+# user_data updates reach this long-lived VM.
+cloud_init_modules:
+  - seed_random
+  - bootcmd
+  - [write_files, always]
+  - growpart
+  - resizefs
+  - disk_setup
+  - mounts
+  - set_hostname
+  - update_hostname
+  - update_etc_hosts
+  - ca_certs
+  - rsyslog
+  - users_groups
+  - ssh
+  - set_passwords
+
 package_update: true
 package_upgrade: true
 package_reboot_if_required: true
@@ -42,6 +61,16 @@ write_files:
     permissions: "0644"
     encoding: b64
     content: ${grafana_alerting_b64}
+%{ if grafana_discord_webhook_b64 != "" ~}
+  - path: /opt/monitoring/grafana/provisioning/alerting/contact-points.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${grafana_contact_points_b64}
+  - path: /opt/monitoring/secrets/grafana_discord_webhook_url
+    permissions: "0600"
+    encoding: b64
+    content: ${grafana_discord_webhook_b64}
+%{ endif ~}
   - path: /opt/monitoring/tls/server.crt
     permissions: "0644"
     encoding: b64
@@ -119,6 +148,7 @@ write_files:
       Type=oneshot
       RemainAfterExit=yes
       WorkingDirectory=/opt/monitoring
+      ExecStartPre=/usr/bin/find /opt/monitoring/secrets -type f -exec chown 472:472 {} + -exec chmod 0400 {} +
       ExecStart=/usr/bin/docker compose up -d --pull missing --wait
       ExecStop=/usr/bin/docker compose down
 
@@ -128,8 +158,6 @@ write_files:
 runcmd:
   - systemctl restart systemd-journald
   - [sh, -c, "sshd -t && systemctl try-reload-or-restart ssh.service"]
-  - chown 472:472 /opt/monitoring/secrets/grafana_admin_password
-  - chmod 0400 /opt/monitoring/secrets/grafana_admin_password
   - systemctl daemon-reload
   - systemctl enable --now docker
   - systemctl enable --now monitoring-data.service

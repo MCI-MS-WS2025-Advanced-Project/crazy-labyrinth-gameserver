@@ -168,6 +168,24 @@ variable "grafana_alerting_yml" {
   type        = string
 }
 
+variable "grafana_contact_points_yml" {
+  description = "Content of deploy/monitoring/grafana/provisioning/alerting/contact-points.yml"
+  type        = string
+}
+
+variable "grafana_discord_webhook_url" {
+  description = "Discord webhook for alert notifications; alerts are not delivered while empty"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "data_snapshot_max" {
+  description = "Number of daily snapshots of the monitoring data volume to keep"
+  type        = number
+  default     = 7
+}
+
 variable "host_files" {
   description = "Host configuration files written by cloud-init, keyed by destination path"
   type        = map(string)

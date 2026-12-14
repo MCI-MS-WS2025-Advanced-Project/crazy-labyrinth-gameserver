@@ -25,3 +25,6 @@ data_disk_size_gb  = 20
 remote_write_token     = "replace-with-random-remote-write-bearer-token-min-32-chars"
 grafana_admin_user     = "admin"
 grafana_admin_password = "replace-with-strong-grafana-admin-password"
+
+# Discord channel → Integrations → Webhooks; leave empty to keep alerts undelivered
+grafana_discord_webhook_url = ""
