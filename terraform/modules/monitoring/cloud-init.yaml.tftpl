@@ -5,7 +5,6 @@ package_reboot_if_required: true
 packages:
   - docker.io
   - docker-compose-v2
-  - openssl
   - unattended-upgrades
 
 write_files:
@@ -33,6 +32,18 @@ write_files:
     permissions: "0644"
     encoding: b64
     content: ${grafana_overview_dashboard_b64}
+  - path: /opt/monitoring/grafana/provisioning/alerting/gameserver.yml
+    permissions: "0644"
+    encoding: b64
+    content: ${grafana_alerting_b64}
+  - path: /opt/monitoring/tls/server.crt
+    permissions: "0644"
+    encoding: b64
+    content: ${tls_certificate_b64}
+  - path: /opt/monitoring/tls/server.key
+    permissions: "0600"
+    encoding: b64
+    content: ${tls_private_key_b64}
   - path: /opt/monitoring/secrets/grafana_admin_password
     permissions: "0600"
     encoding: b64
@@ -48,15 +59,55 @@ write_files:
     permissions: "0600"
     content: |
       REMOTE_WRITE_TOKEN=${remote_write_token_trimmed}
+  - path: /usr/local/sbin/mount-monitoring-data
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+
+      label=monitoring-data
+      target=/var/lib/monitoring
+
+      # CloudStack attaches the data disk only after the VM is running.
+      until device="$(blkid -L "$label")"; do
+        for disk in $(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }'); do
+          if [ "$(lsblk -nro NAME "$disk" | wc -l)" -eq 1 ] && ! blkid -p "$disk" >/dev/null 2>&1; then
+            mkfs.ext4 -q -m 1 -L "$label" "$disk"
+            udevadm settle
+            break
+          fi
+        done
+        sleep 5
+      done
+
+      mkdir -p "$target"
+      mountpoint -q "$target" || mount "$device" "$target"
+      install -d -m 0750 -o 65534 -g 65534 "$target/prometheus"
+      install -d -m 0750 -o 472 -g 472 "$target/grafana"
+      install -d -m 0700 -o 0 -g 0 "$target/caddy"
+  - path: /etc/systemd/system/monitoring-data.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Format and mount the monitoring data disk
+      Before=docker.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/local/sbin/mount-monitoring-data
+      TimeoutStartSec=15min
+
+      [Install]
+      WantedBy=multi-user.target
   - path: /etc/systemd/system/monitoring.service
     permissions: "0644"
     content: |
       [Unit]
       Description=Crazy Labyrinth Central Monitoring Stack (docker compose)
-      Requires=docker.service
-      After=docker.service network-online.target
+      Requires=docker.service monitoring-data.service
+      After=docker.service monitoring-data.service network-online.target
       Wants=network-online.target
-      RequiresMountsFor=/var/lib/monitoring
 
       [Service]
       Type=oneshot
@@ -69,38 +120,9 @@ write_files:
       WantedBy=multi-user.target
 
 runcmd:
-  - |
-    set -euo pipefail
-    DEV=""
-    for _ in $(seq 1 60); do
-      DEV="$(blkid -L monitoring-data 2>/dev/null || true)"
-      if [ -z "$${DEV}" ]; then
-        for d in /dev/vd[b-z] /dev/sd[b-z]; do
-          if [ -b "$${d}" ] && [ -z "$(lsblk -no MOUNTPOINT "$${d}" | tr -d '[:space:]')" ] && ! blkid "$${d}"* 2>/dev/null | grep -q 'iso9660'; then
-            DEV="$${d}"
-            break
-          fi
-        done
-      fi
-      [ -n "$${DEV}" ] && break
-      sleep 2
-    done
-    [ -n "$${DEV}" ]
-    blkid -p "$${DEV}" >/dev/null 2>&1 || mkfs.ext4 -m 1 -L monitoring-data "$${DEV}"
-    mkdir -p /var/lib/monitoring
-    grep -q 'LABEL=monitoring-data' /etc/fstab || echo 'LABEL=monitoring-data /var/lib/monitoring ext4 defaults,nofail,x-systemd.before=docker.service 0 2' >> /etc/fstab
-    mountpoint -q /var/lib/monitoring || mount /var/lib/monitoring
-    install -d -m 0750 -o 65534 -g 65534 /var/lib/monitoring/prometheus
-    install -d -m 0750 -o 472 -g 472 /var/lib/monitoring/grafana
-    install -d -m 0700 -o 0 -g 0 /var/lib/monitoring/caddy
-    if [ ! -f /var/lib/monitoring/caddy/selfsigned.crt ]; then
-      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
-        -subj "/CN=${monitoring_host}" -addext "subjectAltName=IP:${monitoring_host}" \
-        -keyout /var/lib/monitoring/caddy/selfsigned.key -out /var/lib/monitoring/caddy/selfsigned.crt
-      chmod 0600 /var/lib/monitoring/caddy/selfsigned.key
-    fi
-    chown 472:472 /opt/monitoring/secrets/grafana_admin_password
-    chmod 0400 /opt/monitoring/secrets/grafana_admin_password
-    systemctl daemon-reload
-    systemctl enable --now docker
-    systemctl enable --now monitoring.service
+  - chown 472:472 /opt/monitoring/secrets/grafana_admin_password
+  - chmod 0400 /opt/monitoring/secrets/grafana_admin_password
+  - systemctl daemon-reload
+  - systemctl enable --now docker
+  - systemctl enable --now monitoring-data.service
+  - systemctl enable --now monitoring.service

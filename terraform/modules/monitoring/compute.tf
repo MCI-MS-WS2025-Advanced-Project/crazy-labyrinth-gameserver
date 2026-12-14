@@ -10,6 +10,9 @@ locals {
     grafana_datasource_b64         = base64encode(var.grafana_datasource_yml)
     grafana_dashboards_b64         = base64encode(var.grafana_dashboards_yml)
     grafana_overview_dashboard_b64 = base64encode(var.grafana_overview_dashboard_json)
+    grafana_alerting_b64           = base64encode(var.grafana_alerting_yml)
+    tls_certificate_b64            = base64encode(tls_self_signed_cert.monitoring.cert_pem)
+    tls_private_key_b64            = base64encode(tls_private_key.monitoring.private_key_pem)
     remote_write_token_trimmed     = trimspace(var.remote_write_token)
     grafana_admin_password_b64     = base64encode(trimspace(var.grafana_admin_password))
   })
@@ -30,9 +33,8 @@ resource "cloudstack_instance" "monitoring" {
   start_vm         = true
   expunge          = true
 
-  # Long-lived VM: persistent state lives on cloudstack_disk.monitoring_data.
-  # Use `terraform apply -replace=module.monitoring.cloudstack_instance.monitoring`
-  # when rotating the VM for OS patches or cloud-init re-provisioning.
+  # Kept in place: all disk offerings use host-local storage, so a replacement VM
+  # could land on a host that cannot attach cloudstack_disk.monitoring_data.
   lifecycle {
     ignore_changes = [keypairs, user_data]
   }

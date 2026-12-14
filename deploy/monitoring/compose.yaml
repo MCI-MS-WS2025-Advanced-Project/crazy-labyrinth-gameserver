@@ -7,6 +7,7 @@ services:
     env_file: monitoring.env
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls:/etc/caddy/tls:ro
       - /var/lib/monitoring/caddy:/data
     depends_on:
       prometheus:
